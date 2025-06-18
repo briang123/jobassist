@@ -1007,8 +1007,12 @@ Certifications: ${this.data.skills.certifications || ''}`;
         .then(response => response.json())
         .then(data => {
             if (data.success) {
-                // Store extracted data for later use
+                // Store extracted data separately - DO NOT merge with current data yet
                 this.extractedResumeData = data.data;
+                
+                // Clear any existing preview content
+                const existingPreviews = document.querySelectorAll('.extracted-data-preview');
+                existingPreviews.forEach(preview => preview.remove());
                 
                 // Hide processing, show success
                 successDiv.style.display = 'none';
@@ -1022,7 +1026,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 // Show apply button
                 if (applyBtn) applyBtn.style.display = 'inline-block';
                 
-                // Show detailed preview
+                // Show detailed preview (preview only, not applied to forms)
                 this.displayExtractedDataPreview(data.data);
                 
                 this.showToast('Document processed successfully! Review the extracted data and click "Apply" to use it.', 'success');
@@ -1457,7 +1461,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
             }).join('');
 
             const summaryHtml = `
-                <div style="background: #e8f5e8; border: 3px solid #28a745; padding: 20px; margin: 20px 0; border-radius: 8px;">
+                <div class="extracted-data-preview" style="background: #e8f5e8; border: 3px solid #28a745; padding: 20px; margin: 20px 0; border-radius: 8px;">
                     <h5 style="color: #155724; margin-bottom: 15px;">📄 Extracted Resume Data Preview</h5>
                     
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
@@ -1474,7 +1478,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
                     ${educationPreview ? `<div style="margin-bottom: 20px;"><h6 style="color: #155724;">Education Preview:</h6>${educationPreview}</div>` : ''}
                     
                     <div style="margin-top: 20px; padding: 10px; background: #d4edda; border-radius: 4px;">
-                        <small><strong>Summary:</strong> Found ${Object.keys(data.skills || {}).length} skill categories, ${(data.experience || []).length} work positions, and ${(data.education || []).length} education entries. Review the details above and click "Apply to Forms" when ready.</small>
+                        <small><strong>⚠️ Important:</strong> This data is for preview only. Your existing form data has NOT been changed. Click "Apply to Forms" button to populate your form fields with this extracted information.</small>
                     </div>
                 </div>
             `;
