@@ -136,6 +136,7 @@ Changelog:
 - June 18, 2025: Fixed data preview and export functionality to properly display professional summary and comprehensive government questions
 - June 18, 2025: Updated export resume functions to include professional summary in ATS-optimized exports (MD, PDF, DOCX)
 - June 18, 2025: Enhanced government data collection to include all 25+ comprehensive government job application fields
+- June 18, 2025: Removed Custom Fields section from export data preview per user request to simplify interface
 ```
 
 ## User Preferences

@@ -668,9 +668,7 @@ class JobAutoFiller {
             previewContent += this.createSectionPreview('Skills', exportData.profile.skills, 'skills');
         }
         
-        if (includeCustom && sharedData.custom) {
-            previewContent += this.createSectionPreview('Custom Fields', sharedData.custom, 'custom');
-        }
+        // Custom fields section removed per user request
         
         if (includeGovernment && sharedData.government) {
             previewContent += this.createSectionPreview('Government Questions', sharedData.government, 'government');
@@ -766,22 +764,7 @@ Portfolio: ${data.portfolio || ''}`;
                     return 'No custom fields available';
                 }
                 
-                return Object.entries(data).map(([key, field]) => {
-                    console.log('Processing custom field:', key, field, typeof field);
-                    
-                    // Handle different data structures
-                    let fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                    let fieldValue = '';
-                    
-                    if (field && typeof field === 'object') {
-                        fieldName = field.name || fieldName;
-                        fieldValue = field.value || field.description || JSON.stringify(field);
-                    } else {
-                        fieldValue = String(field || '');
-                    }
-                    
-                    return `${fieldName}:\n${fieldValue}`;
-                }).filter(item => item.trim() !== '').join('\n\n');
+                return 'Custom fields section has been removed';
             
             default:
                 return JSON.stringify(data, null, 2);
