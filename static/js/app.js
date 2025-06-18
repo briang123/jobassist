@@ -762,9 +762,13 @@ Portfolio: ${data.portfolio || ''}`;
                 }).join('\n');
             
             case 'custom':
-                return Object.entries(data).map(([key, field]) => 
-                    `${field.name || key}: ${field.value || ''}`
-                ).join('\n\n');
+                return Object.entries(data).map(([key, field]) => {
+                    if (typeof field === 'object' && field !== null) {
+                        return `${field.name || key}: ${field.value || ''}`;
+                    } else {
+                        return `${key}: ${field || ''}`;
+                    }
+                }).join('\n\n');
             
             default:
                 return JSON.stringify(data, null, 2);
