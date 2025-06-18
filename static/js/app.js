@@ -2133,12 +2133,20 @@ Certifications: ${this.data.skills.certifications || ''}`;
         categoryDiv.innerHTML = `
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <label for="${categoryKey}" class="form-label fw-bold">${displayTitle}</label>
-                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSkillCategory('${categoryKey}')">
-                    <i class="fas fa-trash"></i>
-                </button>
+                <div class="btn-group btn-group-sm">
+                    <button type="button" class="btn btn-outline-secondary" onclick="app.moveSkillCategoryUp('${categoryKey}')" title="Move up">
+                        <i class="fas fa-arrow-up"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-secondary" onclick="app.moveSkillCategoryDown('${categoryKey}')" title="Move down">
+                        <i class="fas fa-arrow-down"></i>
+                    </button>
+                    <button type="button" class="btn btn-outline-danger" onclick="removeSkillCategory('${categoryKey}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
             </div>
             <textarea class="form-control skill-textarea" id="${categoryKey}" name="${categoryKey}" rows="4" 
-                placeholder="● Enter skills with bullet points for better formatting">${content}</textarea>
+                placeholder="• Enter skills with bullet points for better formatting">${content}</textarea>
         `;
         
         skillsContainer.appendChild(categoryDiv);
@@ -2159,6 +2167,58 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 this.saveCurrentProfileData();
                 this.updateProfileStats();
                 this.showToast(`Deleted category: ${this.formatCategoryTitle(categoryKey)}`, 'success');
+            }
+        }
+    }
+
+    moveSkillCategoryUp(categoryKey) {
+        const category = document.querySelector(`[data-category="${categoryKey}"]`);
+        if (!category) return;
+        
+        // Handle row-based categories (languages, certifications)
+        if (category.parentNode.classList.contains('col-md-6')) {
+            const row = category.closest('.row');
+            const skillsContainer = document.getElementById('skillsContainer');
+            const previousElement = row.previousElementSibling;
+            
+            if (previousElement && (previousElement.classList.contains('skill-category') || previousElement.classList.contains('row'))) {
+                skillsContainer.insertBefore(row, previousElement);
+                this.saveCurrentProfileData();
+                this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} up`, 'success');
+            }
+        } else {
+            // Handle regular skill categories
+            const previousCategory = category.previousElementSibling;
+            if (previousCategory && (previousCategory.classList.contains('skill-category') || previousCategory.classList.contains('row'))) {
+                category.parentNode.insertBefore(category, previousCategory);
+                this.saveCurrentProfileData();
+                this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} up`, 'success');
+            }
+        }
+    }
+
+    moveSkillCategoryDown(categoryKey) {
+        const category = document.querySelector(`[data-category="${categoryKey}"]`);
+        if (!category) return;
+        
+        // Handle row-based categories (languages, certifications)
+        if (category.parentNode.classList.contains('col-md-6')) {
+            const row = category.closest('.row');
+            const skillsContainer = document.getElementById('skillsContainer');
+            const nextElement = row.nextElementSibling;
+            
+            if (nextElement && (nextElement.classList.contains('skill-category') || nextElement.classList.contains('row'))) {
+                skillsContainer.insertBefore(nextElement, row);
+                this.saveCurrentProfileData();
+                this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} down`, 'success');
+            }
+        } else {
+            // Handle regular skill categories
+            const nextCategory = category.nextElementSibling;
+            if (nextCategory && (nextCategory.classList.contains('skill-category') || nextCategory.classList.contains('row'))) {
+                category.parentNode.insertBefore(nextCategory, category);
+                this.saveCurrentProfileData();
+                this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} down`, 'success');
             }
         }
     }
