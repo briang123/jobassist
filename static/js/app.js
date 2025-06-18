@@ -552,7 +552,12 @@ class JobAutoFiller {
 
     exportJSON() {
         const exportSelector = document.getElementById('exportProfileSelector');
-        const exportType = exportSelector ? exportSelector.value : 'current';
+        const exportType = exportSelector ? exportSelector.value : '';
+        
+        if (!exportType || Object.keys(this.profiles).length === 0) {
+            this.showToast('No profiles available for export. Create a profile first.', 'error');
+            return;
+        }
         
         // Get selected data sections
         const includePersonal = document.getElementById('exportPersonal')?.checked ?? true;
