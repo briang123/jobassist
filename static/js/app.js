@@ -88,6 +88,22 @@ class JobAutoFiller {
             importProfileFile.addEventListener('change', (e) => this.importProfile(e));
         }
 
+        // Resume export events
+        const exportMarkdownBtn = document.getElementById('exportMarkdown');
+        if (exportMarkdownBtn) {
+            exportMarkdownBtn.addEventListener('click', () => this.exportResume('md'));
+        }
+        
+        const exportPDFBtn = document.getElementById('exportPDF');
+        if (exportPDFBtn) {
+            exportPDFBtn.addEventListener('click', () => this.exportResume('pdf'));
+        }
+        
+        const exportDOCXBtn = document.getElementById('exportDOCX');
+        if (exportDOCXBtn) {
+            exportDOCXBtn.addEventListener('click', () => this.exportResume('docx'));
+        }
+
         // Auto-save on input change
         document.addEventListener('input', (e) => {
             if (e.target.matches('input, textarea, select')) {

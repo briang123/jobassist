@@ -929,12 +929,63 @@
                                             
                                             <div class="d-grid gap-2">
                                                 <button class="btn btn-success" id="exportJSON">
-                                                    <i class="fas fa-download"></i> Export Selected
+                                                    <i class="fas fa-download"></i> Export as JSON
                                                 </button>
                                                 <input type="file" id="importJSON" accept=".json" style="display: none;">
                                                 <button class="btn btn-outline-success" onclick="document.getElementById('importJSON').click()">
                                                     <i class="fas fa-upload"></i> Import Complete Backup
                                                 </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <!-- Resume Export Formats -->
+                            <div class="row mt-4">
+                                <div class="col-12">
+                                    <div class="card">
+                                        <div class="card-body">
+                                            <h5 class="card-title">
+                                                <i class="fas fa-file-alt text-info"></i> Export Resume Formats
+                                            </h5>
+                                            <p class="card-text">Generate professional resumes optimized for Applicant Tracking Systems (ATS).</p>
+                                            
+                                            <div class="row">
+                                                <div class="col-md-4">
+                                                    <div class="d-grid">
+                                                        <button class="btn btn-outline-info" id="exportMarkdown">
+                                                            <i class="fas fa-file-text"></i> Export as Markdown
+                                                        </button>
+                                                        <small class="text-muted mt-1">Plain text format, great for version control</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="d-grid">
+                                                        <button class="btn btn-outline-info" id="exportPDF">
+                                                            <i class="fas fa-file-pdf"></i> Export as PDF
+                                                        </button>
+                                                        <small class="text-muted mt-1">ATS-optimized PDF format</small>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <div class="d-grid">
+                                                        <button class="btn btn-outline-info" id="exportDOCX">
+                                                            <i class="fas fa-file-word"></i> Export as Word
+                                                        </button>
+                                                        <small class="text-muted mt-1">ATS-friendly Word document</small>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="alert alert-info mt-3">
+                                                <h6><i class="fas fa-robot"></i> ATS Optimization Features</h6>
+                                                <ul class="mb-0 small">
+                                                    <li>Simple, clean formatting for better parsing</li>
+                                                    <li>Standard section headings (PROFESSIONAL EXPERIENCE, EDUCATION, TECHNICAL SKILLS)</li>
+                                                    <li>Proper spacing and font choices for readability</li>
+                                                    <li>Keyword-friendly skill listings</li>
+                                                </ul>
                                             </div>
                                         </div>
                                     </div>

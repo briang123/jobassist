@@ -752,19 +752,23 @@ def generate_pdf_resume(data):
                 
                 story.append(Spacer(1, 6))
     
-    # Education
+    # Education - ATS optimized
     education = data.get('education', [])
     if education:
-        story.append(Paragraph("Education", heading_style))
+        story.append(Paragraph("EDUCATION", heading_style))
         for edu in education:
             if edu.get('institution'):
-                edu_text = f"<b>{edu['institution']}</b>"
+                # Institution name as main line
+                story.append(Paragraph(edu['institution'], job_title_style))
                 
+                # Degree and field on separate line
+                degree_line = ""
                 if edu.get('degree'):
-                    edu_text += f" - {edu['degree']}"
-                
-                if edu.get('field'):
-                    edu_text += f" in {edu['field']}"
+                    degree_line = edu['degree']
+                    if edu.get('field'):
+                        degree_line += f" in {edu['field']}"
+                elif edu.get('field'):
+                    degree_line = edu['field']
                 
                 dates = []
                 if edu.get('startYear'):
@@ -772,53 +776,64 @@ def generate_pdf_resume(data):
                 if edu.get('endYear'):
                     dates.append(str(edu['endYear']))
                 if dates:
-                    edu_text += f" ({' - '.join(dates)})"
+                    degree_line += f" | {' - '.join(dates)}"
                 
-                story.append(Paragraph(edu_text, styles['Normal']))
+                if degree_line:
+                    story.append(Paragraph(degree_line, normal_style))
                 
                 if edu.get('gpa'):
-                    story.append(Paragraph(f"GPA: {edu['gpa']}", styles['Normal']))
+                    story.append(Paragraph(f"GPA: {edu['gpa']}", normal_style))
                 
                 if edu.get('details'):
-                    story.append(Paragraph(edu['details'], styles['Normal']))
+                    story.append(Paragraph(edu['details'], normal_style))
                 
                 story.append(Spacer(1, 6))
     
-    # Skills
+    # Technical Skills - ATS keyword optimized
     skills = data.get('skills', {})
     if skills:
-        story.append(Paragraph("Skills", heading_style))
+        story.append(Paragraph("TECHNICAL SKILLS", heading_style))
         for category, content in skills.items():
             if content:
                 category_name = category.replace('_', ' ').title()
-                story.append(Paragraph(f"<b>{category_name}:</b> {content}", styles['Normal']))
+                # Use simple format for better keyword recognition
+                story.append(Paragraph(f"{category_name}: {content}", normal_style))
     
     doc.build(story)
     buffer.seek(0)
     return buffer
 
 def generate_docx_resume(data):
-    """Generate DOCX format resume from user data."""
+    """Generate ATS-optimized DOCX format resume from user data."""
     doc = Document()
     
-    # Personal Information
+    # Set document margins for ATS optimization (0.75 inches)
+    sections = doc.sections
+    for section in sections:
+        section.top_margin = Inches(0.75)
+        section.bottom_margin = Inches(0.75)
+        section.left_margin = Inches(0.75)
+        section.right_margin = Inches(0.75)
+    
+    # Personal Information - ATS readable format (left-aligned)
     personal = data.get('personal', {})
     if personal.get('firstName') or personal.get('lastName'):
         name = f"{personal.get('firstName', '')} {personal.get('lastName', '')}".strip()
-        title = doc.add_heading(name, level=1)
-        title.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+        name_para = doc.add_paragraph()
+        name_run = name_para.add_run(name)
+        name_run.bold = True
+        name_run.font.size = Inches(0.16)  # 16pt font
+        name_para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
     
-    contact_info = []
+    # Contact information on separate lines for better ATS parsing
     if personal.get('email'):
-        contact_info.append(personal['email'])
+        doc.add_paragraph(f"Email: {personal['email']}")
     if personal.get('phone'):
-        contact_info.append(personal['phone'])
+        doc.add_paragraph(f"Phone: {personal['phone']}")
     if personal.get('linkedin'):
-        contact_info.append(personal['linkedin'])
-    
-    if contact_info:
-        contact_para = doc.add_paragraph(" | ".join(contact_info))
-        contact_para.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+        doc.add_paragraph(f"LinkedIn: {personal['linkedin']}")
+    if personal.get('portfolio'):
+        doc.add_paragraph(f"Portfolio: {personal['portfolio']}")
     
     # Address
     address_parts = []
@@ -832,17 +847,27 @@ def generate_docx_resume(data):
         address_parts.append(personal['zipCode'])
     
     if address_parts:
-        address_para = doc.add_paragraph(', '.join(address_parts))
-        address_para.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+        doc.add_paragraph(f"Address: {', '.join(address_parts)}")
     
-    # Experience
+    # Add spacing
+    doc.add_paragraph("")
+    
+    # Professional Experience - ATS optimized
     experience = data.get('experience', [])
     if experience:
-        doc.add_heading('Experience', level=2)
+        exp_heading = doc.add_heading('PROFESSIONAL EXPERIENCE', level=2)
+        exp_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+        
         for exp in experience:
             if exp.get('title') and exp.get('company'):
-                job_para = doc.add_paragraph()
-                job_para.add_run(f"{exp['title']} - {exp['company']}").bold = True
+                # Job title on its own line for better parsing
+                title_para = doc.add_paragraph()
+                title_run = title_para.add_run(exp['title'])
+                title_run.bold = True
+                
+                # Company, dates, and location on separate line
+                company_para = doc.add_paragraph()
+                company_line = exp['company']
                 
                 dates = []
                 if exp.get('startDate'):
@@ -850,28 +875,40 @@ def generate_docx_resume(data):
                 if exp.get('endDate'):
                     dates.append(exp['endDate'])
                 if dates:
-                    job_para.add_run(f" ({' - '.join(dates)})")
+                    company_line += f" | {' - '.join(dates)}"
                 
                 if exp.get('location'):
-                    job_para.add_run(f" | {exp['location']}")
+                    company_line += f" | {exp['location']}"
+                
+                company_para.add_run(company_line)
                 
                 if exp.get('description'):
-                    doc.add_paragraph(exp['description'])
+                    # Clean up bullet points for ATS compatibility
+                    description = exp['description'].replace('●', '•').replace('•', '• ')
+                    doc.add_paragraph(description)
     
-    # Education
+    # Education - ATS optimized
     education = data.get('education', [])
     if education:
-        doc.add_heading('Education', level=2)
+        edu_heading = doc.add_heading('EDUCATION', level=2)
+        edu_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+        
         for edu in education:
             if edu.get('institution'):
-                edu_para = doc.add_paragraph()
-                edu_para.add_run(edu['institution']).bold = True
+                # Institution name on its own line
+                inst_para = doc.add_paragraph()
+                inst_run = inst_para.add_run(edu['institution'])
+                inst_run.bold = True
                 
+                # Degree and field on separate line
+                degree_para = doc.add_paragraph()
+                degree_line = ""
                 if edu.get('degree'):
-                    edu_para.add_run(f" - {edu['degree']}")
-                
-                if edu.get('field'):
-                    edu_para.add_run(f" in {edu['field']}")
+                    degree_line = edu['degree']
+                    if edu.get('field'):
+                        degree_line += f" in {edu['field']}"
+                elif edu.get('field'):
+                    degree_line = edu['field']
                 
                 dates = []
                 if edu.get('startYear'):
@@ -879,7 +916,10 @@ def generate_docx_resume(data):
                 if edu.get('endYear'):
                     dates.append(str(edu['endYear']))
                 if dates:
-                    edu_para.add_run(f" ({' - '.join(dates)})")
+                    degree_line += f" | {' - '.join(dates)}"
+                
+                if degree_line:
+                    degree_para.add_run(degree_line)
                 
                 if edu.get('gpa'):
                     doc.add_paragraph(f"GPA: {edu['gpa']}")
@@ -887,16 +927,17 @@ def generate_docx_resume(data):
                 if edu.get('details'):
                     doc.add_paragraph(edu['details'])
     
-    # Skills
+    # Technical Skills - ATS keyword optimized
     skills = data.get('skills', {})
     if skills:
-        doc.add_heading('Skills', level=2)
+        skills_heading = doc.add_heading('TECHNICAL SKILLS', level=2)
+        skills_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+        
         for category, content in skills.items():
             if content:
                 category_name = category.replace('_', ' ').title()
-                skill_para = doc.add_paragraph()
-                skill_para.add_run(f"{category_name}: ").bold = True
-                skill_para.add_run(content)
+                # Simple format for better keyword recognition
+                doc.add_paragraph(f"{category_name}: {content}")
     
     # Save to BytesIO
     buffer = BytesIO()
