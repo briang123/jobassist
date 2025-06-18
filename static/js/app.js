@@ -762,11 +762,23 @@ Portfolio: ${data.portfolio || ''}`;
                 }).join('\n');
             
             case 'custom':
+                if (!data || Object.keys(data).length === 0) {
+                    return 'No custom fields available';
+                }
+                
                 return Object.entries(data).map(([key, field]) => {
+                    // Handle both object format and direct string format
                     if (typeof field === 'object' && field !== null) {
-                        return `${field.name || key}: ${field.value || ''}`;
+                        const fieldName = field.name || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                        const fieldValue = field.value || '';
+                        return `${fieldName}:\n${fieldValue}`;
+                    } else if (typeof field === 'string') {
+                        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                        return `${fieldName}:\n${field}`;
                     } else {
-                        return `${key}: ${field || ''}`;
+                        // Fallback for any other data type
+                        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                        return `${fieldName}:\n${String(field || '')}`;
                     }
                 }).join('\n\n');
             
