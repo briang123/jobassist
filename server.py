@@ -568,19 +568,17 @@ def generate_markdown_resume(data):
     if personal.get('linkedin'):
         md_content.append(f"LinkedIn: {personal['linkedin']}\n")
     
-    # Address on single line
-    address_parts = []
-    if personal.get('address'):
-        address_parts.append(personal['address'])
+    # Location (city, state, zip only - exclude street address for privacy)
+    location_parts = []
     if personal.get('city'):
-        address_parts.append(personal['city'])
+        location_parts.append(personal['city'])
     if personal.get('state'):
-        address_parts.append(personal['state'])
+        location_parts.append(personal['state'])
     if personal.get('zipCode'):
-        address_parts.append(personal['zipCode'])
+        location_parts.append(personal['zipCode'])
     
-    if address_parts:
-        md_content.append(f"Address: {', '.join(address_parts)}\n")
+    if location_parts:
+        md_content.append(f"Location: {', '.join(location_parts)}\n")
     
     md_content.append("\n")
     
@@ -652,11 +650,15 @@ def generate_markdown_resume(data):
                 category_name = category.replace('_', ' ').title()
                 md_content.append(f"**{category_name}:**\n")
                 
-                # Format each skill on its own line
+                # Format each skill on its own line with smaller bullets
                 lines = content.strip().split('\n')
                 for line in lines:
                     line = line.strip()
                     if line:
+                        # Replace large bullets with smaller ones
+                        line = line.replace('●', '•').replace('*', '•')
+                        if not line.startswith('•') and not line.startswith('-'):
+                            line = f"• {line}"
                         md_content.append(f"{line}\n")
                 md_content.append("\n")
     
@@ -735,19 +737,17 @@ def generate_pdf_resume(data):
     if personal.get('portfolio'):
         story.append(Paragraph(f"Portfolio: {personal['portfolio']}", contact_style))
     
-    # Address on one line
-    address_parts = []
-    if personal.get('address'):
-        address_parts.append(personal['address'])
+    # Location (city, state, zip only - exclude street address for privacy)
+    location_parts = []
     if personal.get('city'):
-        address_parts.append(personal['city'])
+        location_parts.append(personal['city'])
     if personal.get('state'):
-        address_parts.append(personal['state'])
+        location_parts.append(personal['state'])
     if personal.get('zipCode'):
-        address_parts.append(personal['zipCode'])
+        location_parts.append(personal['zipCode'])
     
-    if address_parts:
-        story.append(Paragraph(f"Address: {', '.join(address_parts)}", contact_style))
+    if location_parts:
+        story.append(Paragraph(f"Location: {', '.join(location_parts)}", contact_style))
     
     story.append(Spacer(1, 12))
     
@@ -836,11 +836,15 @@ def generate_pdf_resume(data):
                 category_name = category.replace('_', ' ').title()
                 story.append(Paragraph(f"<b>{category_name}:</b>", normal_style))
                 
-                # Format each skill on its own line
+                # Format each skill on its own line with smaller bullets
                 lines = content.strip().split('\n')
                 for line in lines:
                     line = line.strip()
                     if line:
+                        # Replace large bullets with smaller ones
+                        line = line.replace('●', '•').replace('*', '•')
+                        if not line.startswith('•') and not line.startswith('-'):
+                            line = f"• {line}"
                         story.append(Paragraph(line, normal_style))
                 
                 story.append(Spacer(1, 6))
@@ -881,19 +885,17 @@ def generate_docx_resume(data):
     if personal.get('portfolio'):
         doc.add_paragraph(f"Portfolio: {personal['portfolio']}")
     
-    # Address
-    address_parts = []
-    if personal.get('address'):
-        address_parts.append(personal['address'])
+    # Location (city, state, zip only - exclude street address for privacy)
+    location_parts = []
     if personal.get('city'):
-        address_parts.append(personal['city'])
+        location_parts.append(personal['city'])
     if personal.get('state'):
-        address_parts.append(personal['state'])
+        location_parts.append(personal['state'])
     if personal.get('zipCode'):
-        address_parts.append(personal['zipCode'])
+        location_parts.append(personal['zipCode'])
     
-    if address_parts:
-        doc.add_paragraph(f"Address: {', '.join(address_parts)}")
+    if location_parts:
+        doc.add_paragraph(f"Location: {', '.join(location_parts)}")
     
     # Add spacing
     doc.add_paragraph("")
@@ -932,12 +934,16 @@ def generate_docx_resume(data):
                 title_run = title_para.add_run(' | '.join(title_parts))
                 title_run.bold = True
                 
-                # Description with proper bullet point formatting
+                # Description with proper bullet point formatting and smaller bullets
                 if exp.get('description'):
                     lines = exp['description'].strip().split('\n')
                     for line in lines:
                         line = line.strip()
                         if line:
+                            # Replace large bullets with smaller ones
+                            line = line.replace('●', '•').replace('*', '•')
+                            if not line.startswith('•') and not line.startswith('-'):
+                                line = f"• {line}"
                             doc.add_paragraph(line)
                 
                 doc.add_paragraph("")
@@ -997,11 +1003,15 @@ def generate_docx_resume(data):
                 cat_run = cat_para.add_run(f"{category_name}:")
                 cat_run.bold = True
                 
-                # Format each skill on its own line
+                # Format each skill on its own line with smaller bullets
                 lines = content.strip().split('\n')
                 for line in lines:
                     line = line.strip()
                     if line:
+                        # Replace large bullets with smaller ones
+                        line = line.replace('●', '•').replace('*', '•')
+                        if not line.startswith('•') and not line.startswith('-'):
+                            line = f"• {line}"
                         doc.add_paragraph(line)
                 
                 doc.add_paragraph("")
