@@ -1440,19 +1440,41 @@ Certifications: ${this.data.skills.certifications || ''}`;
             const personalInfo = data.personal || {};
             const name = `${personalInfo.firstName || ''} ${personalInfo.lastName || ''}`.trim();
             
+            // Create detailed preview
+            const skillsPreview = Object.keys(data.skills || {}).map(skillCategory => {
+                const title = skillCategory.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                const content = (data.skills[skillCategory] || '').substring(0, 200) + (data.skills[skillCategory]?.length > 200 ? '...' : '');
+                return `<div style="margin-bottom: 10px;"><strong>${title}:</strong><br>${content}</div>`;
+            }).join('');
+
+            const experiencePreview = (data.experience || []).slice(0, 2).map(exp => {
+                const desc = (exp.description || '').substring(0, 200) + (exp.description?.length > 200 ? '...' : '');
+                return `<div style="margin-bottom: 10px;"><strong>${exp.company || 'Company'}</strong> - ${exp.title || 'Position'}<br>${desc}</div>`;
+            }).join('');
+
+            const educationPreview = (data.education || []).map(edu => {
+                return `<div style="margin-bottom: 5px;"><strong>${edu.degree || 'Degree'}</strong> - ${edu.institution || 'Institution'} (${edu.endYear || 'Year'})</div>`;
+            }).join('');
+
             const summaryHtml = `
                 <div style="background: #e8f5e8; border: 3px solid #28a745; padding: 20px; margin: 20px 0; border-radius: 8px;">
-                    <h5 style="color: #155724; margin-bottom: 15px;">📄 Extracted Resume Data</h5>
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                    <h5 style="color: #155724; margin-bottom: 15px;">📄 Extracted Resume Data Preview</h5>
+                    
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
                         <div><strong>Name:</strong> ${name}</div>
                         <div><strong>Email:</strong> ${personalInfo.email || 'Not found'}</div>
                         <div><strong>Phone:</strong> ${personalInfo.phone || 'Not found'}</div>
                         <div><strong>Location:</strong> ${personalInfo.city || ''} ${personalInfo.state || ''}</div>
                     </div>
-                    <div style="margin-top: 15px;">
-                        <strong>Skills Found:</strong> ${Object.keys(data.skills || {}).length} categories<br>
-                        <strong>Experience:</strong> ${(data.experience || []).length} positions<br>
-                        <strong>Education:</strong> ${(data.education || []).length} entries
+
+                    ${skillsPreview ? `<div style="margin-bottom: 20px;"><h6 style="color: #155724;">Skills Preview:</h6>${skillsPreview}</div>` : ''}
+                    
+                    ${experiencePreview ? `<div style="margin-bottom: 20px;"><h6 style="color: #155724;">Experience Preview:</h6>${experiencePreview}</div>` : ''}
+                    
+                    ${educationPreview ? `<div style="margin-bottom: 20px;"><h6 style="color: #155724;">Education Preview:</h6>${educationPreview}</div>` : ''}
+                    
+                    <div style="margin-top: 20px; padding: 10px; background: #d4edda; border-radius: 4px;">
+                        <small><strong>Summary:</strong> Found ${Object.keys(data.skills || {}).length} skill categories, ${(data.experience || []).length} work positions, and ${(data.education || []).length} education entries. Review the details above and click "Apply to Forms" when ready.</small>
                     </div>
                 </div>
             `;
