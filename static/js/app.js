@@ -744,7 +744,7 @@ class JobAutoFiller {
             <div class="card mb-3" data-field-id="${fieldId}">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h6 class="mb-0">${name}</h6>
-                    <button class="btn btn-sm btn-danger" onclick="app.removeCustomField('${fieldId}')">
+                    <button class="btn btn-sm btn-danger" onclick="window.app.removeCustomField('${fieldId}')">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>
