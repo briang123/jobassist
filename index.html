@@ -20,6 +20,11 @@
                     </h5>
                     <ul class="nav flex-column">
                         <li class="nav-item">
+                            <a class="nav-link" href="#profiles" data-tab="profiles">
+                                <i class="fas fa-user-tie"></i> Job Profiles
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link active" href="#personal" data-tab="personal">
                                 <i class="fas fa-user"></i> Personal Info
                             </a>
@@ -63,12 +68,156 @@
                 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
                     <h1 class="h2">Job Application Auto-Filler</h1>
                     <div class="btn-toolbar mb-2 mb-md-0">
+                        <div class="dropdown me-2">
+                            <select class="form-select" id="profileSelector" style="min-width: 200px;">
+                                <option value="default">Default Profile</option>
+                            </select>
+                        </div>
                         <button class="btn btn-primary" id="saveData">
                             <i class="fas fa-save"></i> Save Data
                         </button>
                         <button class="btn btn-success ms-2" id="loadData">
                             <i class="fas fa-upload"></i> Load Data
                         </button>
+                    </div>
+                </div>
+
+                <!-- Job Profiles Tab -->
+                <div id="profiles-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-user-tie"></i> Job Profiles</h4>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Create different profiles to tailor your resume for specific role types. Each profile can have customized experience selection and skills emphasis while keeping your personal information and compliance answers consistent.</p>
+                            
+                            <!-- Profile Management -->
+                            <div class="row mb-4">
+                                <div class="col-md-8">
+                                    <div class="input-group">
+                                        <span class="input-group-text"><i class="fas fa-plus"></i></span>
+                                        <input type="text" class="form-control" id="newProfileName" placeholder="Enter new profile name (e.g., Engineering Manager, Director of Engineering)">
+                                        <button class="btn btn-primary" id="createProfile">
+                                            <i class="fas fa-plus"></i> Create Profile
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-danger" id="deleteProfile">
+                                            <i class="fas fa-trash"></i> Delete Current Profile
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Current Profile Info -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-info-circle"></i> Current Profile: <span id="currentProfileName">Default Profile</span></h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="profileTitle" class="form-label">Profile Title</label>
+                                                <input type="text" class="form-control" id="profileTitle" placeholder="e.g., Engineering Manager">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="profileDescription" class="form-label">Description</label>
+                                                <input type="text" class="form-control" id="profileDescription" placeholder="Brief description of this profile">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Profile Statistics -->
+                            <div class="row mb-4">
+                                <div class="col-md-4">
+                                    <div class="card text-center">
+                                        <div class="card-body">
+                                            <h5 class="card-title text-primary">
+                                                <i class="fas fa-briefcase"></i>
+                                                <span id="profileExperienceCount">0</span>
+                                            </h5>
+                                            <p class="card-text">Experience Entries</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card text-center">
+                                        <div class="card-body">
+                                            <h5 class="card-title text-success">
+                                                <i class="fas fa-cogs"></i>
+                                                <span id="profileSkillsCount">0</span>
+                                            </h5>
+                                            <p class="card-text">Skills Configured</p>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="card text-center">
+                                        <div class="card-body">
+                                            <h5 class="card-title text-info">
+                                                <i class="fas fa-clock"></i>
+                                                <span id="profileLastModified">Never</span>
+                                            </h5>
+                                            <p class="card-text">Last Modified</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Profile Actions -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-tools"></i> Profile Actions</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="card h-100">
+                                                <div class="card-body text-center">
+                                                    <i class="fas fa-copy fa-2x text-primary mb-3"></i>
+                                                    <h6 class="card-title">Duplicate Profile</h6>
+                                                    <p class="card-text">Create a copy of the current profile as a starting point</p>
+                                                    <button class="btn btn-outline-primary" id="duplicateProfile">
+                                                        <i class="fas fa-copy"></i> Duplicate
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="card h-100">
+                                                <div class="card-body text-center">
+                                                    <i class="fas fa-download fa-2x text-success mb-3"></i>
+                                                    <h6 class="card-title">Export Profile</h6>
+                                                    <p class="card-text">Download this profile's data as a JSON file</p>
+                                                    <button class="btn btn-outline-success" id="exportProfile">
+                                                        <i class="fas fa-download"></i> Export
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Profile Usage Instructions -->
+                            <div class="alert alert-info mt-4">
+                                <h6><i class="fas fa-lightbulb"></i> How to Use Profiles</h6>
+                                <ol class="mb-0">
+                                    <li>Create a new profile for each type of role you're targeting</li>
+                                    <li>Use the Experience tab to select which jobs to include for this profile</li>
+                                    <li>Customize the Skills section to emphasize relevant skills</li>
+                                    <li>Personal info and compliance answers remain the same across all profiles</li>
+                                    <li>Switch between profiles using the dropdown in the header</li>
+                                </ol>
+                            </div>
+                        </div>
                     </div>
                 </div>
 

@@ -9,15 +9,29 @@ class JobAutoFiller {
             skills: {},
             compliance: {}
         };
+        this.profiles = {
+            default: {
+                name: 'Default Profile',
+                title: '',
+                description: '',
+                experience: [],
+                skills: {},
+                lastModified: new Date().toISOString()
+            }
+        };
+        this.currentProfile = 'default';
         this.init();
     }
 
     init() {
         this.bindEvents();
         this.loadFromLocalStorage();
+        this.loadProfiles();
+        this.populateProfileSelector();
         this.updateDataPreview();
         this.addInitialExperience();
         this.addInitialEducation();
+        this.updateProfileStats();
     }
 
     bindEvents() {
@@ -51,6 +65,17 @@ class JobAutoFiller {
             applyBtn.addEventListener('click', () => this.applyExtractedData());
         }
 
+        // Profile management events
+        document.getElementById('profileSelector').addEventListener('change', (e) => this.switchProfile(e.target.value));
+        document.getElementById('createProfile').addEventListener('click', () => this.createProfile());
+        document.getElementById('deleteProfile').addEventListener('click', () => this.deleteProfile());
+        document.getElementById('duplicateProfile').addEventListener('click', () => this.duplicateProfile());
+        document.getElementById('exportProfile').addEventListener('click', () => this.exportProfile());
+        
+        // Profile form events
+        document.getElementById('profileTitle').addEventListener('input', () => this.updateCurrentProfile());
+        document.getElementById('profileDescription').addEventListener('input', () => this.updateCurrentProfile());
+
         // Auto-save on input change
         document.addEventListener('input', (e) => {
             if (e.target.matches('input, textarea, select')) {
@@ -58,6 +83,9 @@ class JobAutoFiller {
                     this.collectData();
                     this.updateDataPreview();
                     this.saveToLocalStorage();
+                    this.saveCurrentProfileData();
+                    this.saveProfiles();
+                    this.updateProfileStats();
                 }, 500)();
             }
         });
@@ -630,6 +658,215 @@ Certifications: ${this.data.skills.certifications || ''}`;
         this.switchTab('personal');
         
         this.showToast('Resume data applied successfully! Review and edit as needed.', 'success');
+    }
+
+    // Profile Management Methods
+    loadProfiles() {
+        try {
+            const saved = localStorage.getItem('jobAutoFillerProfiles');
+            if (saved) {
+                this.profiles = JSON.parse(saved);
+            }
+            const currentProfile = localStorage.getItem('jobAutoFillerCurrentProfile');
+            if (currentProfile && this.profiles[currentProfile]) {
+                this.currentProfile = currentProfile;
+            }
+        } catch (error) {
+            console.error('Error loading profiles:', error);
+            this.showToast('Error loading profiles', 'error');
+        }
+    }
+
+    saveProfiles() {
+        try {
+            localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(this.profiles));
+            localStorage.setItem('jobAutoFillerCurrentProfile', this.currentProfile);
+        } catch (error) {
+            console.error('Error saving profiles:', error);
+            this.showToast('Error saving profiles', 'error');
+        }
+    }
+
+    populateProfileSelector() {
+        const selector = document.getElementById('profileSelector');
+        selector.innerHTML = '';
+        
+        Object.keys(this.profiles).forEach(profileId => {
+            const option = document.createElement('option');
+            option.value = profileId;
+            option.textContent = this.profiles[profileId].name;
+            if (profileId === this.currentProfile) {
+                option.selected = true;
+            }
+            selector.appendChild(option);
+        });
+    }
+
+    switchProfile(profileId) {
+        if (!this.profiles[profileId]) return;
+        
+        // Save current profile data before switching
+        this.saveCurrentProfileData();
+        
+        this.currentProfile = profileId;
+        this.loadProfileData();
+        this.updateProfileDisplay();
+        this.updateProfileStats();
+        this.saveProfiles();
+        
+        this.showToast(`Switched to profile: ${this.profiles[profileId].name}`, 'success');
+    }
+
+    createProfile() {
+        const nameInput = document.getElementById('newProfileName');
+        const name = nameInput.value.trim();
+        
+        if (!name) {
+            this.showToast('Please enter a profile name', 'error');
+            return;
+        }
+        
+        const profileId = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        
+        if (this.profiles[profileId]) {
+            this.showToast('Profile with this name already exists', 'error');
+            return;
+        }
+        
+        // Create new profile
+        this.profiles[profileId] = {
+            name: name,
+            title: '',
+            description: '',
+            experience: [],
+            skills: {},
+            lastModified: new Date().toISOString()
+        };
+        
+        nameInput.value = '';
+        this.populateProfileSelector();
+        this.switchProfile(profileId);
+        
+        this.showToast(`Created profile: ${name}`, 'success');
+    }
+
+    deleteProfile() {
+        if (this.currentProfile === 'default') {
+            this.showToast('Cannot delete the default profile', 'error');
+            return;
+        }
+        
+        if (Object.keys(this.profiles).length <= 1) {
+            this.showToast('Cannot delete the last profile', 'error');
+            return;
+        }
+        
+        const profileName = this.profiles[this.currentProfile].name;
+        
+        if (confirm(`Are you sure you want to delete the profile "${profileName}"?`)) {
+            delete this.profiles[this.currentProfile];
+            this.currentProfile = 'default';
+            this.populateProfileSelector();
+            this.loadProfileData();
+            this.updateProfileDisplay();
+            this.updateProfileStats();
+            this.saveProfiles();
+            
+            this.showToast(`Deleted profile: ${profileName}`, 'success');
+        }
+    }
+
+    duplicateProfile() {
+        const currentName = this.profiles[this.currentProfile].name;
+        const newName = `${currentName} Copy`;
+        const profileId = newName.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        
+        // Create duplicate
+        this.profiles[profileId] = {
+            ...this.profiles[this.currentProfile],
+            name: newName,
+            lastModified: new Date().toISOString()
+        };
+        
+        this.populateProfileSelector();
+        this.switchProfile(profileId);
+        
+        this.showToast(`Duplicated profile: ${newName}`, 'success');
+    }
+
+    exportProfile() {
+        const profile = this.profiles[this.currentProfile];
+        const data = {
+            profile: profile,
+            personal: this.data.personal,
+            education: this.data.education,
+            compliance: this.data.compliance
+        };
+        
+        const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${profile.name.replace(/[^a-z0-9]/gi, '_')}_profile.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+        
+        this.showToast(`Exported profile: ${profile.name}`, 'success');
+    }
+
+    saveCurrentProfileData() {
+        if (!this.profiles[this.currentProfile]) return;
+        
+        this.collectData();
+        this.profiles[this.currentProfile].experience = [...this.data.experience];
+        this.profiles[this.currentProfile].skills = {...this.data.skills};
+        this.profiles[this.currentProfile].lastModified = new Date().toISOString();
+    }
+
+    loadProfileData() {
+        if (!this.profiles[this.currentProfile]) return;
+        
+        const profile = this.profiles[this.currentProfile];
+        this.data.experience = [...(profile.experience || [])];
+        this.data.skills = {...(profile.skills || {})};
+        
+        this.populateFields();
+        this.updateDataPreview();
+    }
+
+    updateCurrentProfile() {
+        if (!this.profiles[this.currentProfile]) return;
+        
+        const titleInput = document.getElementById('profileTitle');
+        const descInput = document.getElementById('profileDescription');
+        
+        this.profiles[this.currentProfile].title = titleInput.value;
+        this.profiles[this.currentProfile].description = descInput.value;
+        this.profiles[this.currentProfile].lastModified = new Date().toISOString();
+        
+        this.saveProfiles();
+    }
+
+    updateProfileDisplay() {
+        const profile = this.profiles[this.currentProfile];
+        if (!profile) return;
+        
+        document.getElementById('currentProfileName').textContent = profile.name;
+        document.getElementById('profileTitle').value = profile.title || '';
+        document.getElementById('profileDescription').value = profile.description || '';
+    }
+
+    updateProfileStats() {
+        const profile = this.profiles[this.currentProfile];
+        if (!profile) return;
+        
+        const expCount = profile.experience ? profile.experience.length : 0;
+        const skillsCount = profile.skills ? Object.keys(profile.skills).filter(k => profile.skills[k]).length : 0;
+        const lastModified = profile.lastModified ? new Date(profile.lastModified).toLocaleDateString() : 'Never';
+        
+        document.getElementById('profileExperienceCount').textContent = expCount;
+        document.getElementById('profileSkillsCount').textContent = skillsCount;
+        document.getElementById('profileLastModified').textContent = lastModified;
     }
 }
 
