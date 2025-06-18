@@ -106,6 +106,10 @@ Changelog:
 - June 18, 2025: Added comprehensive resume parsing for PDF/Word documents
 - June 18, 2025: Implemented government compliance questions section
 - June 18, 2025: Added job profiles system for role-specific resume configurations
+- June 18, 2025: Enhanced skills section with dynamic categories from resume parsing
+- June 18, 2025: Added rich text formatting support with bullet points for skills and experience
+- June 18, 2025: Implemented comprehensive preview system for extracted resume data
+- June 18, 2025: Added profile-specific export functionality allowing export of individual profiles or all data
 ```
 
 ## User Preferences

@@ -515,6 +515,46 @@ class JobAutoFiller {
         this.showToast(`Exported ${exportTypeLabel} successfully!`, 'success');
     }
 
+    getPersonalData() {
+        return {
+            firstName: this.getFieldValue('firstName'),
+            lastName: this.getFieldValue('lastName'),
+            email: this.getFieldValue('email'),
+            phone: this.getFieldValue('phone'),
+            address: this.getFieldValue('address'),
+            city: this.getFieldValue('city'),
+            state: this.getFieldValue('state'),
+            zipCode: this.getFieldValue('zipCode'),
+            linkedin: this.getFieldValue('linkedin'),
+            portfolio: this.getFieldValue('portfolio')
+        };
+    }
+
+    getEducationData() {
+        const education = [];
+        document.querySelectorAll('#education-entries .education-entry').forEach(entry => {
+            education.push({
+                institution: entry.querySelector('.institution').value,
+                degree: entry.querySelector('.degree').value,
+                field: entry.querySelector('.field').value,
+                graduationYear: entry.querySelector('.graduationYear').value,
+                gpa: entry.querySelector('.gpa').value
+            });
+        });
+        return education;
+    }
+
+    getGovernmentData() {
+        return {
+            workAuthorized: this.getFieldValue('workAuthorized'),
+            requireSponsorship: this.getFieldValue('requireSponsorship'),
+            veteranStatus: this.getFieldValue('veteranStatus'),
+            disabilityStatus: this.getFieldValue('disabilityStatus'),
+            gender: this.getFieldValue('gender'),
+            ethnicity: this.getFieldValue('ethnicity')
+        };
+    }
+
     importJSON(event) {
         const file = event.target.files[0];
         if (!file) return;
@@ -523,20 +563,111 @@ class JobAutoFiller {
         reader.onload = (e) => {
             try {
                 const importedData = JSON.parse(e.target.result);
-                this.data = importedData;
-                this.populateFields();
+                
+                if (importedData.exportType === 'all_profiles') {
+                    // Import all profiles and shared data
+                    this.profiles = importedData.profiles;
+                    
+                    // Populate shared data
+                    if (importedData.sharedData) {
+                        this.populatePersonalData(importedData.sharedData.personal);
+                        this.populateEducationData(importedData.sharedData.education);
+                        this.populateGovernmentData(importedData.sharedData.government);
+                    }
+                    
+                    this.populateProfileSelector();
+                    this.populateExportProfileSelector();
+                    this.saveProfiles();
+                    this.saveToLocalStorage();
+                    this.showToast(`Imported all profiles successfully!`, 'success');
+                    
+                } else if (importedData.exportType === 'single_profile') {
+                    // Import single profile
+                    const profileId = importedData.profileId || `imported_${Date.now()}`;
+                    this.profiles[profileId] = importedData.profile;
+                    
+                    // Populate shared data
+                    if (importedData.sharedData) {
+                        this.populatePersonalData(importedData.sharedData.personal);
+                        this.populateEducationData(importedData.sharedData.education);
+                        this.populateGovernmentData(importedData.sharedData.government);
+                    }
+                    
+                    this.populateProfileSelector();
+                    this.populateExportProfileSelector();
+                    this.switchProfile(profileId);
+                    this.saveProfiles();
+                    this.saveToLocalStorage();
+                    this.showToast(`Imported profile "${importedData.profile.name}" successfully!`, 'success');
+                    
+                } else {
+                    // Legacy format - import as new profile
+                    const profileId = `imported_${Date.now()}`;
+                    const profileName = `Imported Profile ${new Date().toLocaleDateString()}`;
+                    
+                    this.profiles[profileId] = {
+                        name: profileName,
+                        experience: importedData.experience || [],
+                        skills: importedData.skills || {},
+                        lastModified: new Date().toISOString()
+                    };
+                    
+                    // Populate all data (legacy format contains everything)
+                    this.data = importedData;
+                    this.populateFields();
+                    this.populateProfileSelector();
+                    this.populateExportProfileSelector();
+                    this.switchProfile(profileId);
+                    this.saveProfiles();
+                    this.saveToLocalStorage();
+                    this.showToast(`Imported legacy data as "${profileName}"!`, 'success');
+                }
+                
                 this.updateDataPreview();
-                this.saveToLocalStorage();
-                this.showToast('Data imported successfully!', 'success');
+                this.updateProfileStats();
+                
             } catch (error) {
+                console.error('Import error:', error);
                 this.showToast('Error importing data. Please check the file format.', 'error');
-                console.error('Error importing JSON:', error);
             }
         };
         reader.readAsText(file);
         
         // Reset the input
         event.target.value = '';
+    }
+
+    populatePersonalData(personalData) {
+        if (!personalData) return;
+        Object.keys(personalData).forEach(key => {
+            const field = document.getElementById(key);
+            if (field && personalData[key]) {
+                field.value = personalData[key];
+            }
+        });
+    }
+
+    populateEducationData(educationData) {
+        if (!educationData || !Array.isArray(educationData)) return;
+        
+        // Clear existing entries
+        const container = document.getElementById('education-entries');
+        container.innerHTML = '';
+        
+        // Add education entries
+        educationData.forEach(edu => {
+            this.addEducationEntry(edu);
+        });
+    }
+
+    populateGovernmentData(governmentData) {
+        if (!governmentData) return;
+        Object.keys(governmentData).forEach(key => {
+            const field = document.getElementById(key);
+            if (field && governmentData[key]) {
+                field.value = governmentData[key];
+            }
+        });
     }
 
     copyToClipboard(type) {
