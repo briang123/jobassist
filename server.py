@@ -1,0 +1,220 @@
+#!/usr/bin/env python3
+"""
+Job Application Auto-Filler Web Application Server
+A simple Flask server to serve the static files for the job auto-filler application.
+"""
+
+import os
+import json
+from flask import Flask, render_template, send_from_directory, request, jsonify, redirect, url_for
+from werkzeug.utils import secure_filename
+
+app = Flask(__name__)
+app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'job-autofiller-secret-key-2024')
+
+# Configuration
+UPLOAD_FOLDER = 'uploads'
+ALLOWED_EXTENSIONS = {'json'}
+
+# Ensure upload directory exists
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
+
+def allowed_file(filename):
+    """Check if the uploaded file has an allowed extension."""
+    return '.' in filename and \
+           filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+@app.route('/')
+def index():
+    """Serve the main application page."""
+    return send_from_directory('.', 'index.html')
+
+@app.route('/static/<path:filename>')
+def static_files(filename):
+    """Serve static files (CSS, JS, images)."""
+    return send_from_directory('static', filename)
+
+@app.route('/api/save-data', methods=['POST'])
+def save_data():
+    """Save user data to a file on the server."""
+    try:
+        data = request.get_json()
+        
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        # Generate a unique filename based on timestamp
+        import time
+        filename = f"autofiller_data_{int(time.time())}.json"
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+        
+        # Save data to file
+        with open(filepath, 'w', encoding='utf-8') as f:
+            json.dump(data, f, indent=2, ensure_ascii=False)
+        
+        return jsonify({
+            'success': True,
+            'message': 'Data saved successfully',
+            'filename': filename
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Error saving data: {str(e)}")
+        return jsonify({'error': 'Failed to save data'}), 500
+
+@app.route('/api/load-data/<filename>')
+def load_data(filename):
+    """Load user data from a file on the server."""
+    try:
+        # Secure the filename to prevent directory traversal
+        secure_name = secure_filename(filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], secure_name)
+        
+        if not os.path.exists(filepath):
+            return jsonify({'error': 'File not found'}), 404
+        
+        # Load data from file
+        with open(filepath, 'r', encoding='utf-8') as f:
+            data = json.load(f)
+        
+        return jsonify({
+            'success': True,
+            'data': data
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Error loading data: {str(e)}")
+        return jsonify({'error': 'Failed to load data'}), 500
+
+@app.route('/api/upload-data', methods=['POST'])
+def upload_data():
+    """Handle file upload for importing data."""
+    try:
+        if 'file' not in request.files:
+            return jsonify({'error': 'No file provided'}), 400
+        
+        file = request.files['file']
+        
+        if file.filename == '':
+            return jsonify({'error': 'No file selected'}), 400
+        
+        if not allowed_file(file.filename):
+            return jsonify({'error': 'Invalid file type. Only JSON files are allowed.'}), 400
+        
+        # Read and validate JSON content
+        content = file.read()
+        try:
+            data = json.loads(content.decode('utf-8'))
+        except json.JSONDecodeError:
+            return jsonify({'error': 'Invalid JSON format'}), 400
+        
+        # Validate data structure (basic validation)
+        required_keys = ['personal', 'experience', 'education', 'skills']
+        if not all(key in data for key in required_keys):
+            return jsonify({'error': 'Invalid data structure'}), 400
+        
+        return jsonify({
+            'success': True,
+            'data': data,
+            'message': 'File uploaded and validated successfully'
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Error uploading data: {str(e)}")
+        return jsonify({'error': 'Failed to upload data'}), 500
+
+@app.route('/api/list-files')
+def list_files():
+    """List all saved data files."""
+    try:
+        files = []
+        upload_dir = app.config['UPLOAD_FOLDER']
+        
+        if os.path.exists(upload_dir):
+            for filename in os.listdir(upload_dir):
+                if filename.endswith('.json'):
+                    filepath = os.path.join(upload_dir, filename)
+                    stat = os.stat(filepath)
+                    files.append({
+                        'filename': filename,
+                        'size': stat.st_size,
+                        'modified': stat.st_mtime,
+                        'created': stat.st_ctime
+                    })
+        
+        # Sort by modification time (newest first)
+        files.sort(key=lambda x: x['modified'], reverse=True)
+        
+        return jsonify({
+            'success': True,
+            'files': files
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Error listing files: {str(e)}")
+        return jsonify({'error': 'Failed to list files'}), 500
+
+@app.route('/api/delete-file/<filename>', methods=['DELETE'])
+def delete_file(filename):
+    """Delete a saved data file."""
+    try:
+        # Secure the filename to prevent directory traversal
+        secure_name = secure_filename(filename)
+        filepath = os.path.join(app.config['UPLOAD_FOLDER'], secure_name)
+        
+        if not os.path.exists(filepath):
+            return jsonify({'error': 'File not found'}), 404
+        
+        os.remove(filepath)
+        
+        return jsonify({
+            'success': True,
+            'message': 'File deleted successfully'
+        })
+    
+    except Exception as e:
+        app.logger.error(f"Error deleting file: {str(e)}")
+        return jsonify({'error': 'Failed to delete file'}), 500
+
+@app.route('/api/health')
+def health_check():
+    """Health check endpoint."""
+    return jsonify({
+        'status': 'healthy',
+        'message': 'Job Auto-Filler API is running',
+        'version': '1.0.0'
+    })
+
+@app.errorhandler(404)
+def not_found_error(error):
+    """Handle 404 errors."""
+    return jsonify({'error': 'Resource not found'}), 404
+
+@app.errorhandler(500)
+def internal_error(error):
+    """Handle 500 errors."""
+    app.logger.error(f"Internal server error: {str(error)}")
+    return jsonify({'error': 'Internal server error'}), 500
+
+@app.errorhandler(400)
+def bad_request_error(error):
+    """Handle 400 errors."""
+    return jsonify({'error': 'Bad request'}), 400
+
+if __name__ == '__main__':
+    # Create necessary directories
+    os.makedirs('static/css', exist_ok=True)
+    os.makedirs('static/js', exist_ok=True)
+    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+    
+    # Set debug mode based on environment
+    debug_mode = os.getenv('FLASK_DEBUG', 'False').lower() == 'true'
+    
+    # Run the application
+    app.run(
+        host='0.0.0.0',
+        port=5000,
+        debug=debug_mode,
+        threaded=True
+    )

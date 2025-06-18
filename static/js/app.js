@@ -1,0 +1,522 @@
+// Job Application Auto-Filler JavaScript
+
+class JobAutoFiller {
+    constructor() {
+        this.data = {
+            personal: {},
+            experience: [],
+            education: [],
+            skills: {}
+        };
+        this.init();
+    }
+
+    init() {
+        this.bindEvents();
+        this.loadFromLocalStorage();
+        this.updateDataPreview();
+        this.addInitialExperience();
+        this.addInitialEducation();
+    }
+
+    bindEvents() {
+        // Tab navigation
+        document.querySelectorAll('[data-tab]').forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.switchTab(e.target.dataset.tab);
+            });
+        });
+
+        // Save and load buttons
+        document.getElementById('saveData').addEventListener('click', () => this.saveData());
+        document.getElementById('loadData').addEventListener('click', () => this.loadData());
+
+        // Add buttons for dynamic content
+        document.getElementById('addExperience').addEventListener('click', () => this.addExperienceEntry());
+        document.getElementById('addEducation').addEventListener('click', () => this.addEducationEntry());
+
+        // Export functionality
+        document.getElementById('exportJSON').addEventListener('click', () => this.exportJSON());
+        document.getElementById('importJSON').addEventListener('change', (e) => this.importJSON(e));
+
+        // Auto-save on input change
+        document.addEventListener('input', (e) => {
+            if (e.target.matches('input, textarea, select')) {
+                this.debounce(() => {
+                    this.collectData();
+                    this.updateDataPreview();
+                    this.saveToLocalStorage();
+                }, 500)();
+            }
+        });
+    }
+
+    switchTab(tabName) {
+        // Update active tab in sidebar
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+        });
+        document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+
+        // Show corresponding tab content
+        document.querySelectorAll('.tab-content').forEach(content => {
+            content.classList.remove('active');
+        });
+        document.getElementById(`${tabName}-tab`).classList.add('active');
+
+        // Update data preview if on export tab
+        if (tabName === 'export') {
+            this.updateDataPreview();
+        }
+    }
+
+    addExperienceEntry(data = {}) {
+        const container = document.getElementById('experienceContainer');
+        const index = container.children.length;
+        
+        const experienceHTML = `
+            <div class="experience-item" data-index="${index}">
+                <button type="button" class="remove-btn" onclick="autoFiller.removeExperience(${index})">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h5><i class="fas fa-briefcase"></i> Work Experience ${index + 1}</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Job Title</label>
+                            <input type="text" class="form-control" name="exp_title_${index}" value="${data.title || ''}">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Company</label>
+                            <input type="text" class="form-control" name="exp_company_${index}" value="${data.company || ''}">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">Start Date</label>
+                            <input type="month" class="form-control" name="exp_start_${index}" value="${data.startDate || ''}">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">End Date</label>
+                            <input type="month" class="form-control" name="exp_end_${index}" value="${data.endDate || ''}">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">Location</label>
+                            <input type="text" class="form-control" name="exp_location_${index}" value="${data.location || ''}">
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="mb-3">
+                            <label class="form-label">Employment Type</label>
+                            <select class="form-control" name="exp_type_${index}">
+                                <option value="">Select Type</option>
+                                <option value="Full-time" ${data.type === 'Full-time' ? 'selected' : ''}>Full-time</option>
+                                <option value="Part-time" ${data.type === 'Part-time' ? 'selected' : ''}>Part-time</option>
+                                <option value="Contract" ${data.type === 'Contract' ? 'selected' : ''}>Contract</option>
+                                <option value="Freelance" ${data.type === 'Freelance' ? 'selected' : ''}>Freelance</option>
+                                <option value="Internship" ${data.type === 'Internship' ? 'selected' : ''}>Internship</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Job Description</label>
+                    <textarea class="form-control" name="exp_description_${index}" rows="4" placeholder="Describe your responsibilities and achievements...">${data.description || ''}</textarea>
+                </div>
+            </div>
+        `;
+        
+        container.insertAdjacentHTML('beforeend', experienceHTML);
+    }
+
+    addEducationEntry(data = {}) {
+        const container = document.getElementById('educationContainer');
+        const index = container.children.length;
+        
+        const educationHTML = `
+            <div class="education-item" data-index="${index}">
+                <button type="button" class="remove-btn" onclick="autoFiller.removeEducation(${index})">
+                    <i class="fas fa-times"></i>
+                </button>
+                <h5><i class="fas fa-graduation-cap"></i> Education ${index + 1}</h5>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Institution</label>
+                            <input type="text" class="form-control" name="edu_institution_${index}" value="${data.institution || ''}">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Degree</label>
+                            <input type="text" class="form-control" name="edu_degree_${index}" value="${data.degree || ''}">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label">Field of Study</label>
+                            <input type="text" class="form-control" name="edu_field_${index}" value="${data.field || ''}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label">Start Year</label>
+                            <input type="number" class="form-control" name="edu_start_${index}" min="1950" max="2030" value="${data.startYear || ''}">
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label class="form-label">End Year</label>
+                            <input type="number" class="form-control" name="edu_end_${index}" min="1950" max="2030" value="${data.endYear || ''}">
+                        </div>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">GPA (Optional)</label>
+                            <input type="text" class="form-control" name="edu_gpa_${index}" value="${data.gpa || ''}" placeholder="e.g., 3.8/4.0">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label class="form-label">Location</label>
+                            <input type="text" class="form-control" name="edu_location_${index}" value="${data.location || ''}">
+                        </div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Additional Details</label>
+                    <textarea class="form-control" name="edu_details_${index}" rows="3" placeholder="Honors, relevant coursework, activities...">${data.details || ''}</textarea>
+                </div>
+            </div>
+        `;
+        
+        container.insertAdjacentHTML('beforeend', educationHTML);
+    }
+
+    addInitialExperience() {
+        if (document.getElementById('experienceContainer').children.length === 0) {
+            this.addExperienceEntry();
+        }
+    }
+
+    addInitialEducation() {
+        if (document.getElementById('educationContainer').children.length === 0) {
+            this.addEducationEntry();
+        }
+    }
+
+    removeExperience(index) {
+        const item = document.querySelector(`.experience-item[data-index="${index}"]`);
+        if (item) {
+            item.remove();
+            this.collectData();
+            this.updateDataPreview();
+            this.saveToLocalStorage();
+            this.showToast('Experience entry removed', 'success');
+        }
+    }
+
+    removeEducation(index) {
+        const item = document.querySelector(`.education-item[data-index="${index}"]`);
+        if (item) {
+            item.remove();
+            this.collectData();
+            this.updateDataPreview();
+            this.saveToLocalStorage();
+            this.showToast('Education entry removed', 'success');
+        }
+    }
+
+    collectData() {
+        // Collect personal information
+        const personalFields = ['firstName', 'lastName', 'email', 'phone', 'address', 'city', 'state', 'zipCode', 'linkedin', 'portfolio'];
+        this.data.personal = {};
+        personalFields.forEach(field => {
+            const element = document.getElementById(field);
+            if (element) {
+                this.data.personal[field] = element.value;
+            }
+        });
+
+        // Collect experience data
+        this.data.experience = [];
+        document.querySelectorAll('.experience-item').forEach((item, index) => {
+            const exp = {
+                title: this.getFieldValue(`exp_title_${index}`),
+                company: this.getFieldValue(`exp_company_${index}`),
+                startDate: this.getFieldValue(`exp_start_${index}`),
+                endDate: this.getFieldValue(`exp_end_${index}`),
+                location: this.getFieldValue(`exp_location_${index}`),
+                type: this.getFieldValue(`exp_type_${index}`),
+                description: this.getFieldValue(`exp_description_${index}`)
+            };
+            this.data.experience.push(exp);
+        });
+
+        // Collect education data
+        this.data.education = [];
+        document.querySelectorAll('.education-item').forEach((item, index) => {
+            const edu = {
+                institution: this.getFieldValue(`edu_institution_${index}`),
+                degree: this.getFieldValue(`edu_degree_${index}`),
+                field: this.getFieldValue(`edu_field_${index}`),
+                startYear: this.getFieldValue(`edu_start_${index}`),
+                endYear: this.getFieldValue(`edu_end_${index}`),
+                gpa: this.getFieldValue(`edu_gpa_${index}`),
+                location: this.getFieldValue(`edu_location_${index}`),
+                details: this.getFieldValue(`edu_details_${index}`)
+            };
+            this.data.education.push(edu);
+        });
+
+        // Collect skills data
+        const skillsFields = ['technicalSkills', 'softSkills', 'languages', 'certifications'];
+        this.data.skills = {};
+        skillsFields.forEach(field => {
+            const element = document.getElementById(field);
+            if (element) {
+                this.data.skills[field] = element.value;
+            }
+        });
+    }
+
+    getFieldValue(name) {
+        const element = document.querySelector(`[name="${name}"]`);
+        return element ? element.value : '';
+    }
+
+    updateDataPreview() {
+        this.collectData();
+        const preview = document.getElementById('dataPreview');
+        if (preview) {
+            preview.value = JSON.stringify(this.data, null, 2);
+        }
+    }
+
+    saveData() {
+        this.collectData();
+        this.saveToLocalStorage();
+        this.showToast('Data saved successfully!', 'success');
+    }
+
+    loadData() {
+        this.loadFromLocalStorage();
+        this.populateFields();
+        this.updateDataPreview();
+        this.showToast('Data loaded successfully!', 'success');
+    }
+
+    saveToLocalStorage() {
+        try {
+            localStorage.setItem('jobAutoFillerData', JSON.stringify(this.data));
+        } catch (error) {
+            this.showToast('Error saving data to local storage', 'error');
+            console.error('Error saving to localStorage:', error);
+        }
+    }
+
+    loadFromLocalStorage() {
+        try {
+            const saved = localStorage.getItem('jobAutoFillerData');
+            if (saved) {
+                this.data = JSON.parse(saved);
+                this.populateFields();
+            }
+        } catch (error) {
+            this.showToast('Error loading data from local storage', 'error');
+            console.error('Error loading from localStorage:', error);
+        }
+    }
+
+    populateFields() {
+        // Populate personal information
+        Object.keys(this.data.personal || {}).forEach(key => {
+            const element = document.getElementById(key);
+            if (element) {
+                element.value = this.data.personal[key] || '';
+            }
+        });
+
+        // Populate skills
+        Object.keys(this.data.skills || {}).forEach(key => {
+            const element = document.getElementById(key);
+            if (element) {
+                element.value = this.data.skills[key] || '';
+            }
+        });
+
+        // Clear and populate experience
+        const expContainer = document.getElementById('experienceContainer');
+        expContainer.innerHTML = '';
+        if (this.data.experience && this.data.experience.length > 0) {
+            this.data.experience.forEach(exp => this.addExperienceEntry(exp));
+        } else {
+            this.addExperienceEntry();
+        }
+
+        // Clear and populate education
+        const eduContainer = document.getElementById('educationContainer');
+        eduContainer.innerHTML = '';
+        if (this.data.education && this.data.education.length > 0) {
+            this.data.education.forEach(edu => this.addEducationEntry(edu));
+        } else {
+            this.addEducationEntry();
+        }
+    }
+
+    exportJSON() {
+        this.collectData();
+        const dataStr = JSON.stringify(this.data, null, 2);
+        const dataBlob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(dataBlob);
+        
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `job-autofiller-data-${new Date().toISOString().split('T')[0]}.json`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        
+        this.showToast('Data exported successfully!', 'success');
+    }
+
+    importJSON(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const importedData = JSON.parse(e.target.result);
+                this.data = importedData;
+                this.populateFields();
+                this.updateDataPreview();
+                this.saveToLocalStorage();
+                this.showToast('Data imported successfully!', 'success');
+            } catch (error) {
+                this.showToast('Error importing data. Please check the file format.', 'error');
+                console.error('Error importing JSON:', error);
+            }
+        };
+        reader.readAsText(file);
+        
+        // Reset the input
+        event.target.value = '';
+    }
+
+    copyToClipboard(type) {
+        this.collectData();
+        let textToCopy = '';
+
+        switch (type) {
+            case 'basic':
+                textToCopy = `${this.data.personal.firstName || ''} ${this.data.personal.lastName || ''}`;
+                break;
+            case 'contact':
+                textToCopy = `Email: ${this.data.personal.email || ''}
+Phone: ${this.data.personal.phone || ''}
+Address: ${this.data.personal.address || ''}, ${this.data.personal.city || ''}, ${this.data.personal.state || ''} ${this.data.personal.zipCode || ''}
+LinkedIn: ${this.data.personal.linkedin || ''}
+Portfolio: ${this.data.personal.portfolio || ''}`;
+                break;
+            case 'skills':
+                textToCopy = `Technical Skills: ${this.data.skills.technicalSkills || ''}
+Soft Skills: ${this.data.skills.softSkills || ''}
+Languages: ${this.data.skills.languages || ''}
+Certifications: ${this.data.skills.certifications || ''}`;
+                break;
+            case 'all':
+                textToCopy = JSON.stringify(this.data, null, 2);
+                break;
+        }
+
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                this.showToast('Copied to clipboard!', 'success');
+            }).catch(() => {
+                this.fallbackCopyToClipboard(textToCopy);
+            });
+        } else {
+            this.fallbackCopyToClipboard(textToCopy);
+        }
+    }
+
+    fallbackCopyToClipboard(text) {
+        const textArea = document.createElement('textarea');
+        textArea.value = text;
+        textArea.style.position = 'fixed';
+        textArea.style.left = '-999999px';
+        textArea.style.top = '-999999px';
+        document.body.appendChild(textArea);
+        textArea.focus();
+        textArea.select();
+        
+        try {
+            document.execCommand('copy');
+            this.showToast('Copied to clipboard!', 'success');
+        } catch (error) {
+            this.showToast('Failed to copy to clipboard', 'error');
+        }
+        
+        document.body.removeChild(textArea);
+    }
+
+    showToast(message, type = 'info') {
+        const toast = document.getElementById('toast');
+        const toastMessage = document.getElementById('toastMessage');
+        const toastHeader = toast.querySelector('.toast-header i');
+        
+        // Update message
+        toastMessage.textContent = message;
+        
+        // Update icon and color based on type
+        toastHeader.className = type === 'success' ? 'fas fa-check-circle text-success me-2' : 
+                               type === 'error' ? 'fas fa-exclamation-circle text-danger me-2' : 
+                               'fas fa-info-circle text-primary me-2';
+        
+        // Show toast
+        const bsToast = new bootstrap.Toast(toast);
+        bsToast.show();
+    }
+
+    debounce(func, wait) {
+        let timeout;
+        return function executedFunction(...args) {
+            const later = () => {
+                clearTimeout(timeout);
+                func(...args);
+            };
+            clearTimeout(timeout);
+            timeout = setTimeout(later, wait);
+        };
+    }
+}
+
+// Global function for copy functionality
+function copyToClipboard(type) {
+    autoFiller.copyToClipboard(type);
+}
+
+// Initialize the application
+const autoFiller = new JobAutoFiller();
+
+// Service worker registration (if needed in the future)
+if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+        // Service worker registration can be added here for offline functionality
+    });
+}

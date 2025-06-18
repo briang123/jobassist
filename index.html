@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Job Application Auto-Filler</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/css/styles.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar collapse">
+                <div class="position-sticky pt-3">
+                    <h5 class="text-center mb-4">
+                        <i class="fas fa-briefcase text-primary"></i>
+                        Auto-Filler
+                    </h5>
+                    <ul class="nav flex-column">
+                        <li class="nav-item">
+                            <a class="nav-link active" href="#personal" data-tab="personal">
+                                <i class="fas fa-user"></i> Personal Info
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#experience" data-tab="experience">
+                                <i class="fas fa-work"></i> Experience
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#education" data-tab="education">
+                                <i class="fas fa-graduation-cap"></i> Education
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#skills" data-tab="skills">
+                                <i class="fas fa-cogs"></i> Skills
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#export" data-tab="export">
+                                <i class="fas fa-download"></i> Export Data
+                            </a>
+                        </li>
+                    </ul>
+                </div>
+            </nav>
+
+            <!-- Main content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
+                    <h1 class="h2">Job Application Auto-Filler</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0">
+                        <button class="btn btn-primary" id="saveData">
+                            <i class="fas fa-save"></i> Save Data
+                        </button>
+                        <button class="btn btn-success ms-2" id="loadData">
+                            <i class="fas fa-upload"></i> Load Data
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Personal Information Tab -->
+                <div id="personal-tab" class="tab-content active">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-user"></i> Personal Information</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="firstName" class="form-label">First Name</label>
+                                        <input type="text" class="form-control" id="firstName" name="firstName">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="lastName" class="form-label">Last Name</label>
+                                        <input type="text" class="form-control" id="lastName" name="lastName">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="email" class="form-label">Email</label>
+                                        <input type="email" class="form-control" id="email" name="email">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="phone" class="form-label">Phone Number</label>
+                                        <input type="tel" class="form-control" id="phone" name="phone">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="address" class="form-label">Address</label>
+                                <input type="text" class="form-control" id="address" name="address">
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="city" class="form-label">City</label>
+                                        <input type="text" class="form-control" id="city" name="city">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="state" class="form-label">State/Province</label>
+                                        <input type="text" class="form-control" id="state" name="state">
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="mb-3">
+                                        <label for="zipCode" class="form-label">ZIP/Postal Code</label>
+                                        <input type="text" class="form-control" id="zipCode" name="zipCode">
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="linkedin" class="form-label">LinkedIn Profile</label>
+                                        <input type="url" class="form-control" id="linkedin" name="linkedin">
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="mb-3">
+                                        <label for="portfolio" class="form-label">Portfolio/Website</label>
+                                        <input type="url" class="form-control" id="portfolio" name="portfolio">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Experience Tab -->
+                <div id="experience-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h4><i class="fas fa-work"></i> Work Experience</h4>
+                            <button class="btn btn-primary btn-sm" id="addExperience">
+                                <i class="fas fa-plus"></i> Add Experience
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div id="experienceContainer">
+                                <!-- Experience entries will be added here dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Education Tab -->
+                <div id="education-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h4><i class="fas fa-graduation-cap"></i> Education</h4>
+                            <button class="btn btn-primary btn-sm" id="addEducation">
+                                <i class="fas fa-plus"></i> Add Education
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div id="educationContainer">
+                                <!-- Education entries will be added here dynamically -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Skills Tab -->
+                <div id="skills-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-cogs"></i> Skills & Qualifications</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="technicalSkills" class="form-label">Technical Skills</label>
+                                <textarea class="form-control" id="technicalSkills" name="technicalSkills" rows="3" placeholder="e.g., JavaScript, Python, React, Node.js"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="softSkills" class="form-label">Soft Skills</label>
+                                <textarea class="form-control" id="softSkills" name="softSkills" rows="3" placeholder="e.g., Leadership, Communication, Problem-solving"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="languages" class="form-label">Languages</label>
+                                <textarea class="form-control" id="languages" name="languages" rows="2" placeholder="e.g., English (Native), Spanish (Fluent)"></textarea>
+                            </div>
+                            <div class="mb-3">
+                                <label for="certifications" class="form-label">Certifications</label>
+                                <textarea class="form-control" id="certifications" name="certifications" rows="3" placeholder="e.g., AWS Certified Developer, PMP"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Export Tab -->
+                <div id="export-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-download"></i> Export & Use Your Data</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-body">
+                                            <h5 class="card-title">
+                                                <i class="fas fa-copy text-primary"></i> Quick Copy
+                                            </h5>
+                                            <p class="card-text">Copy specific information to clipboard for quick pasting into job applications.</p>
+                                            <div class="d-grid gap-2">
+                                                <button class="btn btn-outline-primary" onclick="copyToClipboard('basic')">
+                                                    Copy Basic Info
+                                                </button>
+                                                <button class="btn btn-outline-primary" onclick="copyToClipboard('contact')">
+                                                    Copy Contact Info
+                                                </button>
+                                                <button class="btn btn-outline-primary" onclick="copyToClipboard('skills')">
+                                                    Copy Skills
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-body">
+                                            <h5 class="card-title">
+                                                <i class="fas fa-file-export text-success"></i> Export Data
+                                            </h5>
+                                            <p class="card-text">Export all your information as JSON for backup or transfer.</p>
+                                            <div class="d-grid gap-2">
+                                                <button class="btn btn-success" id="exportJSON">
+                                                    Export as JSON
+                                                </button>
+                                                <input type="file" id="importJSON" accept=".json" style="display: none;">
+                                                <button class="btn btn-outline-success" onclick="document.getElementById('importJSON').click()">
+                                                    Import from JSON
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-4">
+                                <h5>Data Preview</h5>
+                                <textarea id="dataPreview" class="form-control" rows="10" readonly placeholder="Your data will appear here..."></textarea>
+                                <button class="btn btn-primary mt-2" onclick="copyToClipboard('all')">
+                                    <i class="fas fa-copy"></i> Copy All Data
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Toast for notifications -->
+    <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div id="toast" class="toast" role="alert">
+            <div class="toast-header">
+                <i class="fas fa-info-circle text-primary me-2"></i>
+                <strong class="me-auto">Notification</strong>
+                <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
+            </div>
+            <div class="toast-body" id="toastMessage">
+                <!-- Toast message will be inserted here -->
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/static/js/app.js"></script>
+</body>
+</html>
