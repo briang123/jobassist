@@ -6,15 +6,19 @@ A simple Flask server to serve the static files for the job auto-filler applicat
 
 import os
 import json
+import re
 from flask import Flask, render_template, send_from_directory, request, jsonify, redirect, url_for
 from werkzeug.utils import secure_filename
+import pdfplumber
+import PyPDF2
+from docx import Document
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'job-autofiller-secret-key-2024')
 
 # Configuration
 UPLOAD_FOLDER = 'uploads'
-ALLOWED_EXTENSIONS = {'json'}
+ALLOWED_EXTENSIONS = {'json', 'pdf', 'docx', 'doc'}
 
 # Ensure upload directory exists
 os.makedirs(UPLOAD_FOLDER, exist_ok=True)
@@ -24,6 +28,188 @@ def allowed_file(filename):
     """Check if the uploaded file has an allowed extension."""
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
+
+def extract_text_from_pdf(file_path):
+    """Extract text from PDF file using pdfplumber."""
+    text = ""
+    try:
+        with pdfplumber.open(file_path) as pdf:
+            for page in pdf.pages:
+                page_text = page.extract_text()
+                if page_text:
+                    text += page_text + "\n"
+    except Exception as e:
+        # Fallback to PyPDF2 if pdfplumber fails
+        try:
+            with open(file_path, 'rb') as file:
+                pdf_reader = PyPDF2.PdfReader(file)
+                for page in pdf_reader.pages:
+                    text += page.extract_text() + "\n"
+        except Exception as e2:
+            raise Exception(f"Failed to extract text from PDF: {str(e2)}")
+    return text
+
+def extract_text_from_docx(file_path):
+    """Extract text from DOCX file."""
+    try:
+        doc = Document(file_path)
+        text = ""
+        for paragraph in doc.paragraphs:
+            text += paragraph.text + "\n"
+        return text
+    except Exception as e:
+        raise Exception(f"Failed to extract text from DOCX: {str(e)}")
+
+def parse_resume_data(text):
+    """Parse resume text and extract structured data."""
+    data = {
+        'personal': {},
+        'experience': [],
+        'education': [],
+        'skills': {}
+    }
+    
+    # Extract email
+    email_match = re.search(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b', text)
+    if email_match:
+        data['personal']['email'] = email_match.group()
+    
+    # Extract phone number
+    phone_patterns = [
+        r'\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}',
+        r'\+?1?[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}'
+    ]
+    for pattern in phone_patterns:
+        phone_match = re.search(pattern, text)
+        if phone_match:
+            data['personal']['phone'] = phone_match.group()
+            break
+    
+    # Extract name (first line or after common name indicators)
+    lines = text.strip().split('\n')
+    name_line = ""
+    for line in lines[:5]:  # Check first 5 lines
+        line = line.strip()
+        if line and not any(keyword in line.lower() for keyword in ['resume', 'cv', 'curriculum', 'vitae']):
+            # Skip lines that are obviously not names
+            if not re.search(r'@|\d{3}[-.\s]\d{3}[-.\s]\d{4}|http|www', line):
+                name_line = line
+                break
+    
+    if name_line:
+        # Try to split name into first and last
+        name_parts = name_line.split()
+        if len(name_parts) >= 2:
+            data['personal']['firstName'] = name_parts[0]
+            data['personal']['lastName'] = ' '.join(name_parts[1:])
+        elif len(name_parts) == 1:
+            data['personal']['firstName'] = name_parts[0]
+    
+    # Extract LinkedIn
+    linkedin_match = re.search(r'linkedin\.com/in/[^\s]+', text, re.IGNORECASE)
+    if linkedin_match:
+        data['personal']['linkedin'] = 'https://' + linkedin_match.group() if not linkedin_match.group().startswith('http') else linkedin_match.group()
+    
+    # Extract GitHub
+    github_match = re.search(r'github\.com/[^\s]+', text, re.IGNORECASE)
+    if github_match:
+        data['personal']['portfolio'] = 'https://' + github_match.group() if not github_match.group().startswith('http') else github_match.group()
+    
+    # Extract location (city, state)
+    location_patterns = [
+        r'([A-Za-z\s]+),\s*([A-Z]{2})\s*,?\s*(\d{5})?',
+        r'([A-Za-z\s]+),\s*([A-Za-z\s]+)\s*,?\s*(\d{5})?'
+    ]
+    for pattern in location_patterns:
+        location_match = re.search(pattern, text)
+        if location_match:
+            data['personal']['city'] = location_match.group(1).strip()
+            data['personal']['state'] = location_match.group(2).strip()
+            if location_match.group(3):
+                data['personal']['zipCode'] = location_match.group(3)
+            break
+    
+    # Extract skills sections
+    skills_section = re.search(r'SKILLS?\s*:?\s*(.*?)(?=\n[A-Z]{2,}|\n\n|\Z)', text, re.DOTALL | re.IGNORECASE)
+    if skills_section:
+        skills_text = skills_section.group(1)
+        
+        # Technical skills
+        tech_match = re.search(r'Technical\s*Skills?\s*:?\s*(.*?)(?=\n[A-Za-z]+\s*Skills?|\n\n|\Z)', skills_text, re.DOTALL | re.IGNORECASE)
+        if tech_match:
+            data['skills']['technicalSkills'] = tech_match.group(1).strip()
+        
+        # Soft skills
+        soft_match = re.search(r'Soft\s*Skills?\s*:?\s*(.*?)(?=\n[A-Za-z]+\s*Skills?|\n\n|\Z)', skills_text, re.DOTALL | re.IGNORECASE)
+        if soft_match:
+            data['skills']['softSkills'] = soft_match.group(1).strip()
+    
+    # Extract experience section
+    exp_section = re.search(r'EXPERIENCE\s*:?\s*(.*?)(?=\nEDUCATION|\nSKILLS|\Z)', text, re.DOTALL | re.IGNORECASE)
+    if exp_section:
+        exp_text = exp_section.group(1)
+        
+        # Split by job entries (look for job titles with dates)
+        job_pattern = r'([A-Za-z\s,&]+),\s*([A-Za-z\s,&\.]+),\s*([A-Za-z]+\s+\d{4}\s*[–-]\s*[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{4}\s*[–-]\s*Present)'
+        jobs = re.finditer(job_pattern, exp_text)
+        
+        for job in jobs:
+            title = job.group(1).strip()
+            company = job.group(2).strip()
+            dates = job.group(3).strip()
+            
+            # Parse dates
+            date_parts = re.split(r'[–-]', dates)
+            start_date = date_parts[0].strip() if len(date_parts) > 0 else ""
+            end_date = date_parts[1].strip() if len(date_parts) > 1 else ""
+            
+            # Find job description (text after this job until next job or section)
+            job_start = job.end()
+            next_job = re.search(job_pattern, exp_text[job_start:])
+            if next_job:
+                description = exp_text[job_start:job_start + next_job.start()].strip()
+            else:
+                description = exp_text[job_start:].strip()
+            
+            data['experience'].append({
+                'title': title,
+                'company': company,
+                'startDate': start_date,
+                'endDate': end_date,
+                'description': description[:500] + '...' if len(description) > 500 else description,
+                'type': 'Full-time',
+                'location': ''
+            })
+    
+    # Extract education section
+    edu_section = re.search(r'EDUCATION\s*:?\s*(.*?)(?=\n[A-Z]{2,}|\Z)', text, re.DOTALL | re.IGNORECASE)
+    if edu_section:
+        edu_text = edu_section.group(1)
+        
+        # Look for degree patterns
+        degree_pattern = r'([A-Za-z\s]+(?:degree|of|in)\s+[A-Za-z\s,]+),?\s*(\d{4})?'
+        degree_matches = re.finditer(degree_pattern, edu_text, re.IGNORECASE)
+        
+        for degree_match in degree_matches:
+            degree_info = degree_match.group(1).strip()
+            year = degree_match.group(2) if degree_match.group(2) else ""
+            
+            # Try to extract institution
+            institution_match = re.search(r'([A-Za-z\s]+(?:University|College|Institute|School))', edu_text, re.IGNORECASE)
+            institution = institution_match.group(1).strip() if institution_match else ""
+            
+            data['education'].append({
+                'degree': degree_info,
+                'institution': institution,
+                'field': '',
+                'startYear': '',
+                'endYear': year,
+                'gpa': '',
+                'location': '',
+                'details': ''
+            })
+    
+    return data
 
 @app.route('/')
 def index():
@@ -100,29 +286,70 @@ def upload_data():
             return jsonify({'error': 'No file selected'}), 400
         
         if not allowed_file(file.filename):
-            return jsonify({'error': 'Invalid file type. Only JSON files are allowed.'}), 400
+            return jsonify({'error': 'Invalid file type. Only JSON, PDF, and DOCX files are allowed.'}), 400
         
-        # Read and validate JSON content
-        content = file.read()
-        try:
-            data = json.loads(content.decode('utf-8'))
-        except json.JSONDecodeError:
-            return jsonify({'error': 'Invalid JSON format'}), 400
+        # Get file extension
+        if not file.filename or '.' not in file.filename:
+            return jsonify({'error': 'Invalid filename'}), 400
+            
+        file_ext = file.filename.rsplit('.', 1)[1].lower()
         
-        # Validate data structure (basic validation)
-        required_keys = ['personal', 'experience', 'education', 'skills']
-        if not all(key in data for key in required_keys):
-            return jsonify({'error': 'Invalid data structure'}), 400
+        if file_ext == 'json':
+            # Handle JSON file (existing functionality)
+            content = file.read()
+            try:
+                data = json.loads(content.decode('utf-8'))
+            except json.JSONDecodeError:
+                return jsonify({'error': 'Invalid JSON format'}), 400
+            
+            # Validate data structure (basic validation)
+            required_keys = ['personal', 'experience', 'education', 'skills']
+            if not all(key in data for key in required_keys):
+                return jsonify({'error': 'Invalid data structure'}), 400
+            
+            return jsonify({
+                'success': True,
+                'data': data,
+                'message': 'JSON file uploaded and validated successfully'
+            })
         
-        return jsonify({
-            'success': True,
-            'data': data,
-            'message': 'File uploaded and validated successfully'
-        })
+        elif file_ext in ['pdf', 'docx', 'doc']:
+            # Handle resume files (PDF/DOCX)
+            # Save file temporarily
+            filename = secure_filename(file.filename or 'uploaded_file')
+            temp_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            file.save(temp_path)
+            
+            text = ""
+            try:
+                # Extract text from file
+                if file_ext == 'pdf':
+                    text = extract_text_from_pdf(temp_path)
+                elif file_ext in ['docx', 'doc']:
+                    text = extract_text_from_docx(temp_path)
+                
+                # Parse resume data
+                data = parse_resume_data(text)
+                
+                # Clean up temporary file
+                os.remove(temp_path)
+                
+                return jsonify({
+                    'success': True,
+                    'data': data,
+                    'extracted_text': text[:500] + '...' if len(text) > 500 else text,
+                    'message': f'Resume data extracted successfully from {file_ext.upper()} file'
+                })
+            
+            except Exception as e:
+                # Clean up temporary file if it exists
+                if os.path.exists(temp_path):
+                    os.remove(temp_path)
+                return jsonify({'error': f'Failed to process {file_ext.upper()} file: {str(e)}'}), 500
     
     except Exception as e:
         app.logger.error(f"Error uploading data: {str(e)}")
-        return jsonify({'error': 'Failed to upload data'}), 500
+        return jsonify({'error': f'Failed to upload data: {str(e)}'}), 500
 
 @app.route('/api/list-files')
 def list_files():

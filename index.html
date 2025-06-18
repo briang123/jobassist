@@ -40,6 +40,16 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link" href="#compliance" data-tab="compliance">
+                                <i class="fas fa-clipboard-check"></i> Government Questions
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#import" data-tab="import">
+                                <i class="fas fa-file-upload"></i> Import Resume
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" href="#export" data-tab="export">
                                 <i class="fas fa-download"></i> Export Data
                             </a>
@@ -195,6 +205,86 @@
                             <div class="mb-3">
                                 <label for="certifications" class="form-label">Certifications</label>
                                 <textarea class="form-control" id="certifications" name="certifications" rows="3" placeholder="e.g., AWS Certified Developer, PMP"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Import Resume Tab -->
+                <div id="import-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-file-upload"></i> Import Resume</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-file-pdf fa-3x text-danger mb-3"></i>
+                                            <h5 class="card-title">Upload PDF Resume</h5>
+                                            <p class="card-text">Upload your resume in PDF format and we'll automatically extract your information.</p>
+                                            <input type="file" id="uploadPDF" accept=".pdf" style="display: none;">
+                                            <button class="btn btn-danger" onclick="document.getElementById('uploadPDF').click()">
+                                                <i class="fas fa-upload"></i> Choose PDF File
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card h-100">
+                                        <div class="card-body text-center">
+                                            <i class="fas fa-file-word fa-3x text-primary mb-3"></i>
+                                            <h5 class="card-title">Upload Word Document</h5>
+                                            <p class="card-text">Upload your resume in Word format (.docx) for automatic data extraction.</p>
+                                            <input type="file" id="uploadDOCX" accept=".docx,.doc" style="display: none;">
+                                            <button class="btn btn-primary" onclick="document.getElementById('uploadDOCX').click()">
+                                                <i class="fas fa-upload"></i> Choose Word File
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div class="mt-4">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-info-circle"></i> Import Instructions</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <ul class="list-unstyled">
+                                            <li><i class="fas fa-check text-success me-2"></i> Supported formats: PDF, Word (.docx, .doc)</li>
+                                            <li><i class="fas fa-check text-success me-2"></i> Automatically extracts: Name, contact info, work experience, education, skills</li>
+                                            <li><i class="fas fa-check text-success me-2"></i> You can review and edit all extracted information</li>
+                                            <li><i class="fas fa-check text-success me-2"></i> Works best with standard resume formats</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-4" id="extractionResults" style="display: none;">
+                                <div class="card">
+                                    <div class="card-header">
+                                        <h5><i class="fas fa-magic"></i> Extraction Results</h5>
+                                    </div>
+                                    <div class="card-body">
+                                        <div class="alert alert-success" id="extractionSuccess" style="display: none;">
+                                            <i class="fas fa-check-circle"></i> <span id="extractionMessage"></span>
+                                        </div>
+                                        <div class="alert alert-danger" id="extractionError" style="display: none;">
+                                            <i class="fas fa-exclamation-circle"></i> <span id="errorMessage"></span>
+                                        </div>
+                                        <div class="mt-3">
+                                            <label class="form-label">Extracted Text Preview:</label>
+                                            <textarea id="extractedTextPreview" class="form-control" rows="8" readonly style="font-family: monospace; font-size: 12px;"></textarea>
+                                        </div>
+                                        <div class="mt-3 text-center">
+                                            <button class="btn btn-success" id="applyExtractedData" style="display: none;">
+                                                <i class="fas fa-check"></i> Apply Extracted Data to Forms
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
