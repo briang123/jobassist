@@ -198,12 +198,20 @@ def parse_resume_data(text):
     # Extract work experience by searching for job entries throughout the entire text
     # Look for lines that match various job header patterns
     job_patterns = [
-        # Most specific patterns first - with location after |
+        # Handle job titles with & and company names with LLC - most specific patterns first
+        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
+        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)\s*\|\s*(.+)$',
+        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
+        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*(\d{4}\s*[–\-]\s*\d{4})\s*\|\s*(.+)$',
+        # Original patterns with location after |
         r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
         r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)\s*\|\s*(.+)$',
         r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
         r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*\d{4})\s*\|\s*(.+)$',
         # Patterns without location
+        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
+        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)$',
+        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
         r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
         r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)$',
         r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
