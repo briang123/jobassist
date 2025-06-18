@@ -133,6 +133,9 @@ Changelog:
 - June 18, 2025: Made professional summary profile-specific instead of shared across all profiles - each profile now has its own tailored summary
 - June 18, 2025: Fixed professional summary sharing bug between profiles - now properly isolated per profile during switching and auto-save
 - June 18, 2025: Moved professional summary from custom fields section to experience section for better profile-specific organization
+- June 18, 2025: Fixed data preview and export functionality to properly display professional summary and comprehensive government questions
+- June 18, 2025: Updated export resume functions to include professional summary in ATS-optimized exports (MD, PDF, DOCX)
+- June 18, 2025: Enhanced government data collection to include all 25+ comprehensive government job application fields
 ```
 
 ## User Preferences
