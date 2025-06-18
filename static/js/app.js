@@ -754,7 +754,7 @@ class JobAutoFiller {
                         <textarea class="form-control" id="custom_${fieldId}" name="custom_${fieldId}" 
                                   rows="3" placeholder="Enter your ${name.toLowerCase()}...">${value}</textarea>
                         <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
-                                onclick="app.copyTextareaToClipboard('custom_${fieldId}')" 
+                                onclick="window.app.copyTextareaToClipboard('custom_${fieldId}')" 
                                 title="Copy to clipboard">
                             <i class="fas fa-copy"></i>
                         </button>
@@ -841,7 +841,10 @@ class JobAutoFiller {
             copyBtn.type = 'button';
             copyBtn.title = 'Copy to clipboard';
             copyBtn.innerHTML = '<i class="fas fa-copy"></i>';
-            copyBtn.onclick = () => this.copyTextareaToClipboard(textarea.id);
+            copyBtn.onclick = (e) => {
+                e.preventDefault();
+                this.copyTextareaToClipboard(textarea.id);
+            };
             
             wrapper.appendChild(copyBtn);
             textarea.setAttribute('data-copy-added', 'true');
@@ -1417,29 +1420,38 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
 
     displayExtractedDataPreview(data) {
-        console.log('displayExtractedDataPreview called with data:', data);
         const previewDiv = document.getElementById('extractedDataPreview');
-        console.log('previewDiv found:', !!previewDiv);
         if (!previewDiv) return;
 
         // Show the preview section
         previewDiv.style.display = 'block';
 
         // Display personal information
-        console.log('Displaying personal info:', data.personal);
         this.displayPersonalInfoPreview(data.personal || {});
         
         // Display skills information
-        console.log('Displaying skills info:', data.skills);
         this.displaySkillsInfoPreview(data.skills || {});
         
         // Display experience information
-        console.log('Displaying experience info:', data.experience);
         this.displayExperienceInfoPreview(data.experience || []);
         
         // Display education information
-        console.log('Displaying education info:', data.education);
         this.displayEducationInfoPreview(data.education || []);
+        
+        // Activate the first tab to ensure content is visible
+        const firstTab = document.querySelector('#personal-preview-tab');
+        const firstTabContent = document.querySelector('#personal-preview');
+        if (firstTab && firstTabContent) {
+            // Remove active class from all tabs and content
+            document.querySelectorAll('#previewTabs .nav-link').forEach(tab => tab.classList.remove('active'));
+            document.querySelectorAll('#previewTabContent .tab-pane').forEach(pane => {
+                pane.classList.remove('show', 'active');
+            });
+            
+            // Activate first tab
+            firstTab.classList.add('active');
+            firstTabContent.classList.add('show', 'active');
+        }
     }
 
     displayPersonalInfoPreview(personal) {
@@ -1585,6 +1597,7 @@ function copyToClipboard(type) {
 
 // Initialize the application
 const autoFiller = new JobAutoFiller();
+window.app = autoFiller;
 
 // Service worker registration (if needed in the future)
 if ('serviceWorker' in navigator) {
