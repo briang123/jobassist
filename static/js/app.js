@@ -1420,22 +1420,30 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
 
     displayExtractedDataPreview(data) {
+        console.log('DEBUG: displayExtractedDataPreview called with:', data);
         const previewDiv = document.getElementById('extractedDataPreview');
-        if (!previewDiv) return;
+        if (!previewDiv) {
+            console.log('DEBUG: previewDiv not found');
+            return;
+        }
 
         // Show the preview section
         previewDiv.style.display = 'block';
 
         // Display personal information
+        console.log('DEBUG: Displaying personal info:', data.personal);
         this.displayPersonalInfoPreview(data.personal || {});
         
         // Display skills information
+        console.log('DEBUG: Displaying skills info:', data.skills);
         this.displaySkillsInfoPreview(data.skills || {});
         
         // Display experience information
+        console.log('DEBUG: Displaying experience info:', data.experience);
         this.displayExperienceInfoPreview(data.experience || []);
         
         // Display education information
+        console.log('DEBUG: Displaying education info:', data.education);
         this.displayEducationInfoPreview(data.education || []);
         
         // Activate the first tab to ensure content is visible
@@ -1451,6 +1459,8 @@ Certifications: ${this.data.skills.certifications || ''}`;
             // Activate first tab
             firstTab.classList.add('active');
             firstTabContent.classList.add('show', 'active');
+        } else {
+            console.log('DEBUG: Tab elements not found');
         }
     }
 
