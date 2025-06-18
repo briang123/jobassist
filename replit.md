@@ -28,13 +28,14 @@ This is a simple client-server web application built with:
 ## Key Components
 
 ### Frontend Components
-1. **Tabbed Interface** - Personal Info, Experience, Education, Skills, Government Questions, Import Resume, and Export sections
-2. **Dynamic Forms** - Add/remove experience and education entries
-3. **Resume Import** - PDF and Word document parsing with automatic data extraction
-4. **Government Compliance** - Pre-filled answers for common job application questions (work authorization, diversity, etc.)
-5. **Data Export/Import** - JSON-based data portability
-6. **Auto-save** - Automatic local storage of form data
-7. **Responsive Design** - Bootstrap-based mobile-friendly layout
+1. **Job Profiles System** - Multiple resume configurations for different role types (Engineering Manager vs Director of Engineering)
+2. **Tabbed Interface** - Job Profiles, Personal Info, Experience, Education, Skills, Government Questions, Import Resume, and Export sections
+3. **Dynamic Forms** - Add/remove experience and education entries
+4. **Resume Import** - PDF and Word document parsing with automatic data extraction
+5. **Government Compliance** - Pre-filled answers for common job application questions (work authorization, diversity, etc.)
+6. **Data Export/Import** - JSON-based data portability with profile-specific exports
+7. **Auto-save** - Automatic local storage of form data with profile-aware persistence
+8. **Responsive Design** - Bootstrap-based mobile-friendly layout
 
 ### Backend Components
 1. **Flask Application Server** (`server.py`)
@@ -51,15 +52,18 @@ This is a simple client-server web application built with:
 ## Data Flow
 
 1. **User Input** → Form fields in the web interface
-2. **Local Storage** → Client-side persistence via localStorage API
-3. **Export/Import** → JSON file download/upload functionality
-4. **Server Storage** → Optional server-side data persistence via API
+2. **Profile Management** → Experience and skills data stored per profile, personal/compliance data shared across profiles
+3. **Local Storage** → Client-side persistence via localStorage API with profile-aware storage
+4. **Export/Import** → JSON file download/upload functionality with profile-specific exports
+5. **Server Storage** → Optional server-side data persistence via API
 
-The application primarily operates client-side with optional server-side backup storage. Data flows through these stages:
-- Form input triggers auto-save to localStorage
-- Users can export data as JSON files for portability
-- Server API allows for permanent storage backup
-- Import functionality restores data from JSON files
+The application operates with a profile-centric architecture where:
+- Personal information, education, and compliance data remain consistent across all profiles
+- Experience and skills sections are customizable per profile for role-specific targeting
+- Form input triggers auto-save to both localStorage and current profile storage
+- Users can create, duplicate, delete, and export individual profiles
+- Profile switching preserves data integrity by saving current profile before loading new one
+- Import functionality can restore complete profile configurations
 
 ## External Dependencies
 
@@ -98,7 +102,10 @@ The application primarily operates client-side with optional server-side backup 
 
 ```
 Changelog:
-- June 18, 2025. Initial setup
+- June 18, 2025: Initial setup with basic form functionality
+- June 18, 2025: Added comprehensive resume parsing for PDF/Word documents
+- June 18, 2025: Implemented government compliance questions section
+- June 18, 2025: Added job profiles system for role-specific resume configurations
 ```
 
 ## User Preferences
