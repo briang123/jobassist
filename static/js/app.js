@@ -1053,17 +1053,17 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
 
     applyExtractedData() {
-        if (!this.extractedData) {
+        if (!this.extractedResumeData) {
             this.showToast('No extracted data available', 'error');
             return;
         }
 
         // Merge extracted data with current data
         this.data = {
-            personal: { ...this.data.personal, ...this.extractedData.personal },
-            experience: this.extractedData.experience || this.data.experience,
-            education: this.extractedData.education || this.data.education,
-            skills: { ...this.data.skills, ...this.extractedData.skills },
+            personal: { ...this.data.personal, ...this.extractedResumeData.personal },
+            experience: this.extractedResumeData.experience || this.data.experience,
+            education: this.extractedResumeData.education || this.data.education,
+            skills: { ...this.data.skills, ...this.extractedResumeData.skills },
             compliance: this.data.compliance // Keep existing compliance data
         };
 
