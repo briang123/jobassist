@@ -1427,8 +1427,10 @@ Certifications: ${this.data.skills.certifications || ''}`;
             return;
         }
 
-        // Show the preview section
+        // Show the preview section prominently
         previewDiv.style.display = 'block';
+        previewDiv.style.visibility = 'visible';
+        previewDiv.style.opacity = '1';
 
         // Display personal information
         console.log('DEBUG: Displaying personal info:', data.personal);
@@ -1446,22 +1448,30 @@ Certifications: ${this.data.skills.certifications || ''}`;
         console.log('DEBUG: Displaying education info:', data.education);
         this.displayEducationInfoPreview(data.education || []);
         
-        // Activate the first tab to ensure content is visible
-        const firstTab = document.querySelector('#personal-preview-tab');
-        const firstTabContent = document.querySelector('#personal-preview');
-        if (firstTab && firstTabContent) {
-            // Remove active class from all tabs and content
-            document.querySelectorAll('#previewTabs .nav-link').forEach(tab => tab.classList.remove('active'));
-            document.querySelectorAll('#previewTabContent .tab-pane').forEach(pane => {
-                pane.classList.remove('show', 'active');
-            });
+        // Force the preview container and tabs to be visible
+        setTimeout(() => {
+            const firstTab = document.querySelector('#personal-preview-tab');
+            const firstTabContent = document.querySelector('#personal-preview');
             
-            // Activate first tab
-            firstTab.classList.add('active');
-            firstTabContent.classList.add('show', 'active');
-        } else {
-            console.log('DEBUG: Tab elements not found');
-        }
+            if (firstTab && firstTabContent) {
+                // Remove active class from all tabs and content
+                document.querySelectorAll('#previewTabs .nav-link').forEach(tab => tab.classList.remove('active'));
+                document.querySelectorAll('#previewTabContent .tab-pane').forEach(pane => {
+                    pane.classList.remove('show', 'active');
+                });
+                
+                // Activate first tab with force
+                firstTab.classList.add('active');
+                firstTabContent.classList.add('show', 'active');
+                
+                // Force visibility on the entire preview section
+                previewDiv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                
+                console.log('DEBUG: Tab activation completed');
+            } else {
+                console.log('DEBUG: Tab elements not found');
+            }
+        }, 100);
     }
 
     displayPersonalInfoPreview(personal) {
