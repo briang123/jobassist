@@ -82,7 +82,7 @@
                             <i class="fas fa-save"></i> Save Data
                         </button>
                         <button class="btn btn-success ms-2" id="loadData">
-                            <i class="fas fa-upload"></i> Load Data
+                            <i class="fas fa-upload"></i> Load Server Backup
                         </button>
                     </div>
                 </div>
@@ -920,13 +920,20 @@
                                                 </div>
                                             </div>
                                             
+                                            <!-- Export Preview -->
+                                            <div class="mb-3">
+                                                <div id="exportDataPreview" class="alert alert-info">
+                                                    <p class="text-muted">Select options above to see export preview</p>
+                                                </div>
+                                            </div>
+                                            
                                             <div class="d-grid gap-2">
                                                 <button class="btn btn-success" id="exportJSON">
                                                     <i class="fas fa-download"></i> Export Selected
                                                 </button>
                                                 <input type="file" id="importJSON" accept=".json" style="display: none;">
                                                 <button class="btn btn-outline-success" onclick="document.getElementById('importJSON').click()">
-                                                    <i class="fas fa-upload"></i> Import from JSON
+                                                    <i class="fas fa-upload"></i> Import Complete Backup
                                                 </button>
                                             </div>
                                         </div>

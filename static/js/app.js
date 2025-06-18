@@ -22,9 +22,11 @@ class JobAutoFiller {
         this.populateProfileSelector();
         this.populateExportProfileSelector();
         this.updateDataPreview();
+        this.updateExportPreview();
         this.addInitialExperience();
         this.addInitialEducation();
         this.updateProfileStats();
+        this.updateProfileDisplay();
         this.loadCustomFields();
         this.addCopyButtonsToTextareas();
     }
@@ -94,6 +96,13 @@ class JobAutoFiller {
                     this.saveProfiles();
                     this.updateProfileStats();
                 }, 500)();
+            }
+        });
+
+        // Update export preview when checkboxes change
+        document.addEventListener('change', (e) => {
+            if (e.target.matches('#exportPersonal, #exportExperience, #exportEducation, #exportSkills, #exportCustom, #exportGovernment, #exportProfileSelector')) {
+                this.updateExportPreview();
             }
         });
     }
@@ -408,6 +417,55 @@ class JobAutoFiller {
         if (preview) {
             preview.value = JSON.stringify(this.data, null, 2);
         }
+    }
+
+    updateExportPreview() {
+        const exportPreview = document.getElementById('exportDataPreview');
+        if (!exportPreview) return;
+
+        const exportSelector = document.getElementById('exportProfileSelector');
+        const exportType = exportSelector ? exportSelector.value : '';
+        
+        if (!exportType || exportType === '') {
+            exportPreview.innerHTML = '<p class="text-muted">No profiles available for export</p>';
+            return;
+        }
+
+        // Get selected data sections
+        const includePersonal = document.getElementById('exportPersonal')?.checked ?? true;
+        const includeExperience = document.getElementById('exportExperience')?.checked ?? true;
+        const includeEducation = document.getElementById('exportEducation')?.checked ?? true;
+        const includeSkills = document.getElementById('exportSkills')?.checked ?? true;
+        const includeCustom = document.getElementById('exportCustom')?.checked ?? true;
+        const includeGovernment = document.getElementById('exportGovernment')?.checked ?? true;
+
+        let previewContent = '<h6>Export Preview:</h6><ul>';
+        
+        if (exportType === 'all') {
+            previewContent += `<li><strong>Export Type:</strong> All Profiles (${Object.keys(this.profiles).length} profiles)</li>`;
+        } else if (exportType === 'current') {
+            const currentName = this.currentProfile && this.profiles[this.currentProfile] 
+                ? this.profiles[this.currentProfile].name 
+                : 'None selected';
+            previewContent += `<li><strong>Export Type:</strong> Current Profile (${currentName})</li>`;
+        } else {
+            const profileName = this.profiles[exportType] ? this.profiles[exportType].name : 'Unknown';
+            previewContent += `<li><strong>Export Type:</strong> Specific Profile (${profileName})</li>`;
+        }
+
+        previewContent += '<li><strong>Included Sections:</strong> ';
+        const includedSections = [];
+        if (includePersonal) includedSections.push('Personal Info');
+        if (includeExperience) includedSections.push('Work Experience');
+        if (includeEducation) includedSections.push('Education');
+        if (includeSkills) includedSections.push('Skills');
+        if (includeCustom) includedSections.push('Custom Fields');
+        if (includeGovernment) includedSections.push('Government Questions');
+        
+        previewContent += includedSections.length > 0 ? includedSections.join(', ') : 'None selected';
+        previewContent += '</li></ul>';
+
+        exportPreview.innerHTML = previewContent;
     }
 
     saveData() {
@@ -1248,16 +1306,27 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const selector = document.getElementById('exportProfileSelector');
         if (!selector) return;
         
-        // Clear existing options except the default ones
-        const defaultOptions = selector.innerHTML;
         selector.innerHTML = '';
         
-        // Add default options
-        const currentOption = document.createElement('option');
-        currentOption.value = 'current';
-        currentOption.textContent = 'Current Profile';
-        selector.appendChild(currentOption);
+        if (Object.keys(this.profiles).length === 0) {
+            const option = document.createElement('option');
+            option.value = '';
+            option.textContent = 'No profiles available';
+            option.disabled = true;
+            option.selected = true;
+            selector.appendChild(option);
+            return;
+        }
         
+        // Add current profile option if one is selected
+        if (this.currentProfile && this.profiles[this.currentProfile]) {
+            const currentOption = document.createElement('option');
+            currentOption.value = 'current';
+            currentOption.textContent = 'Current Profile';
+            selector.appendChild(currentOption);
+        }
+        
+        // Add all profiles option
         const allOption = document.createElement('option');
         allOption.value = 'all';
         allOption.textContent = 'All Profiles & Data';
