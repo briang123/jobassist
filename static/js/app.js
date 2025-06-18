@@ -209,7 +209,7 @@ class JobAutoFiller {
                 <div class="mb-3">
                     <label class="form-label">Job Description</label>
                     <div class="position-relative">
-                        <textarea class="form-control rich-text-area" name="exp_description_${index}" rows="6" 
+                        <textarea class="form-control rich-text-area" name="exp_description_${index}" id="exp_description_${index}" rows="6" 
                             placeholder="● Led and mentored globally distributed engineering teams&#10;● Spearheaded architecture and deployment of scalable platforms&#10;● Drove strategic process optimizations and team engagement">${data.description || ''}</textarea>
                         <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
                                 onclick="autoFiller.copyTextareaToClipboard('exp_description_${index}')" 
@@ -286,7 +286,7 @@ class JobAutoFiller {
                 <div class="mb-3">
                     <label class="form-label">Additional Details</label>
                     <div class="position-relative">
-                        <textarea class="form-control" name="edu_details_${index}" rows="3" placeholder="Honors, relevant coursework, activities...">${data.details || ''}</textarea>
+                        <textarea class="form-control" name="edu_details_${index}" id="edu_details_${index}" rows="3" placeholder="Honors, relevant coursework, activities...">${data.details || ''}</textarea>
                         <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
                                 onclick="autoFiller.copyTextareaToClipboard('edu_details_${index}')" 
                                 title="Copy to clipboard" type="button">
@@ -1128,8 +1128,16 @@ Location: ${data.location || ''}`;
     }
 
     copyTextareaToClipboard(textareaId) {
-        const textarea = document.getElementById(textareaId);
-        if (!textarea) return;
+        // Try to get element by ID first, then by name as fallback
+        let textarea = document.getElementById(textareaId);
+        if (!textarea) {
+            textarea = document.querySelector(`[name="${textareaId}"]`);
+        }
+        
+        if (!textarea) {
+            this.showToast('Could not find text field to copy', 'error');
+            return;
+        }
         
         const text = textarea.value;
         if (!text.trim()) {
