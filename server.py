@@ -162,104 +162,82 @@ def parse_resume_data(text):
             soft_content = re.sub(r'\n+', ', ', soft_content)
             data['skills']['softSkills'] = soft_content
     
-    # Extract experience section - try multiple patterns
-    exp_patterns = [
-        r'EXPERIENCE\s*(.*?)(?=\nEDUCATION|\nSKILLS|\Z)',
-        r'WORK\s+EXPERIENCE\s*(.*?)(?=\nEDUCATION|\nSKILLS|\Z)',
-        r'PROFESSIONAL\s+EXPERIENCE\s*(.*?)(?=\nEDUCATION|\nSKILLS|\Z)',
-        r'EMPLOYMENT\s*(.*?)(?=\nEDUCATION|\nSKILLS|\Z)'
-    ]
+    # Extract work experience by searching for job entries throughout the entire text
+    # Look for lines that match the pattern: "Job Title, Company, Date Range"
+    job_pattern = r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{4}\s*[–\-]\s*Present|\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4})$'
     
-    exp_text = ""
-    for pattern in exp_patterns:
-        exp_match = re.search(pattern, text, re.DOTALL | re.IGNORECASE)
-        if exp_match:
-            exp_text = exp_match.group(1)
-            break
+    lines = text.split('\n')
+    current_job = None
+    job_description = []
+    in_experience_section = False
     
-    if exp_text:
-        # Look for job entries using a line-by-line approach to handle the specific format
-        lines = exp_text.split('\n')
-        current_job = None
-        job_description = []
+    for i, line in enumerate(lines):
+        line = line.strip()
         
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-            
-            # Check if this line contains a job title, company, and date range
-            # Pattern: "Job Title, Company Name, Month Year – Month Year"
-            job_header_match = re.match(r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{4}\s*[–\-]\s*Present)', line)
-            
-            if job_header_match:
-                # Save previous job if exists
-                if current_job:
-                    current_job['description'] = ' '.join(job_description)
-                    data['experience'].append(current_job)
-                
-                # Start new job
-                title = job_header_match.group(1).strip()
-                company = job_header_match.group(2).strip()
-                dates = job_header_match.group(3).strip()
-                
-                # Parse dates
-                date_parts = re.split(r'[–\-]', dates)
-                start_date = date_parts[0].strip() if date_parts else ""
-                end_date = date_parts[1].strip() if len(date_parts) > 1 else ""
-                
-                current_job = {
-                    'title': title,
-                    'company': company,
-                    'startDate': start_date,
-                    'endDate': end_date,
-                    'type': 'Full-time',
-                    'location': ''
-                }
+        # Check if we're entering the experience section
+        if re.match(r'^EXPERIENCE\s*$', line, re.IGNORECASE):
+            in_experience_section = True
+            continue
+        
+        # Check if we're leaving the experience section
+        if in_experience_section and re.match(r'^(EDUCATION|SKILLS|CERTIFICATIONS)\s*$', line, re.IGNORECASE):
+            # Save the last job before leaving experience section
+            if current_job:
+                current_job['description'] = ' '.join(job_description).strip()
+                if len(current_job['description']) > 800:
+                    current_job['description'] = current_job['description'][:800] + '...'
+                data['experience'].append(current_job)
+                current_job = None
                 job_description = []
-            
-            elif current_job and (line.startswith('●') or line.startswith('•') or line.startswith('-')):
-                # Add bullet point to current job description
-                job_description.append(line)
-            
-            elif current_job and not re.match(r'^[A-Z\s]+$', line):
-                # Add regular description line
-                job_description.append(line)
+            break
         
-        # Save the last job
-        if current_job:
-            current_job['description'] = ' '.join(job_description)
-            data['experience'].append(current_job)
+        if not line:
+            continue
         
-        # If no jobs found with the above method, try the fallback patterns
-        if not data['experience']:
-            job_patterns = [
-                # Original patterns as fallback
-                r'([A-Za-z\s,&\-\/]+),\s*([A-Za-z\s,&\.\-]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{4}\s*[–\-]\s*Present)',
-                r'([A-Za-z\s]+(?:Manager|Engineer|Developer|Lead|Director|Analyst|Specialist|Coordinator)[A-Za-z\s]*)[,\n]\s*([A-Za-z\s,&\.\-]+)[,\n]\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{4}\s*[–\-]\s*Present)'
-            ]
+        # Look for job header pattern
+        job_match = re.match(job_pattern, line)
+        if job_match:
+            # Save previous job if exists
+            if current_job:
+                current_job['description'] = ' '.join(job_description).strip()
+                if len(current_job['description']) > 800:
+                    current_job['description'] = current_job['description'][:800] + '...'
+                data['experience'].append(current_job)
             
-            for job_pattern in job_patterns:
-                job_matches = re.finditer(job_pattern, exp_text, re.IGNORECASE)
-                for job_match in job_matches:
-                    title = job_match.group(1).strip()
-                    company = job_match.group(2).strip()
-                    dates = job_match.group(3).strip()
-                    
-                    # Parse dates
-                    date_parts = re.split(r'[–\-]', dates)
-                    start_date = date_parts[0].strip() if date_parts else ""
-                    end_date = date_parts[1].strip() if len(date_parts) > 1 else ""
-                    
-                    data['experience'].append({
-                        'title': title,
-                        'company': company,
-                        'startDate': start_date,
-                        'endDate': end_date,
-                        'description': '',
-                        'type': 'Full-time',
-                        'location': ''
-                    })
+            # Extract job details
+            title = job_match.group(1).strip()
+            company = job_match.group(2).strip()
+            dates = job_match.group(3).strip()
+            
+            # Parse dates
+            date_parts = re.split(r'[–\-]', dates)
+            start_date = date_parts[0].strip() if date_parts else ""
+            end_date = date_parts[1].strip() if len(date_parts) > 1 else ""
+            
+            current_job = {
+                'title': title,
+                'company': company,
+                'startDate': start_date,
+                'endDate': end_date,
+                'type': 'Full-time',
+                'location': ''
+            }
+            job_description = []
+        
+        elif current_job and (line.startswith('●') or line.startswith('•') or line.startswith('-')):
+            # Add bullet point to job description
+            job_description.append(line)
+        
+        elif current_job and not re.match(r'^[A-Z\s]+$', line) and len(line) > 10:
+            # Add other descriptive content
+            job_description.append(line)
+    
+    # Save the last job if we didn't hit another section
+    if current_job:
+        current_job['description'] = ' '.join(job_description).strip()
+        if len(current_job['description']) > 800:
+            current_job['description'] = current_job['description'][:800] + '...'
+        data['experience'].append(current_job)
     
     # Extract education section
     edu_section = re.search(r'EDUCATION\s*:?\s*(.*?)(?=\n[A-Z]{2,}|\Z)', text, re.DOTALL | re.IGNORECASE)
