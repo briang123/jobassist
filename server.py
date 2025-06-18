@@ -917,23 +917,17 @@ def generate_docx_resume(data):
                 title_run = title_para.add_run(' | '.join(title_parts))
                 title_run.bold = True
                 
-                dates = []
-                if exp.get('startDate'):
-                    dates.append(exp['startDate'])
-                if exp.get('endDate'):
-                    dates.append(exp['endDate'])
-                if dates:
-                    company_line += f" | {' - '.join(dates)}"
-                
-                if exp.get('location'):
-                    company_line += f" | {exp['location']}"
-                
-                company_para.add_run(company_line)
-                
+                # Description with bullet points starting with action verbs
                 if exp.get('description'):
-                    # Clean up bullet points for ATS compatibility
-                    description = exp['description'].replace('●', '•').replace('•', '• ')
-                    doc.add_paragraph(description)
+                    lines = exp['description'].strip().split('\n')
+                    for line in lines:
+                        line = line.strip()
+                        if line:
+                            if not line.startswith('•') and not line.startswith('-') and not line.startswith('*'):
+                                line = f"• {line}"
+                            doc.add_paragraph(line)
+                
+                doc.add_paragraph("")
     
     # Education - ATS optimized
     education = data.get('education', [])
@@ -975,17 +969,23 @@ def generate_docx_resume(data):
                 if edu.get('details'):
                     doc.add_paragraph(edu['details'])
     
-    # Technical Skills - ATS keyword optimized
+    # Skills - consolidated for better ATS parsing
     skills = data.get('skills', {})
     if skills:
-        skills_heading = doc.add_heading('TECHNICAL SKILLS', level=2)
+        skills_heading = doc.add_heading('SKILLS', level=2)
         skills_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
         
+        # Combine all skills into a comma-separated list for better ATS parsing
+        all_skills = []
         for category, content in skills.items():
-            if content:
-                category_name = category.replace('_', ' ').title()
-                # Simple format for better keyword recognition
-                doc.add_paragraph(f"{category_name}: {content}")
+            if content.strip():
+                # Clean up content and extract individual skills
+                clean_content = content.replace('•', '').replace('-', '').replace('*', '')
+                skills_list = [skill.strip() for skill in clean_content.split('\n') if skill.strip()]
+                all_skills.extend(skills_list)
+        
+        if all_skills:
+            doc.add_paragraph(', '.join(all_skills))
     
     # Save to BytesIO
     buffer = BytesIO()
