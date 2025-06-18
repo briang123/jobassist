@@ -9,17 +9,8 @@ class JobAutoFiller {
             skills: {},
             compliance: {}
         };
-        this.profiles = {
-            default: {
-                name: 'Default Profile',
-                title: '',
-                description: '',
-                experience: [],
-                skills: {},
-                lastModified: new Date().toISOString()
-            }
-        };
-        this.currentProfile = 'default';
+        this.profiles = {};
+        this.currentProfile = null;
         this.customFields = {};
         this.init();
     }
@@ -1226,6 +1217,16 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const selector = document.getElementById('profileSelector');
         selector.innerHTML = '';
         
+        if (Object.keys(this.profiles).length === 0) {
+            const option = document.createElement('option');
+            option.value = '';
+            option.textContent = 'No profiles created yet';
+            option.disabled = true;
+            option.selected = true;
+            selector.appendChild(option);
+            return;
+        }
+        
         Object.keys(this.profiles).forEach(profileId => {
             const option = document.createElement('option');
             option.value = profileId;
@@ -1315,13 +1316,8 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
 
     deleteProfile() {
-        if (this.currentProfile === 'default') {
-            this.showToast('Cannot delete the default profile', 'error');
-            return;
-        }
-        
-        if (Object.keys(this.profiles).length <= 1) {
-            this.showToast('Cannot delete the last profile', 'error');
+        if (!this.currentProfile) {
+            this.showToast('No profile selected to delete', 'error');
             return;
         }
         
@@ -1329,7 +1325,11 @@ Certifications: ${this.data.skills.certifications || ''}`;
         
         if (confirm(`Are you sure you want to delete the profile "${profileName}"?`)) {
             delete this.profiles[this.currentProfile];
-            this.currentProfile = 'default';
+            
+            // Switch to first available profile or null if none
+            const remainingProfiles = Object.keys(this.profiles);
+            this.currentProfile = remainingProfiles.length > 0 ? remainingProfiles[0] : null;
+            
             this.populateProfileSelector();
             this.populateExportProfileSelector();
             this.loadProfileData();
