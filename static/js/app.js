@@ -1444,41 +1444,86 @@ Certifications: ${this.data.skills.certifications || ''}`;
             const personalInfo = data.personal || {};
             const name = `${personalInfo.firstName || ''} ${personalInfo.lastName || ''}`.trim();
             
-            // Create detailed preview
+            // Create complete detailed preview - show everything
             const skillsPreview = Object.keys(data.skills || {}).map(skillCategory => {
                 const title = skillCategory.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                const content = (data.skills[skillCategory] || '').substring(0, 200) + (data.skills[skillCategory]?.length > 200 ? '...' : '');
-                return `<div style="margin-bottom: 10px;"><strong>${title}:</strong><br>${content}</div>`;
+                const content = (data.skills[skillCategory] || '').replace(/\n/g, '<br>');
+                return `
+                    <div style="margin-bottom: 15px; border-left: 3px solid #28a745; padding-left: 10px;">
+                        <strong style="color: #155724;">${title}:</strong><br>
+                        <div style="margin-top: 5px; font-size: 14px; line-height: 1.5;">${content}</div>
+                    </div>
+                `;
             }).join('');
 
-            const experiencePreview = (data.experience || []).slice(0, 2).map(exp => {
-                const desc = (exp.description || '').substring(0, 200) + (exp.description?.length > 200 ? '...' : '');
-                return `<div style="margin-bottom: 10px;"><strong>${exp.company || 'Company'}</strong> - ${exp.title || 'Position'}<br>${desc}</div>`;
+            const experiencePreview = (data.experience || []).map((exp, index) => {
+                const desc = (exp.description || '').replace(/\n/g, '<br>');
+                return `
+                    <div style="margin-bottom: 20px; border: 1px solid #c3e6c3; padding: 15px; border-radius: 5px; background: #f8fff8;">
+                        <h6 style="color: #155724; margin-bottom: 8px;">${exp.company || 'Company'}</h6>
+                        <div style="margin-bottom: 5px;"><strong>Position:</strong> ${exp.title || 'Not specified'}</div>
+                        <div style="margin-bottom: 5px;"><strong>Duration:</strong> ${exp.startDate || ''} - ${exp.endDate || ''}</div>
+                        <div style="margin-bottom: 5px;"><strong>Location:</strong> ${exp.location || 'Not specified'}</div>
+                        <div style="margin-top: 10px;"><strong>Description:</strong><br>
+                            <div style="margin-top: 5px; font-size: 14px; line-height: 1.5;">${desc}</div>
+                        </div>
+                    </div>
+                `;
             }).join('');
 
             const educationPreview = (data.education || []).map(edu => {
-                return `<div style="margin-bottom: 5px;"><strong>${edu.degree || 'Degree'}</strong> - ${edu.institution || 'Institution'} (${edu.endYear || 'Year'})</div>`;
+                return `
+                    <div style="margin-bottom: 15px; border: 1px solid #c3e6c3; padding: 10px; border-radius: 5px; background: #f8fff8;">
+                        <div><strong>Degree:</strong> ${edu.degree || 'Not specified'}</div>
+                        <div><strong>Institution:</strong> ${edu.institution || 'Not specified'}</div>
+                        <div><strong>Field:</strong> ${edu.field || 'Not specified'}</div>
+                        <div><strong>Year:</strong> ${edu.startYear || ''} - ${edu.endYear || ''}</div>
+                        <div><strong>GPA:</strong> ${edu.gpa || 'Not specified'}</div>
+                        <div><strong>Location:</strong> ${edu.location || 'Not specified'}</div>
+                        ${edu.details ? `<div><strong>Details:</strong> ${edu.details}</div>` : ''}
+                    </div>
+                `;
             }).join('');
 
             const summaryHtml = `
-                <div class="extracted-data-preview" style="background: #e8f5e8; border: 3px solid #28a745; padding: 20px; margin: 20px 0; border-radius: 8px;">
-                    <h5 style="color: #155724; margin-bottom: 15px;">📄 Extracted Resume Data Preview</h5>
+                <div class="extracted-data-preview" style="background: #e8f5e8; border: 3px solid #28a745; padding: 20px; margin: 20px 0; border-radius: 8px; max-height: 600px; overflow-y: auto;">
+                    <h5 style="color: #155724; margin-bottom: 15px;">📄 Complete Extracted Resume Data</h5>
                     
-                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-                        <div><strong>Name:</strong> ${name}</div>
-                        <div><strong>Email:</strong> ${personalInfo.email || 'Not found'}</div>
-                        <div><strong>Phone:</strong> ${personalInfo.phone || 'Not found'}</div>
-                        <div><strong>Location:</strong> ${personalInfo.city || ''} ${personalInfo.state || ''}</div>
+                    <div style="margin-bottom: 25px; padding: 15px; background: white; border-radius: 5px; border-left: 4px solid #28a745;">
+                        <h6 style="color: #155724; margin-bottom: 10px;">Personal Information</h6>
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                            <div><strong>Name:</strong> ${name}</div>
+                            <div><strong>Email:</strong> ${personalInfo.email || 'Not found'}</div>
+                            <div><strong>Phone:</strong> ${personalInfo.phone || 'Not found'}</div>
+                            <div><strong>City:</strong> ${personalInfo.city || 'Not found'}</div>
+                            <div><strong>State:</strong> ${personalInfo.state || 'Not found'}</div>
+                            <div><strong>Zip Code:</strong> ${personalInfo.zipCode || 'Not found'}</div>
+                            <div><strong>LinkedIn:</strong> ${personalInfo.linkedin || 'Not found'}</div>
+                            <div><strong>Portfolio:</strong> ${personalInfo.portfolio || 'Not found'}</div>
+                        </div>
                     </div>
 
-                    ${skillsPreview ? `<div style="margin-bottom: 20px;"><h6 style="color: #155724;">Skills Preview:</h6>${skillsPreview}</div>` : ''}
+                    ${skillsPreview ? `
+                    <div style="margin-bottom: 25px; padding: 15px; background: white; border-radius: 5px; border-left: 4px solid #28a745;">
+                        <h6 style="color: #155724; margin-bottom: 15px;">Skills (${Object.keys(data.skills || {}).length} categories found)</h6>
+                        ${skillsPreview}
+                    </div>` : ''}
                     
-                    ${experiencePreview ? `<div style="margin-bottom: 20px;"><h6 style="color: #155724;">Experience Preview:</h6>${experiencePreview}</div>` : ''}
+                    ${experiencePreview ? `
+                    <div style="margin-bottom: 25px; padding: 15px; background: white; border-radius: 5px; border-left: 4px solid #28a745;">
+                        <h6 style="color: #155724; margin-bottom: 15px;">Work Experience (${(data.experience || []).length} positions found)</h6>
+                        ${experiencePreview}
+                    </div>` : ''}
                     
-                    ${educationPreview ? `<div style="margin-bottom: 20px;"><h6 style="color: #155724;">Education Preview:</h6>${educationPreview}</div>` : ''}
+                    ${educationPreview ? `
+                    <div style="margin-bottom: 25px; padding: 15px; background: white; border-radius: 5px; border-left: 4px solid #28a745;">
+                        <h6 style="color: #155724; margin-bottom: 15px;">Education (${(data.education || []).length} entries found)</h6>
+                        ${educationPreview}
+                    </div>` : ''}
                     
-                    <div style="margin-top: 20px; padding: 10px; background: #d4edda; border-radius: 4px;">
-                        <small><strong>⚠️ Important:</strong> This data is for preview only. Your existing form data has NOT been changed. Click "Apply to Forms" button to populate your form fields with this extracted information.</small>
+                    <div style="margin-top: 20px; padding: 15px; background: #d4edda; border-radius: 4px; text-align: center;">
+                        <strong>⚠️ Important:</strong> This data is for preview only. Your existing form data has NOT been changed.<br>
+                        <strong>Click "Apply to Forms" button to populate your form fields with this extracted information.</strong>
                     </div>
                 </div>
             `;
