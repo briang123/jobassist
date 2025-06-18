@@ -609,12 +609,16 @@ def generate_markdown_resume(data):
                 
                 md_content.append(f"{' | '.join(title_parts)}\n\n")
                 
-                # Description with proper bullet point formatting
+                # Description with proper bullet point formatting and smaller bullets
                 if exp.get('description'):
                     lines = exp['description'].strip().split('\n')
                     for line in lines:
                         line = line.strip()
                         if line:
+                            # Replace large bullets with smaller ones
+                            line = line.replace('●', '•').replace('*', '•')
+                            if not line.startswith('•') and not line.startswith('-'):
+                                line = f"• {line}"
                             md_content.append(f"{line}\n")
                     md_content.append("\n")
     
@@ -779,12 +783,16 @@ def generate_pdf_resume(data):
                 
                 story.append(Paragraph(' | '.join(title_parts), job_title_style))
                 
-                # Description with proper bullet point formatting
+                # Description with proper bullet point formatting and smaller bullets
                 if exp.get('description'):
                     lines = exp['description'].strip().split('\n')
                     for line in lines:
                         line = line.strip()
                         if line:
+                            # Replace large bullets with smaller ones
+                            line = line.replace('●', '•').replace('*', '•')
+                            if not line.startswith('•') and not line.startswith('-'):
+                                line = f"• {line}"
                             story.append(Paragraph(line, normal_style))
                 
                 story.append(Spacer(1, 8))

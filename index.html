@@ -363,23 +363,39 @@
                                 <div class="skill-category mb-4" data-category="technical_skills">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                         <label for="technical_skills" class="form-label fw-bold">Technical Skills</label>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSkillCategory('technical_skills')">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-outline-secondary" onclick="app.moveSkillCategoryUp('technical_skills')" title="Move up">
+                                                <i class="fas fa-arrow-up"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-secondary" onclick="app.moveSkillCategoryDown('technical_skills')" title="Move down">
+                                                <i class="fas fa-arrow-down"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger" onclick="removeSkillCategory('technical_skills')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
                                     </div>
                                     <textarea class="form-control skill-textarea" id="technical_skills" name="technical_skills" rows="4" 
-                                        placeholder="● Frontend & Mobile Development: React, React Native, JavaScript, TypeScript&#10;● Backend Technologies: Node.js, ASP.NET, SQL Server&#10;● Development Tools: Git, VS Code, Docker"></textarea>
+                                        placeholder="• Frontend & Mobile Development: React, React Native, JavaScript, TypeScript&#10;• Backend Technologies: Node.js, ASP.NET, SQL Server&#10;• Development Tools: Git, VS Code, Docker"></textarea>
                                 </div>
 
                                 <div class="skill-category mb-4" data-category="soft_skills">
                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                         <label for="soft_skills" class="form-label fw-bold">Soft Skills</label>
-                                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSkillCategory('soft_skills')">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
+                                        <div class="btn-group btn-group-sm">
+                                            <button type="button" class="btn btn-outline-secondary" onclick="app.moveSkillCategoryUp('soft_skills')" title="Move up">
+                                                <i class="fas fa-arrow-up"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-secondary" onclick="app.moveSkillCategoryDown('soft_skills')" title="Move down">
+                                                <i class="fas fa-arrow-down"></i>
+                                            </button>
+                                            <button type="button" class="btn btn-outline-danger" onclick="removeSkillCategory('soft_skills')">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
                                     </div>
                                     <textarea class="form-control skill-textarea" id="soft_skills" name="soft_skills" rows="4" 
-                                        placeholder="● Leadership & Team Management: Proven leader fostering collaborative environments&#10;● Communication: Effective client liaison and technical discussions&#10;● Problem Solving: Complex technical issue resolution"></textarea>
+                                        placeholder="• Leadership & Team Management: Proven leader fostering collaborative environments&#10;• Communication: Effective client liaison and technical discussions&#10;• Problem Solving: Complex technical issue resolution"></textarea>
                                 </div>
                             </div>
 
@@ -687,6 +703,21 @@
                                             </div>
                                         </div>
                                     </div>
+                                </div>
+                            </div>
+
+                            <!-- Professional Summary (Always Present) -->
+                            <div class="card mb-3">
+                                <div class="card-header d-flex justify-content-between align-items-center">
+                                    <h6 class="mb-0">Professional Summary</h6>
+                                    <button type="button" class="btn btn-sm btn-outline-primary copy-btn" onclick="app.copyTextareaToClipboard('custom_professional_summary')">
+                                        <i class="fas fa-copy"></i> Copy
+                                    </button>
+                                </div>
+                                <div class="card-body">
+                                    <small class="text-muted d-block mb-2">A 3-4 line summary of your experience and key qualifications (recommended for ATS optimization)</small>
+                                    <textarea class="form-control" id="custom_professional_summary" name="custom_professional_summary" rows="4" 
+                                              placeholder="Engineering Manager with 20+ years of experience leading global teams, delivering enterprise mobile apps using React, React Native, and CI/CD best practices. Proven track record of scaling development teams and implementing agile methodologies to accelerate product delivery..."></textarea>
                                 </div>
                             </div>
 
