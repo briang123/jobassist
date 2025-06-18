@@ -770,14 +770,20 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const errorDiv = document.getElementById('extractionError');
         const messageSpan = document.getElementById('extractionMessage');
         const errorMessageSpan = document.getElementById('errorMessage');
-        const previewTextarea = document.getElementById('extractedTextPreview');
         const applyBtn = document.getElementById('applyExtractedData');
+        const previewDiv = document.getElementById('extractedDataPreview');
 
         resultsDiv.style.display = 'block';
         successDiv.style.display = 'none';
         errorDiv.style.display = 'none';
-        previewTextarea.value = 'Processing document...';
+        if (previewDiv) previewDiv.style.display = 'none';
         applyBtn.style.display = 'none';
+        
+        // Show processing message
+        if (messageSpan) {
+            messageSpan.textContent = 'Processing document...';
+            successDiv.style.display = 'block';
+        }
 
         // Upload file to server
         fetch('/api/upload-data', {
@@ -790,12 +796,17 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 // Store extracted data for later use
                 this.extractedResumeData = data.data;
                 
+                // Hide processing, show success
+                successDiv.style.display = 'none';
+                
                 // Show success message
-                messageSpan.textContent = `Successfully extracted data from ${file.name}. Review the data below and click "Apply to Forms" when ready.`;
+                if (messageSpan) {
+                    messageSpan.textContent = `Successfully extracted data from ${file.name}. Review the data below and click "Apply to Forms" when ready.`;
+                }
                 successDiv.style.display = 'block';
                 
                 // Show apply button
-                applyBtn.style.display = 'inline-block';
+                if (applyBtn) applyBtn.style.display = 'inline-block';
                 
                 // Show detailed preview
                 this.displayExtractedDataPreview(data.data);
@@ -803,18 +814,22 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 this.showToast('Document processed successfully! Review the extracted data and click "Apply" to use it.', 'success');
             } else {
                 // Show error message
-                errorMessageSpan.textContent = data.error || 'Failed to process document';
+                successDiv.style.display = 'none';
+                if (errorMessageSpan) {
+                    errorMessageSpan.textContent = data.error || 'Failed to process document';
+                }
                 errorDiv.style.display = 'block';
-                previewTextarea.value = 'Error processing document.';
                 
-                this.showToast('Error processing document: ' + data.error, 'error');
+                this.showToast('Error processing document: ' + (data.error || 'Unknown error'), 'error');
             }
         })
         .catch(error => {
             console.error('Error uploading document:', error);
-            errorMessageSpan.textContent = 'Network error occurred while processing document';
+            successDiv.style.display = 'none';
+            if (errorMessageSpan) {
+                errorMessageSpan.textContent = 'Network error occurred while processing document';
+            }
             errorDiv.style.display = 'block';
-            previewTextarea.value = 'Network error occurred.';
             
             this.showToast('Network error occurred while processing document', 'error');
         });
@@ -1191,22 +1206,28 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
 
     displayExtractedDataPreview(data) {
+        console.log('displayExtractedDataPreview called with data:', data);
         const previewDiv = document.getElementById('extractedDataPreview');
+        console.log('previewDiv found:', !!previewDiv);
         if (!previewDiv) return;
 
         // Show the preview section
         previewDiv.style.display = 'block';
 
         // Display personal information
+        console.log('Displaying personal info:', data.personal);
         this.displayPersonalInfoPreview(data.personal || {});
         
         // Display skills information
+        console.log('Displaying skills info:', data.skills);
         this.displaySkillsInfoPreview(data.skills || {});
         
         // Display experience information
+        console.log('Displaying experience info:', data.experience);
         this.displayExperienceInfoPreview(data.experience || []);
         
         // Display education information
+        console.log('Displaying education info:', data.education);
         this.displayEducationInfoPreview(data.education || []);
     }
 
