@@ -944,7 +944,8 @@ Location: ${data.location || ''}`;
                 personal: this.data.personal,
                 experience: this.profiles[this.currentProfile]?.experience || this.data.experience,
                 education: this.data.education,
-                skills: this.profiles[this.currentProfile]?.skills || this.data.skills
+                skills: this.profiles[this.currentProfile]?.skills || this.data.skills,
+                custom: this.getCustomData()
             };
             
             // Show loading state
@@ -954,7 +955,10 @@ Location: ${data.location || ''}`;
                 'docx': 'exportDOCX'
             };
             const button = document.getElementById(buttonMap[format]);
-            const originalText = button.innerHTML;
+            if (!button.getAttribute('data-original-text')) {
+                button.setAttribute('data-original-text', button.innerHTML);
+            }
+            const originalText = button.getAttribute('data-original-text');
             button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
             button.disabled = true;
             
@@ -1005,8 +1009,10 @@ Location: ${data.location || ''}`;
             };
             const button = document.getElementById(buttonMap[format]);
             if (button) {
-                const originalText = button.getAttribute('data-original-text') || button.innerHTML.replace(/<i class="fas fa-spinner fa-spin"><\/i> Generating\.\.\./, '');
-                button.innerHTML = originalText;
+                const originalText = button.getAttribute('data-original-text');
+                if (originalText) {
+                    button.innerHTML = originalText;
+                }
                 button.disabled = false;
             }
         }

@@ -75,7 +75,8 @@ def parse_resume_data(text):
         'personal': {},
         'experience': [],
         'education': [],
-        'skills': {}
+        'skills': {},
+        'custom': {}
     }
     
     # Extract email
@@ -94,6 +95,24 @@ def parse_resume_data(text):
             data['personal']['phone'] = phone_match.group()
             break
     
+    # Extract professional summary first
+    summary_patterns = [
+        r'(?:PROFESSIONAL\s+)?SUMMARY\s*:?\s*(.*?)(?=\n[A-Z\s]{3,}:|\nEXPERIENCE|\nEDUCATION|\nSKILLS|\Z)',
+        r'(?:PROFESSIONAL\s+)?PROFILE\s*:?\s*(.*?)(?=\n[A-Z\s]{3,}:|\nEXPERIENCE|\nEDUCATION|\nSKILLS|\Z)',
+        r'OBJECTIVE\s*:?\s*(.*?)(?=\n[A-Z\s]{3,}:|\nEXPERIENCE|\nEDUCATION|\nSKILLS|\Z)',
+        r'ABOUT\s*:?\s*(.*?)(?=\n[A-Z\s]{3,}:|\nEXPERIENCE|\nEDUCATION|\nSKILLS|\Z)'
+    ]
+    
+    for pattern in summary_patterns:
+        summary_match = re.search(pattern, text, re.DOTALL | re.IGNORECASE)
+        if summary_match:
+            summary_text = summary_match.group(1).strip()
+            # Clean up the summary text
+            summary_lines = [line.strip() for line in summary_text.split('\n') if line.strip()]
+            if summary_lines:
+                data['custom']['professional_summary'] = ' '.join(summary_lines)
+                break
+
     # Extract name (first line or after common name indicators)
     lines = text.strip().split('\n')
     name_line = ""
