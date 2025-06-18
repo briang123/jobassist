@@ -130,19 +130,37 @@ def parse_resume_data(text):
             break
     
     # Extract skills sections
-    skills_section = re.search(r'SKILLS?\s*:?\s*(.*?)(?=\n[A-Z]{2,}|\n\n|\Z)', text, re.DOTALL | re.IGNORECASE)
+    skills_section = re.search(r'SKILLS?\s*:?\s*(.*?)(?=\nEXPERIENCE|\nEDUCATION|\Z)', text, re.DOTALL | re.IGNORECASE)
     if skills_section:
         skills_text = skills_section.group(1)
         
-        # Technical skills
-        tech_match = re.search(r'Technical\s*Skills?\s*:?\s*(.*?)(?=\n[A-Za-z]+\s*Skills?|\n\n|\Z)', skills_text, re.DOTALL | re.IGNORECASE)
-        if tech_match:
-            data['skills']['technicalSkills'] = tech_match.group(1).strip()
+        # Technical skills - look for bullet points and specific technical mentions
+        tech_patterns = [
+            r'Technical\s*Skills?\s*:?\s*(.*?)(?=\n[A-Za-z]+\s*Skills?|\n\n|\Z)',
+            r'●\s*Frontend.*?●\s*APIs.*?●\s*State.*?●\s*Backend.*?●\s*Development.*?●\s*Release.*?',
+            r'Frontend.*?Backend.*?Development\s*Tools'
+        ]
+        
+        tech_skills = []
+        for pattern in tech_patterns:
+            tech_match = re.search(pattern, skills_text, re.DOTALL | re.IGNORECASE)
+            if tech_match:
+                tech_content = tech_match.group(1) if tech_match.groups() else tech_match.group(0)
+                # Clean up bullet points and format
+                tech_content = re.sub(r'●\s*', '', tech_content)
+                tech_content = re.sub(r'\n+', ', ', tech_content)
+                tech_skills.append(tech_content.strip())
+        
+        if tech_skills:
+            data['skills']['technicalSkills'] = ', '.join(tech_skills)
         
         # Soft skills
         soft_match = re.search(r'Soft\s*Skills?\s*:?\s*(.*?)(?=\n[A-Za-z]+\s*Skills?|\n\n|\Z)', skills_text, re.DOTALL | re.IGNORECASE)
         if soft_match:
-            data['skills']['softSkills'] = soft_match.group(1).strip()
+            soft_content = soft_match.group(1).strip()
+            soft_content = re.sub(r'●\s*', '', soft_content)
+            soft_content = re.sub(r'\n+', ', ', soft_content)
+            data['skills']['softSkills'] = soft_content
     
     # Extract experience section
     exp_section = re.search(r'EXPERIENCE\s*:?\s*(.*?)(?=\nEDUCATION|\nSKILLS|\Z)', text, re.DOTALL | re.IGNORECASE)
