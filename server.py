@@ -129,38 +129,71 @@ def parse_resume_data(text):
                 data['personal']['zipCode'] = location_match.group(3)
             break
     
-    # Extract skills sections
+    # Extract skills with dynamic categories and preserve formatting
     skills_section = re.search(r'SKILLS?\s*:?\s*(.*?)(?=\nEXPERIENCE|\nEDUCATION|\Z)', text, re.DOTALL | re.IGNORECASE)
     if skills_section:
-        skills_text = skills_section.group(1)
+        skills_text = skills_section.group(1).strip()
         
-        # Technical skills - look for bullet points and specific technical mentions
-        tech_patterns = [
-            r'Technical\s*Skills?\s*:?\s*(.*?)(?=\n[A-Za-z]+\s*Skills?|\n\n|\Z)',
-            r'●\s*Frontend.*?●\s*APIs.*?●\s*State.*?●\s*Backend.*?●\s*Development.*?●\s*Release.*?',
-            r'Frontend.*?Backend.*?Development\s*Tools'
-        ]
+        # Split skills into dynamic categories
+        skill_categories = {}
+        current_category = None
+        current_content = []
+        lines = skills_text.split('\n')
         
-        tech_skills = []
-        for pattern in tech_patterns:
-            tech_match = re.search(pattern, skills_text, re.DOTALL | re.IGNORECASE)
-            if tech_match:
-                tech_content = tech_match.group(1) if tech_match.groups() else tech_match.group(0)
-                # Clean up bullet points and format
-                tech_content = re.sub(r'●\s*', '', tech_content)
-                tech_content = re.sub(r'\n+', ', ', tech_content)
-                tech_skills.append(tech_content.strip())
+        for line in lines:
+            line = line.strip()
+            if not line:
+                continue
+                
+            # Check if this line is a category header
+            category_patterns = [
+                r'^([A-Za-z\s&\-\+]+)\s*:\s*$',  # "Technical Skills:"
+                r'^([A-Za-z\s&\-\+]+\s+Skills?):?\s*$',  # "Technical Skills" or "Soft Skills"
+                r'^([A-Za-z\s&\-\+]+\s+(Strategy|Release|Practices|Management|Tools)):?\s*$'  # "DevOps & Release"
+            ]
+            
+            category_found = False
+            for pattern in category_patterns:
+                category_match = re.match(pattern, line, re.IGNORECASE)
+                if category_match:
+                    # Save previous category if exists
+                    if current_category and current_content:
+                        category_key = current_category.lower().replace(' ', '_').replace('&', 'and').replace('-', '_').replace('+', 'plus')
+                        skill_categories[category_key] = {
+                            'title': current_category,
+                            'content': '\n'.join(current_content)
+                        }
+                    
+                    # Start new category
+                    current_category = category_match.group(1).strip()
+                    current_content = []
+                    category_found = True
+                    break
+            
+            if not category_found and current_category:
+                # This is content for the current category - preserve bullet points
+                if line.startswith('●'):
+                    current_content.append(line)
+                elif line.startswith('•'):
+                    current_content.append(line.replace('•', '●'))
+                elif line and not line.startswith(('-', '*')):
+                    # Add bullet point if not present
+                    current_content.append('● ' + line)
+                else:
+                    current_content.append(line)
         
-        if tech_skills:
-            data['skills']['technicalSkills'] = ', '.join(tech_skills)
+        # Save the last category
+        if current_category and current_content:
+            category_key = current_category.lower().replace(' ', '_').replace('&', 'and').replace('-', '_').replace('+', 'plus')
+            skill_categories[category_key] = {
+                'title': current_category,
+                'content': '\n'.join(current_content)
+            }
         
-        # Soft skills
-        soft_match = re.search(r'Soft\s*Skills?\s*:?\s*(.*?)(?=\n[A-Za-z]+\s*Skills?|\n\n|\Z)', skills_text, re.DOTALL | re.IGNORECASE)
-        if soft_match:
-            soft_content = soft_match.group(1).strip()
-            soft_content = re.sub(r'●\s*', '', soft_content)
-            soft_content = re.sub(r'\n+', ', ', soft_content)
-            data['skills']['softSkills'] = soft_content
+        # Convert skill categories to the expected format
+        for category_key, category_data in skill_categories.items():
+            if category_data['content']:
+                data['skills'][category_key] = category_data['content']
     
     # Extract work experience by searching for job entries throughout the entire text
     # Look for lines that match the pattern: "Job Title, Company, Date Range"

@@ -321,15 +321,24 @@ class JobAutoFiller {
             this.data.education.push(edu);
         });
 
-        // Collect skills data
-        const skillsFields = ['technicalSkills', 'softSkills', 'languages', 'certifications'];
+        // Collect skills data - handle dynamic skill categories
         this.data.skills = {};
-        skillsFields.forEach(field => {
-            const element = document.getElementById(field);
-            if (element) {
-                this.data.skills[field] = element.value;
+        
+        // Collect dynamic skill categories
+        const skillCategories = document.querySelectorAll('.skill-category');
+        skillCategories.forEach(category => {
+            const categoryKey = category.dataset.category;
+            const textarea = category.querySelector('.skill-textarea');
+            if (textarea && categoryKey) {
+                this.data.skills[categoryKey] = textarea.value;
             }
         });
+        
+        // Collect languages and certifications
+        const languagesEl = document.getElementById('languages');
+        const certificationsEl = document.getElementById('certifications');
+        if (languagesEl) this.data.skills.languages = languagesEl.value;
+        if (certificationsEl) this.data.skills.certifications = certificationsEl.value;
 
         // Collect compliance data
         const complianceFields = [
