@@ -767,20 +767,21 @@ Portfolio: ${data.portfolio || ''}`;
                 }
                 
                 return Object.entries(data).map(([key, field]) => {
-                    // Handle both object format and direct string format
-                    if (typeof field === 'object' && field !== null) {
-                        const fieldName = field.name || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                        const fieldValue = field.value || '';
-                        return `${fieldName}:\n${fieldValue}`;
-                    } else if (typeof field === 'string') {
-                        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                        return `${fieldName}:\n${field}`;
+                    console.log('Processing custom field:', key, field, typeof field);
+                    
+                    // Handle different data structures
+                    let fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    let fieldValue = '';
+                    
+                    if (field && typeof field === 'object') {
+                        fieldName = field.name || fieldName;
+                        fieldValue = field.value || field.description || JSON.stringify(field);
                     } else {
-                        // Fallback for any other data type
-                        const fieldName = key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                        return `${fieldName}:\n${String(field || '')}`;
+                        fieldValue = String(field || '');
                     }
-                }).join('\n\n');
+                    
+                    return `${fieldName}:\n${fieldValue}`;
+                }).filter(item => item.trim() !== '').join('\n\n');
             
             default:
                 return JSON.stringify(data, null, 2);
@@ -2026,9 +2027,45 @@ Certifications: ${this.data.skills.certifications || ''}`;
     saveCurrentProfileData() {
         if (!this.profiles[this.currentProfile]) return;
         
-        this.collectData();
-        this.profiles[this.currentProfile].experience = [...this.data.experience];
-        this.profiles[this.currentProfile].skills = {...this.data.skills};
+        // Save experience data directly from the form, not from this.data.experience
+        const experienceData = [];
+        document.querySelectorAll('.experience-item').forEach((item, index) => {
+            let location = this.getFieldValue(`exp_location_${index}`);
+            if (location === 'Custom') {
+                location = this.getFieldValue(`exp_location_custom_${index}`);
+            }
+            
+            const exp = {
+                title: this.getFieldValue(`exp_title_${index}`),
+                company: this.getFieldValue(`exp_company_${index}`),
+                startDate: this.getFieldValue(`exp_start_${index}`),
+                endDate: this.getFieldValue(`exp_end_${index}`),
+                location: location,
+                type: this.getFieldValue(`exp_type_${index}`),
+                description: this.getFieldValue(`exp_description_${index}`)
+            };
+            experienceData.push(exp);
+        });
+        
+        // Save skills data directly from the form
+        const skillsData = {};
+        const skillCategories = document.querySelectorAll('.skill-category');
+        skillCategories.forEach(category => {
+            const categoryKey = category.dataset.category;
+            const textarea = category.querySelector('.skill-textarea');
+            if (textarea && categoryKey) {
+                skillsData[categoryKey] = textarea.value;
+            }
+        });
+        
+        // Also collect languages and certifications
+        const languagesEl = document.getElementById('languages');
+        const certificationsEl = document.getElementById('certifications');
+        if (languagesEl) skillsData.languages = languagesEl.value;
+        if (certificationsEl) skillsData.certifications = certificationsEl.value;
+        
+        this.profiles[this.currentProfile].experience = experienceData;
+        this.profiles[this.currentProfile].skills = skillsData;
         
         // Get professional summary directly from the field
         const summaryField = document.getElementById('professionalSummary');
