@@ -121,6 +121,10 @@ Changelog:
 - June 18, 2025: Added work experience reordering functionality with up/down arrow buttons
 - June 18, 2025: Fixed copy-to-clipboard functionality for experience and education textarea fields
 - June 18, 2025: Implemented professional resume export in MD, PDF, and DOCX formats with ATS optimization
+- June 18, 2025: Enhanced address privacy by excluding street address from resume exports (city, state, zip only)
+- June 18, 2025: Fixed bullet point formatting - replaced large bullets (●) with smaller ones (•) for better readability
+- June 18, 2025: Added professional summary extraction from resume imports with automatic population in custom fields
+- June 18, 2025: Fixed export button loading states to properly reset after file downloads
 ```
 
 ## User Preferences
