@@ -28,6 +28,7 @@ class JobAutoFiller {
         this.loadFromLocalStorage();
         this.loadProfiles();
         this.populateProfileSelector();
+        this.populateExportProfileSelector();
         this.updateDataPreview();
         this.addInitialExperience();
         this.addInitialEducation();
@@ -445,20 +446,73 @@ class JobAutoFiller {
     }
 
     exportJSON() {
-        this.collectData();
-        const dataStr = JSON.stringify(this.data, null, 2);
+        const exportSelector = document.getElementById('exportProfileSelector');
+        const exportType = exportSelector ? exportSelector.value : 'current';
+        
+        let exportData;
+        let filename;
+        
+        if (exportType === 'all') {
+            // Export all profiles and shared data
+            exportData = {
+                profiles: this.profiles,
+                sharedData: {
+                    personal: this.getPersonalData(),
+                    education: this.getEducationData(),
+                    government: this.getGovernmentData()
+                },
+                exportType: 'all_profiles',
+                exportDate: new Date().toISOString()
+            };
+            filename = `job-auto-filler-all-profiles-${new Date().toISOString().split('T')[0]}.json`;
+        } else if (exportType === 'current') {
+            // Export current profile with shared data
+            const currentProfileData = {
+                profile: this.profiles[this.currentProfile],
+                sharedData: {
+                    personal: this.getPersonalData(),
+                    education: this.getEducationData(),
+                    government: this.getGovernmentData()
+                },
+                exportType: 'single_profile',
+                profileId: this.currentProfile,
+                exportDate: new Date().toISOString()
+            };
+            exportData = currentProfileData;
+            filename = `job-auto-filler-${this.profiles[this.currentProfile].name.replace(/[^a-zA-Z0-9]/g, '-')}-${new Date().toISOString().split('T')[0]}.json`;
+        } else {
+            // Export specific profile
+            const profileData = {
+                profile: this.profiles[exportType],
+                sharedData: {
+                    personal: this.getPersonalData(),
+                    education: this.getEducationData(),
+                    government: this.getGovernmentData()
+                },
+                exportType: 'single_profile',
+                profileId: exportType,
+                exportDate: new Date().toISOString()
+            };
+            exportData = profileData;
+            filename = `job-auto-filler-${this.profiles[exportType].name.replace(/[^a-zA-Z0-9]/g, '-')}-${new Date().toISOString().split('T')[0]}.json`;
+        }
+        
+        const dataStr = JSON.stringify(exportData, null, 2);
         const dataBlob = new Blob([dataStr], { type: 'application/json' });
         const url = URL.createObjectURL(dataBlob);
         
         const link = document.createElement('a');
         link.href = url;
-        link.download = `job-autofiller-data-${new Date().toISOString().split('T')[0]}.json`;
+        link.download = filename;
         document.body.appendChild(link);
         link.click();
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
         
-        this.showToast('Data exported successfully!', 'success');
+        const exportTypeLabel = exportType === 'all' ? 'all profiles' : 
+                               exportType === 'current' ? 'current profile' : 
+                               `profile "${this.profiles[exportType].name}"`;
+        this.showToast(`Exported ${exportTypeLabel} successfully!`, 'success');
     }
 
     importJSON(event) {
@@ -708,6 +762,34 @@ Certifications: ${this.data.skills.certifications || ''}`;
         });
     }
 
+    populateExportProfileSelector() {
+        const selector = document.getElementById('exportProfileSelector');
+        if (!selector) return;
+        
+        // Clear existing options except the default ones
+        const defaultOptions = selector.innerHTML;
+        selector.innerHTML = '';
+        
+        // Add default options
+        const currentOption = document.createElement('option');
+        currentOption.value = 'current';
+        currentOption.textContent = 'Current Profile';
+        selector.appendChild(currentOption);
+        
+        const allOption = document.createElement('option');
+        allOption.value = 'all';
+        allOption.textContent = 'All Profiles & Data';
+        selector.appendChild(allOption);
+        
+        // Add specific profile options
+        Object.keys(this.profiles).forEach(profileId => {
+            const option = document.createElement('option');
+            option.value = profileId;
+            option.textContent = `Profile: ${this.profiles[profileId].name}`;
+            selector.appendChild(option);
+        });
+    }
+
     switchProfile(profileId) {
         if (!this.profiles[profileId]) return;
         
@@ -751,6 +833,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         
         nameInput.value = '';
         this.populateProfileSelector();
+        this.populateExportProfileSelector();
         this.switchProfile(profileId);
         
         this.showToast(`Created profile: ${name}`, 'success');
@@ -773,6 +856,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
             delete this.profiles[this.currentProfile];
             this.currentProfile = 'default';
             this.populateProfileSelector();
+            this.populateExportProfileSelector();
             this.loadProfileData();
             this.updateProfileDisplay();
             this.updateProfileStats();
@@ -795,6 +879,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         };
         
         this.populateProfileSelector();
+        this.populateExportProfileSelector();
         this.switchProfile(profileId);
         
         this.showToast(`Duplicated profile: ${newName}`, 'success');

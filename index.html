@@ -805,14 +805,24 @@
                                             <h5 class="card-title">
                                                 <i class="fas fa-file-export text-success"></i> Export Data
                                             </h5>
-                                            <p class="card-text">Export all your information as JSON for backup or transfer.</p>
+                                            <p class="card-text">Export your job application data as JSON for backup or transfer.</p>
+                                            
+                                            <!-- Profile Selection for Export -->
+                                            <div class="mb-3">
+                                                <label for="exportProfileSelector" class="form-label">Select Profile to Export</label>
+                                                <select class="form-select" id="exportProfileSelector">
+                                                    <option value="current">Current Profile</option>
+                                                    <option value="all">All Profiles & Data</option>
+                                                </select>
+                                            </div>
+                                            
                                             <div class="d-grid gap-2">
                                                 <button class="btn btn-success" id="exportJSON">
-                                                    Export as JSON
+                                                    <i class="fas fa-download"></i> Export Selected
                                                 </button>
                                                 <input type="file" id="importJSON" accept=".json" style="display: none;">
                                                 <button class="btn btn-outline-success" onclick="document.getElementById('importJSON').click()">
-                                                    Import from JSON
+                                                    <i class="fas fa-upload"></i> Import from JSON
                                                 </button>
                                             </div>
                                         </div>
