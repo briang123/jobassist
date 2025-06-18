@@ -2388,6 +2388,31 @@ function copyToClipboard(type) {
     autoFiller.copyToClipboard(type);
 }
 
+// Skills reordering functions
+JobAutoFiller.prototype.moveSkillCategoryUp = function(categoryKey) {
+    const container = document.getElementById('skillsContainer');
+    const category = container.querySelector(`[data-category="${categoryKey}"]`);
+    if (!category) return;
+
+    const previousCategory = category.previousElementSibling;
+    if (previousCategory && previousCategory.classList.contains('skill-category')) {
+        container.insertBefore(category, previousCategory);
+        this.saveToLocalStorage();
+    }
+};
+
+JobAutoFiller.prototype.moveSkillCategoryDown = function(categoryKey) {
+    const container = document.getElementById('skillsContainer');
+    const category = container.querySelector(`[data-category="${categoryKey}"]`);
+    if (!category) return;
+
+    const nextCategory = category.nextElementSibling;
+    if (nextCategory && nextCategory.classList.contains('skill-category')) {
+        container.insertBefore(nextCategory, category);
+        this.saveToLocalStorage();
+    }
+};
+
 // Initialize the application
 const autoFiller = new JobAutoFiller();
 window.app = autoFiller;
