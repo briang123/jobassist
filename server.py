@@ -7,11 +7,20 @@ A simple Flask server to serve the static files for the job auto-filler applicat
 import os
 import json
 import re
-from flask import Flask, render_template, send_from_directory, request, jsonify, redirect, url_for
+from flask import Flask, render_template, send_from_directory, request, jsonify, redirect, url_for, make_response
 from werkzeug.utils import secure_filename
 import pdfplumber
 import PyPDF2
 from docx import Document
+from docx.shared import Inches
+from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
+import markdown
+from reportlab.lib import colors
+from reportlab.lib.pagesizes import letter, A4
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
+from io import BytesIO
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'job-autofiller-secret-key-2024')
@@ -521,6 +530,424 @@ def delete_file(filename):
     except Exception as e:
         app.logger.error(f"Error deleting file: {str(e)}")
         return jsonify({'error': 'Failed to delete file'}), 500
+
+def generate_markdown_resume(data):
+    """Generate markdown format resume from user data."""
+    md_content = []
+    
+    # Personal Information
+    personal = data.get('personal', {})
+    if personal.get('firstName') or personal.get('lastName'):
+        name = f"{personal.get('firstName', '')} {personal.get('lastName', '')}".strip()
+        md_content.append(f"# {name}\n")
+    
+    contact_info = []
+    if personal.get('email'):
+        contact_info.append(f"**Email:** {personal['email']}")
+    if personal.get('phone'):
+        contact_info.append(f"**Phone:** {personal['phone']}")
+    if personal.get('linkedin'):
+        contact_info.append(f"**LinkedIn:** {personal['linkedin']}")
+    if personal.get('portfolio'):
+        contact_info.append(f"**Portfolio:** {personal['portfolio']}")
+    
+    if contact_info:
+        md_content.append(" | ".join(contact_info) + "\n")
+    
+    # Address
+    address_parts = []
+    if personal.get('address'):
+        address_parts.append(personal['address'])
+    if personal.get('city'):
+        address_parts.append(personal['city'])
+    if personal.get('state'):
+        address_parts.append(personal['state'])
+    if personal.get('zipCode'):
+        address_parts.append(personal['zipCode'])
+    
+    if address_parts:
+        md_content.append(f"**Address:** {', '.join(address_parts)}\n")
+    
+    # Experience
+    experience = data.get('experience', [])
+    if experience:
+        md_content.append("## Experience\n")
+        for exp in experience:
+            if exp.get('title') and exp.get('company'):
+                md_content.append(f"### {exp['title']} - {exp['company']}")
+                
+                dates = []
+                if exp.get('startDate'):
+                    dates.append(exp['startDate'])
+                if exp.get('endDate'):
+                    dates.append(exp['endDate'])
+                if dates:
+                    md_content.append(f" ({' - '.join(dates)})")
+                
+                if exp.get('location'):
+                    md_content.append(f" | {exp['location']}")
+                
+                md_content.append("\n")
+                
+                if exp.get('description'):
+                    md_content.append(f"{exp['description']}\n")
+    
+    # Education
+    education = data.get('education', [])
+    if education:
+        md_content.append("## Education\n")
+        for edu in education:
+            if edu.get('institution'):
+                md_content.append(f"### {edu['institution']}")
+                
+                if edu.get('degree'):
+                    md_content.append(f" - {edu['degree']}")
+                
+                if edu.get('field'):
+                    md_content.append(f" in {edu['field']}")
+                
+                dates = []
+                if edu.get('startYear'):
+                    dates.append(str(edu['startYear']))
+                if edu.get('endYear'):
+                    dates.append(str(edu['endYear']))
+                if dates:
+                    md_content.append(f" ({' - '.join(dates)})")
+                
+                md_content.append("\n")
+                
+                if edu.get('gpa'):
+                    md_content.append(f"**GPA:** {edu['gpa']}\n")
+                
+                if edu.get('details'):
+                    md_content.append(f"{edu['details']}\n")
+    
+    # Skills
+    skills = data.get('skills', {})
+    if skills:
+        md_content.append("## Skills\n")
+        for category, content in skills.items():
+            if content:
+                category_name = category.replace('_', ' ').title()
+                md_content.append(f"**{category_name}:** {content}\n")
+    
+    return ''.join(md_content)
+
+def generate_pdf_resume(data):
+    """Generate ATS-optimized PDF format resume from user data."""
+    buffer = BytesIO()
+    doc = SimpleDocTemplate(buffer, pagesize=letter, 
+                          leftMargin=0.75*inch, rightMargin=0.75*inch,
+                          topMargin=0.75*inch, bottomMargin=0.75*inch)
+    styles = getSampleStyleSheet()
+    story = []
+    
+    # ATS-optimized styles - simple and clean
+    title_style = ParagraphStyle(
+        'ATSTitle',
+        parent=styles['Normal'],
+        fontSize=16,
+        spaceAfter=6,
+        spaceBefore=0,
+        alignment=0,  # Left alignment for ATS
+        fontName='Helvetica-Bold'
+    )
+    
+    heading_style = ParagraphStyle(
+        'ATSHeading',
+        parent=styles['Normal'],
+        fontSize=12,
+        spaceAfter=3,
+        spaceBefore=9,
+        alignment=0,
+        fontName='Helvetica-Bold'
+    )
+    
+    contact_style = ParagraphStyle(
+        'ATSContact',
+        parent=styles['Normal'],
+        fontSize=10,
+        spaceAfter=3,
+        spaceBefore=0,
+        alignment=0
+    )
+    
+    job_title_style = ParagraphStyle(
+        'ATSJobTitle',
+        parent=styles['Normal'],
+        fontSize=11,
+        spaceAfter=2,
+        spaceBefore=3,
+        fontName='Helvetica-Bold'
+    )
+    
+    normal_style = ParagraphStyle(
+        'ATSNormal',
+        parent=styles['Normal'],
+        fontSize=10,
+        spaceAfter=3,
+        spaceBefore=0,
+        leftIndent=0
+    )
+    
+    # Personal Information - ATS readable format
+    personal = data.get('personal', {})
+    if personal.get('firstName') or personal.get('lastName'):
+        name = f"{personal.get('firstName', '')} {personal.get('lastName', '')}".strip()
+        story.append(Paragraph(name, title_style))
+    
+    # Contact information on separate lines for better ATS parsing
+    if personal.get('email'):
+        story.append(Paragraph(f"Email: {personal['email']}", contact_style))
+    if personal.get('phone'):
+        story.append(Paragraph(f"Phone: {personal['phone']}", contact_style))
+    if personal.get('linkedin'):
+        story.append(Paragraph(f"LinkedIn: {personal['linkedin']}", contact_style))
+    if personal.get('portfolio'):
+        story.append(Paragraph(f"Portfolio: {personal['portfolio']}", contact_style))
+    
+    # Address on one line
+    address_parts = []
+    if personal.get('address'):
+        address_parts.append(personal['address'])
+    if personal.get('city'):
+        address_parts.append(personal['city'])
+    if personal.get('state'):
+        address_parts.append(personal['state'])
+    if personal.get('zipCode'):
+        address_parts.append(personal['zipCode'])
+    
+    if address_parts:
+        story.append(Paragraph(f"Address: {', '.join(address_parts)}", contact_style))
+    
+    story.append(Spacer(1, 12))
+    
+    # Professional Experience - ATS optimized section
+    experience = data.get('experience', [])
+    if experience:
+        story.append(Paragraph("PROFESSIONAL EXPERIENCE", heading_style))
+        for exp in experience:
+            if exp.get('title') and exp.get('company'):
+                # Job title and company on separate line for better parsing
+                story.append(Paragraph(exp['title'], job_title_style))
+                
+                company_line = exp['company']
+                dates = []
+                if exp.get('startDate'):
+                    dates.append(exp['startDate'])
+                if exp.get('endDate'):
+                    dates.append(exp['endDate'])
+                if dates:
+                    company_line += f" | {' - '.join(dates)}"
+                
+                if exp.get('location'):
+                    company_line += f" | {exp['location']}"
+                
+                story.append(Paragraph(company_line, normal_style))
+                
+                if exp.get('description'):
+                    # Clean up bullet points for ATS
+                    description = exp['description'].replace('●', '•').replace('•', '• ')
+                    story.append(Paragraph(description, normal_style))
+                
+                story.append(Spacer(1, 6))
+    
+    # Education
+    education = data.get('education', [])
+    if education:
+        story.append(Paragraph("Education", heading_style))
+        for edu in education:
+            if edu.get('institution'):
+                edu_text = f"<b>{edu['institution']}</b>"
+                
+                if edu.get('degree'):
+                    edu_text += f" - {edu['degree']}"
+                
+                if edu.get('field'):
+                    edu_text += f" in {edu['field']}"
+                
+                dates = []
+                if edu.get('startYear'):
+                    dates.append(str(edu['startYear']))
+                if edu.get('endYear'):
+                    dates.append(str(edu['endYear']))
+                if dates:
+                    edu_text += f" ({' - '.join(dates)})"
+                
+                story.append(Paragraph(edu_text, styles['Normal']))
+                
+                if edu.get('gpa'):
+                    story.append(Paragraph(f"GPA: {edu['gpa']}", styles['Normal']))
+                
+                if edu.get('details'):
+                    story.append(Paragraph(edu['details'], styles['Normal']))
+                
+                story.append(Spacer(1, 6))
+    
+    # Skills
+    skills = data.get('skills', {})
+    if skills:
+        story.append(Paragraph("Skills", heading_style))
+        for category, content in skills.items():
+            if content:
+                category_name = category.replace('_', ' ').title()
+                story.append(Paragraph(f"<b>{category_name}:</b> {content}", styles['Normal']))
+    
+    doc.build(story)
+    buffer.seek(0)
+    return buffer
+
+def generate_docx_resume(data):
+    """Generate DOCX format resume from user data."""
+    doc = Document()
+    
+    # Personal Information
+    personal = data.get('personal', {})
+    if personal.get('firstName') or personal.get('lastName'):
+        name = f"{personal.get('firstName', '')} {personal.get('lastName', '')}".strip()
+        title = doc.add_heading(name, level=1)
+        title.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+    
+    contact_info = []
+    if personal.get('email'):
+        contact_info.append(personal['email'])
+    if personal.get('phone'):
+        contact_info.append(personal['phone'])
+    if personal.get('linkedin'):
+        contact_info.append(personal['linkedin'])
+    
+    if contact_info:
+        contact_para = doc.add_paragraph(" | ".join(contact_info))
+        contact_para.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+    
+    # Address
+    address_parts = []
+    if personal.get('address'):
+        address_parts.append(personal['address'])
+    if personal.get('city'):
+        address_parts.append(personal['city'])
+    if personal.get('state'):
+        address_parts.append(personal['state'])
+    if personal.get('zipCode'):
+        address_parts.append(personal['zipCode'])
+    
+    if address_parts:
+        address_para = doc.add_paragraph(', '.join(address_parts))
+        address_para.alignment = WD_PARAGRAPH_ALIGNMENT.CENTER
+    
+    # Experience
+    experience = data.get('experience', [])
+    if experience:
+        doc.add_heading('Experience', level=2)
+        for exp in experience:
+            if exp.get('title') and exp.get('company'):
+                job_para = doc.add_paragraph()
+                job_para.add_run(f"{exp['title']} - {exp['company']}").bold = True
+                
+                dates = []
+                if exp.get('startDate'):
+                    dates.append(exp['startDate'])
+                if exp.get('endDate'):
+                    dates.append(exp['endDate'])
+                if dates:
+                    job_para.add_run(f" ({' - '.join(dates)})")
+                
+                if exp.get('location'):
+                    job_para.add_run(f" | {exp['location']}")
+                
+                if exp.get('description'):
+                    doc.add_paragraph(exp['description'])
+    
+    # Education
+    education = data.get('education', [])
+    if education:
+        doc.add_heading('Education', level=2)
+        for edu in education:
+            if edu.get('institution'):
+                edu_para = doc.add_paragraph()
+                edu_para.add_run(edu['institution']).bold = True
+                
+                if edu.get('degree'):
+                    edu_para.add_run(f" - {edu['degree']}")
+                
+                if edu.get('field'):
+                    edu_para.add_run(f" in {edu['field']}")
+                
+                dates = []
+                if edu.get('startYear'):
+                    dates.append(str(edu['startYear']))
+                if edu.get('endYear'):
+                    dates.append(str(edu['endYear']))
+                if dates:
+                    edu_para.add_run(f" ({' - '.join(dates)})")
+                
+                if edu.get('gpa'):
+                    doc.add_paragraph(f"GPA: {edu['gpa']}")
+                
+                if edu.get('details'):
+                    doc.add_paragraph(edu['details'])
+    
+    # Skills
+    skills = data.get('skills', {})
+    if skills:
+        doc.add_heading('Skills', level=2)
+        for category, content in skills.items():
+            if content:
+                category_name = category.replace('_', ' ').title()
+                skill_para = doc.add_paragraph()
+                skill_para.add_run(f"{category_name}: ").bold = True
+                skill_para.add_run(content)
+    
+    # Save to BytesIO
+    buffer = BytesIO()
+    doc.save(buffer)
+    buffer.seek(0)
+    return buffer
+
+@app.route('/api/export/<format_type>', methods=['POST'])
+def export_resume(format_type):
+    """Export resume in specified format (md, pdf, docx)."""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        # Get personal info for filename
+        personal = data.get('personal', {})
+        name = f"{personal.get('firstName', '')} {personal.get('lastName', '')}".strip()
+        if not name:
+            name = "Resume"
+        
+        # Generate filename
+        filename = f"{name.replace(' ', '_')}_Resume"
+        
+        if format_type == 'md':
+            content = generate_markdown_resume(data)
+            response = make_response(content)
+            response.headers['Content-Type'] = 'text/markdown'
+            response.headers['Content-Disposition'] = f'attachment; filename="{filename}.md"'
+            return response
+            
+        elif format_type == 'pdf':
+            buffer = generate_pdf_resume(data)
+            response = make_response(buffer.getvalue())
+            response.headers['Content-Type'] = 'application/pdf'
+            response.headers['Content-Disposition'] = f'attachment; filename="{filename}.pdf"'
+            return response
+            
+        elif format_type == 'docx':
+            buffer = generate_docx_resume(data)
+            response = make_response(buffer.getvalue())
+            response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            response.headers['Content-Disposition'] = f'attachment; filename="{filename}.docx"'
+            return response
+            
+        else:
+            return jsonify({'error': 'Invalid format. Supported formats: md, pdf, docx'}), 400
+    
+    except Exception as e:
+        app.logger.error(f"Error exporting resume: {str(e)}")
+        return jsonify({'error': 'Failed to export resume'}), 500
 
 @app.route('/api/health')
 def health_check():
