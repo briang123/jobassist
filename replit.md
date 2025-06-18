@@ -137,7 +137,7 @@ Changelog:
 - June 18, 2025: Updated export resume functions to include professional summary in ATS-optimized exports (MD, PDF, DOCX)
 - June 18, 2025: Enhanced government data collection to include all 25+ comprehensive government job application fields
 - June 18, 2025: Removed Custom Fields section from export data preview per user request to simplify interface
-- June 18, 2025: Added comprehensive skill category reordering functionality - all skill categories (including dynamically created ones, languages, and certifications) now have up/down arrow buttons for custom ordering
+- June 18, 2025: Added skill category reordering functionality - all skill categories (including dynamically created ones) now have up/down arrow buttons for custom ordering
 ```
 
 ## User Preferences

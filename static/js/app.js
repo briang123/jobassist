@@ -2175,25 +2175,11 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const category = document.querySelector(`[data-category="${categoryKey}"]`);
         if (!category) return;
         
-        // Handle row-based categories (languages, certifications)
-        if (category.parentNode.classList.contains('col-md-6')) {
-            const row = category.closest('.row');
-            const skillsContainer = document.getElementById('skillsContainer');
-            const previousElement = row.previousElementSibling;
-            
-            if (previousElement && (previousElement.classList.contains('skill-category') || previousElement.classList.contains('row'))) {
-                skillsContainer.insertBefore(row, previousElement);
-                this.saveCurrentProfileData();
-                this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} up`, 'success');
-            }
-        } else {
-            // Handle regular skill categories
-            const previousCategory = category.previousElementSibling;
-            if (previousCategory && (previousCategory.classList.contains('skill-category') || previousCategory.classList.contains('row'))) {
-                category.parentNode.insertBefore(category, previousCategory);
-                this.saveCurrentProfileData();
-                this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} up`, 'success');
-            }
+        const previousCategory = category.previousElementSibling;
+        if (previousCategory && previousCategory.classList.contains('skill-category')) {
+            category.parentNode.insertBefore(category, previousCategory);
+            this.saveCurrentProfileData();
+            this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} up`, 'success');
         }
     }
 
@@ -2201,25 +2187,11 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const category = document.querySelector(`[data-category="${categoryKey}"]`);
         if (!category) return;
         
-        // Handle row-based categories (languages, certifications)
-        if (category.parentNode.classList.contains('col-md-6')) {
-            const row = category.closest('.row');
-            const skillsContainer = document.getElementById('skillsContainer');
-            const nextElement = row.nextElementSibling;
-            
-            if (nextElement && (nextElement.classList.contains('skill-category') || nextElement.classList.contains('row'))) {
-                skillsContainer.insertBefore(nextElement, row);
-                this.saveCurrentProfileData();
-                this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} down`, 'success');
-            }
-        } else {
-            // Handle regular skill categories
-            const nextCategory = category.nextElementSibling;
-            if (nextCategory && (nextCategory.classList.contains('skill-category') || nextCategory.classList.contains('row'))) {
-                category.parentNode.insertBefore(nextCategory, category);
-                this.saveCurrentProfileData();
-                this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} down`, 'success');
-            }
+        const nextCategory = category.nextElementSibling;
+        if (nextCategory && nextCategory.classList.contains('skill-category')) {
+            category.parentNode.insertBefore(nextCategory, category);
+            this.saveCurrentProfileData();
+            this.showToast(`Moved ${this.formatCategoryTitle(categoryKey)} down`, 'success');
         }
     }
 
