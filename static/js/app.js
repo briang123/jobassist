@@ -1466,7 +1466,11 @@ Certifications: ${this.data.skills.certifications || ''}`;
 
     displayPersonalInfoPreview(personal) {
         const container = document.getElementById('personalInfoPreview');
-        if (!container) return;
+        if (!container) {
+            console.log('DEBUG: personalInfoPreview container not found');
+            return;
+        }
+        console.log('DEBUG: personalInfoPreview container found, populating with:', personal);
 
         let html = '<div class="row">';
         
@@ -1500,6 +1504,8 @@ Certifications: ${this.data.skills.certifications || ''}`;
         }
 
         container.innerHTML = html;
+        console.log('DEBUG: Personal info HTML set to container:', html);
+        console.log('DEBUG: Container after setting HTML:', container.innerHTML);
     }
 
     displaySkillsInfoPreview(skills) {
