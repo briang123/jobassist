@@ -1,0 +1,71 @@
+# ATS-Optimized Resume Requirements
+
+An Applicant Tracking System (ATS) is used by recruiters to scan and filter resumes. To ensure your resume is seen by humans, follow these optimization guidelines:
+
+## 1. Use a Clean, Simple Layout
+
+- Use a standard resume format (chronological is best)
+- Avoid:
+  - Tables
+  - Text boxes
+  - Headers and footers
+  - Graphics and icons
+- Use common section headings such as:
+  - Work Experience
+  - Education
+  - Skills
+  - Certifications
+
+## 2. Include Relevant Keywords
+
+- Mirror language and keywords from the job description
+- Include both:
+  - Hard skills (e.g., TypeScript, GraphQL, CI/CD)
+  - Soft skills (e.g., leadership, communication)
+- Use natural variations of key terms where possible
+
+## 3. Spell Out Acronyms (Once)
+
+- Example: `Applicant Tracking System (ATS)`
+
+## 4. Use Standard Fonts and File Types
+
+- Fonts: Arial, Calibri, Times New Roman, Verdana
+- File types:
+  - Preferred: `.docx`
+  - Acceptable: `.pdf` (only if you know the ATS supports it)
+
+## 5. Include Complete Job Titles and Dates
+
+- Example:  
+  `Software Engineering Manager | Branding Brand | San Diego, CA | June 2022 – May 2025`
+
+## 6. Use Bullet Points, Not Paragraphs
+
+- Start with action verbs: Led, Built, Architected, Improved, Delivered
+- Keep each bullet concise and results-oriented
+
+## 7. Optimize the Skills Section
+
+- Include a dedicated section such as:  
+  `Skills: React, React Native, TypeScript, GraphQL, Node.js, Git, Agile, CI/CD, GitHub Actions`
+
+## 8. Avoid Uncommon Resume Elements
+
+- Do not use:
+  - Logos or headshots
+  - Icons or emojis
+  - Charts or graphs
+  - Fancy borders or colors
+  - Multi-column layouts
+
+## 9. Align Titles with Job Descriptions
+
+- If needed, clarify internal titles for external relevance:  
+  `Team Lead (Engineering Manager equivalent)`
+
+## 10. Include a Professional Summary
+
+- 3–4 lines at the top of the resume summarizing your experience and key qualifications
+- Example:  
+  `Engineering Manager with 20+ years of experience leading global teams, delivering enterprise mobile apps using React, React Native, and CI/CD best practices.`

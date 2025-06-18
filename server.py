@@ -532,29 +532,24 @@ def delete_file(filename):
         return jsonify({'error': 'Failed to delete file'}), 500
 
 def generate_markdown_resume(data):
-    """Generate markdown format resume from user data."""
+    """Generate ATS-optimized markdown format resume from user data."""
     md_content = []
     
-    # Personal Information
+    # Personal Information - Simple header
     personal = data.get('personal', {})
     if personal.get('firstName') or personal.get('lastName'):
         name = f"{personal.get('firstName', '')} {personal.get('lastName', '')}".strip()
         md_content.append(f"# {name}\n")
     
-    contact_info = []
+    # Contact information - each on separate line for better ATS parsing
     if personal.get('email'):
-        contact_info.append(f"**Email:** {personal['email']}")
+        md_content.append(f"Email: {personal['email']}\n")
     if personal.get('phone'):
-        contact_info.append(f"**Phone:** {personal['phone']}")
+        md_content.append(f"Phone: {personal['phone']}\n")
     if personal.get('linkedin'):
-        contact_info.append(f"**LinkedIn:** {personal['linkedin']}")
-    if personal.get('portfolio'):
-        contact_info.append(f"**Portfolio:** {personal['portfolio']}")
+        md_content.append(f"LinkedIn: {personal['linkedin']}\n")
     
-    if contact_info:
-        md_content.append(" | ".join(contact_info) + "\n")
-    
-    # Address
+    # Address on single line
     address_parts = []
     if personal.get('address'):
         address_parts.append(personal['address'])
@@ -566,70 +561,89 @@ def generate_markdown_resume(data):
         address_parts.append(personal['zipCode'])
     
     if address_parts:
-        md_content.append(f"**Address:** {', '.join(address_parts)}\n")
+        md_content.append(f"Address: {', '.join(address_parts)}\n")
     
-    # Experience
+    md_content.append("\n")
+    
+    # Professional Summary (if available)
+    custom_data = data.get('custom', {})
+    if custom_data.get('professional_summary'):
+        md_content.append("## Professional Summary\n\n")
+        md_content.append(f"{custom_data['professional_summary']}\n\n")
+    
+    # Work Experience - using standard ATS heading
     experience = data.get('experience', [])
     if experience:
-        md_content.append("## Experience\n")
+        md_content.append("## Work Experience\n\n")
         for exp in experience:
             if exp.get('title') and exp.get('company'):
-                md_content.append(f"### {exp['title']} - {exp['company']}")
-                
-                dates = []
-                if exp.get('startDate'):
-                    dates.append(exp['startDate'])
-                if exp.get('endDate'):
-                    dates.append(exp['endDate'])
-                if dates:
-                    md_content.append(f" ({' - '.join(dates)})")
-                
+                # Format: Job Title | Company | Location | Dates (ATS-friendly)
+                title_parts = [exp['title']]
+                if exp.get('company'):
+                    title_parts.append(exp['company'])
                 if exp.get('location'):
-                    md_content.append(f" | {exp['location']}")
+                    title_parts.append(exp['location'])
                 
-                md_content.append("\n")
+                # Add dates
+                if exp.get('startDate') or exp.get('endDate'):
+                    start = exp.get('startDate', '')
+                    end = exp.get('endDate', 'Present')
+                    title_parts.append(f"{start} – {end}")
                 
+                md_content.append(f"{' | '.join(title_parts)}\n\n")
+                
+                # Description with bullet points starting with action verbs
                 if exp.get('description'):
-                    md_content.append(f"{exp['description']}\n")
+                    lines = exp['description'].strip().split('\n')
+                    for line in lines:
+                        line = line.strip()
+                        if line:
+                            # Ensure bullet points start properly
+                            if not line.startswith('•') and not line.startswith('-') and not line.startswith('*'):
+                                line = f"• {line}"
+                            md_content.append(f"{line}\n")
+                    md_content.append("\n")
     
-    # Education
+    # Education - standard ATS heading
     education = data.get('education', [])
     if education:
-        md_content.append("## Education\n")
+        md_content.append("## Education\n\n")
         for edu in education:
-            if edu.get('institution'):
-                md_content.append(f"### {edu['institution']}")
+            if edu.get('degree') and edu.get('school'):
+                # Format: Degree | School | Date
+                edu_parts = [edu['degree'], edu['school']]
+                if edu.get('graduationDate'):
+                    edu_parts.append(edu['graduationDate'])
                 
-                if edu.get('degree'):
-                    md_content.append(f" - {edu['degree']}")
-                
-                if edu.get('field'):
-                    md_content.append(f" in {edu['field']}")
-                
-                dates = []
-                if edu.get('startYear'):
-                    dates.append(str(edu['startYear']))
-                if edu.get('endYear'):
-                    dates.append(str(edu['endYear']))
-                if dates:
-                    md_content.append(f" ({' - '.join(dates)})")
-                
-                md_content.append("\n")
-                
-                if edu.get('gpa'):
-                    md_content.append(f"**GPA:** {edu['gpa']}\n")
+                md_content.append(f"{' | '.join(edu_parts)}\n")
                 
                 if edu.get('details'):
-                    md_content.append(f"{edu['details']}\n")
+                    md_content.append("\n")
+                    lines = edu['details'].strip().split('\n')
+                    for line in lines:
+                        line = line.strip()
+                        if line:
+                            if not line.startswith('•') and not line.startswith('-') and not line.startswith('*'):
+                                line = f"• {line}"
+                            md_content.append(f"{line}\n")
+                md_content.append("\n")
     
-    # Skills
+    # Skills - consolidated for better ATS parsing
     skills = data.get('skills', {})
     if skills:
-        md_content.append("## Skills\n")
+        md_content.append("## Skills\n\n")
+        
+        # Combine all skills into a comma-separated list
+        all_skills = []
         for category, content in skills.items():
-            if content:
-                category_name = category.replace('_', ' ').title()
-                md_content.append(f"**{category_name}:** {content}\n")
+            if content.strip():
+                # Clean up content and extract individual skills
+                clean_content = content.replace('•', '').replace('-', '').replace('*', '')
+                skills_list = [skill.strip() for skill in clean_content.split('\n') if skill.strip()]
+                all_skills.extend(skills_list)
+        
+        if all_skills:
+            md_content.append(f"{', '.join(all_skills)}\n\n")
     
     return ''.join(md_content)
 
@@ -722,35 +736,45 @@ def generate_pdf_resume(data):
     
     story.append(Spacer(1, 12))
     
-    # Professional Experience - ATS optimized section
+    # Professional Summary (if available)
+    custom_data = data.get('custom', {})
+    if custom_data.get('professional_summary'):
+        story.append(Paragraph("PROFESSIONAL SUMMARY", heading_style))
+        story.append(Paragraph(custom_data['professional_summary'], normal_style))
+        story.append(Spacer(1, 12))
+
+    # Work Experience - using standard ATS heading
     experience = data.get('experience', [])
     if experience:
-        story.append(Paragraph("PROFESSIONAL EXPERIENCE", heading_style))
+        story.append(Paragraph("WORK EXPERIENCE", heading_style))
         for exp in experience:
             if exp.get('title') and exp.get('company'):
-                # Job title and company on separate line for better parsing
-                story.append(Paragraph(exp['title'], job_title_style))
-                
-                company_line = exp['company']
-                dates = []
-                if exp.get('startDate'):
-                    dates.append(exp['startDate'])
-                if exp.get('endDate'):
-                    dates.append(exp['endDate'])
-                if dates:
-                    company_line += f" | {' - '.join(dates)}"
-                
+                # Format: Job Title | Company | Location | Dates (ATS-friendly)
+                title_parts = [exp['title']]
+                if exp.get('company'):
+                    title_parts.append(exp['company'])
                 if exp.get('location'):
-                    company_line += f" | {exp['location']}"
+                    title_parts.append(exp['location'])
                 
-                story.append(Paragraph(company_line, normal_style))
+                # Add dates
+                if exp.get('startDate') or exp.get('endDate'):
+                    start = exp.get('startDate', '')
+                    end = exp.get('endDate', 'Present')
+                    title_parts.append(f"{start} – {end}")
                 
+                story.append(Paragraph(' | '.join(title_parts), job_title_style))
+                
+                # Description with bullet points starting with action verbs
                 if exp.get('description'):
-                    # Clean up bullet points for ATS
-                    description = exp['description'].replace('●', '•').replace('•', '• ')
-                    story.append(Paragraph(description, normal_style))
+                    lines = exp['description'].strip().split('\n')
+                    for line in lines:
+                        line = line.strip()
+                        if line:
+                            if not line.startswith('•') and not line.startswith('-') and not line.startswith('*'):
+                                line = f"• {line}"
+                            story.append(Paragraph(line, normal_style))
                 
-                story.append(Spacer(1, 6))
+                story.append(Spacer(1, 8))
     
     # Education - ATS optimized
     education = data.get('education', [])
@@ -789,15 +813,22 @@ def generate_pdf_resume(data):
                 
                 story.append(Spacer(1, 6))
     
-    # Technical Skills - ATS keyword optimized
+    # Skills - consolidated for better ATS parsing
     skills = data.get('skills', {})
     if skills:
-        story.append(Paragraph("TECHNICAL SKILLS", heading_style))
+        story.append(Paragraph("SKILLS", heading_style))
+        
+        # Combine all skills into a comma-separated list for better ATS parsing
+        all_skills = []
         for category, content in skills.items():
-            if content:
-                category_name = category.replace('_', ' ').title()
-                # Use simple format for better keyword recognition
-                story.append(Paragraph(f"{category_name}: {content}", normal_style))
+            if content.strip():
+                # Clean up content and extract individual skills
+                clean_content = content.replace('•', '').replace('-', '').replace('*', '')
+                skills_list = [skill.strip() for skill in clean_content.split('\n') if skill.strip()]
+                all_skills.extend(skills_list)
+        
+        if all_skills:
+            story.append(Paragraph(', '.join(all_skills), normal_style))
     
     doc.build(story)
     buffer.seek(0)
@@ -852,22 +883,39 @@ def generate_docx_resume(data):
     # Add spacing
     doc.add_paragraph("")
     
-    # Professional Experience - ATS optimized
+    # Professional Summary (if available)
+    custom_data = data.get('custom', {})
+    if custom_data.get('professional_summary'):
+        summary_heading = doc.add_heading('PROFESSIONAL SUMMARY', level=2)
+        summary_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+        doc.add_paragraph(custom_data['professional_summary'])
+        doc.add_paragraph("")
+    
+    # Work Experience - using standard ATS heading
     experience = data.get('experience', [])
     if experience:
-        exp_heading = doc.add_heading('PROFESSIONAL EXPERIENCE', level=2)
+        exp_heading = doc.add_heading('WORK EXPERIENCE', level=2)
         exp_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
         
         for exp in experience:
             if exp.get('title') and exp.get('company'):
-                # Job title on its own line for better parsing
-                title_para = doc.add_paragraph()
-                title_run = title_para.add_run(exp['title'])
-                title_run.bold = True
+                # Format: Job Title | Company | Location | Dates (ATS-friendly)
+                title_parts = [exp['title']]
+                if exp.get('company'):
+                    title_parts.append(exp['company'])
+                if exp.get('location'):
+                    title_parts.append(exp['location'])
                 
-                # Company, dates, and location on separate line
-                company_para = doc.add_paragraph()
-                company_line = exp['company']
+                # Add dates
+                if exp.get('startDate') or exp.get('endDate'):
+                    start = exp.get('startDate', '')
+                    end = exp.get('endDate', 'Present')
+                    title_parts.append(f"{start} – {end}")
+                
+                # Add the title line in bold
+                title_para = doc.add_paragraph()
+                title_run = title_para.add_run(' | '.join(title_parts))
+                title_run.bold = True
                 
                 dates = []
                 if exp.get('startDate'):

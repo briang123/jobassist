@@ -948,7 +948,12 @@ Location: ${data.location || ''}`;
             };
             
             // Show loading state
-            const button = document.getElementById(`export${format === 'md' ? 'Markdown' : format === 'pdf' ? 'PDF' : 'DOCX'}`);
+            const buttonMap = {
+                'md': 'exportMarkdown',
+                'pdf': 'exportPDF', 
+                'docx': 'exportDOCX'
+            };
+            const button = document.getElementById(buttonMap[format]);
             const originalText = button.innerHTML;
             button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
             button.disabled = true;
@@ -993,7 +998,12 @@ Location: ${data.location || ''}`;
             this.showToast(`Failed to export resume: ${error.message}`, 'error');
         } finally {
             // Restore button state
-            const button = document.getElementById(`export${format === 'md' ? 'Markdown' : format === 'pdf' ? 'PDF' : 'DOCX'}`);
+            const buttonMap = {
+                'md': 'exportMarkdown',
+                'pdf': 'exportPDF', 
+                'docx': 'exportDOCX'
+            };
+            const button = document.getElementById(buttonMap[format]);
             if (button) {
                 button.innerHTML = originalText;
                 button.disabled = false;
