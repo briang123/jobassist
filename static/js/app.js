@@ -32,6 +32,7 @@ class JobAutoFiller {
         this.updateProfileDisplay();
         this.loadCustomFields();
         this.addCopyButtonsToTextareas();
+        this.setupBookmarklets();
     }
 
     bindEvents() {

@@ -64,6 +64,11 @@
                                 <i class="fas fa-download"></i> Export Data
                             </a>
                         </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="#bookmarklets" data-tab="bookmarklets">
+                                <i class="fas fa-bookmark"></i> Auto-Fill Tools
+                            </a>
+                        </li>
                     </ul>
                 </div>
             </nav>
@@ -1319,6 +1324,133 @@
                                 <button class="btn btn-primary mt-2" onclick="copyToClipboard('all')">
                                     <i class="fas fa-copy"></i> Copy All Data
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Auto-Fill Tools (Bookmarklets) Tab -->
+                <div id="bookmarklets-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-bookmark"></i> Auto-Fill Tools</h4>
+                        </div>
+                        <div class="card-body">
+                            <div class="alert alert-info">
+                                <h5><i class="fas fa-magic"></i> Job Application Auto-Fill</h5>
+                                <p class="mb-2">These bookmarklets will automatically fill job application forms with your saved information. Drag the buttons below to your browser's bookmark bar, then click them while on any job application page.</p>
+                                <small><strong>How to use:</strong> Drag each button to your bookmarks bar, then click them on job application websites to auto-fill your information.</small>
+                            </div>
+
+                            <!-- Personal Information Bookmarklet -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-user"></i> Personal Information Auto-Fill</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted">Automatically fills common personal information fields like name, email, phone, address, etc.</p>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <a href="javascript:void(0)" id="personalInfoBookmarklet" class="btn btn-primary" 
+                                           draggable="true" title="Drag this to your bookmarks bar">
+                                            <i class="fas fa-user"></i> Fill Personal Info
+                                        </a>
+                                        <button class="btn btn-outline-secondary" onclick="copyBookmarkletCode('personal')">
+                                            <i class="fas fa-copy"></i> Copy Code
+                                        </button>
+                                    </div>
+                                    <small class="text-muted mt-2 d-block">Fills: Name, Email, Phone, Address, LinkedIn, etc.</small>
+                                </div>
+                            </div>
+
+                            <!-- Government Questions Bookmarklet -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-flag-usa"></i> Government & Compliance Auto-Fill</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted">Automatically fills government compliance questions, veteran status, disability status, etc.</p>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <a href="javascript:void(0)" id="governmentBookmarklet" class="btn btn-success" 
+                                           draggable="true" title="Drag this to your bookmarks bar">
+                                            <i class="fas fa-flag-usa"></i> Fill Government Questions
+                                        </a>
+                                        <button class="btn btn-outline-secondary" onclick="copyBookmarkletCode('government')">
+                                            <i class="fas fa-copy"></i> Copy Code
+                                        </button>
+                                    </div>
+                                    <small class="text-muted mt-2 d-block">Fills: Work authorization, veteran status, disability status, race/ethnicity, etc.</small>
+                                </div>
+                            </div>
+
+                            <!-- Custom Fields Bookmarklet -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-plus-circle"></i> Custom Fields Auto-Fill</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted">Fills your custom fields like professional summary, cover letter templates, etc.</p>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <a href="javascript:void(0)" id="customFieldsBookmarklet" class="btn btn-info" 
+                                           draggable="true" title="Drag this to your bookmarks bar">
+                                            <i class="fas fa-plus-circle"></i> Fill Custom Fields
+                                        </a>
+                                        <button class="btn btn-outline-secondary" onclick="copyBookmarkletCode('custom')">
+                                            <i class="fas fa-copy"></i> Copy Code
+                                        </button>
+                                    </div>
+                                    <small class="text-muted mt-2 d-block">Fills: Professional summary, custom text fields, and other saved information</small>
+                                </div>
+                            </div>
+
+                            <!-- All-in-One Bookmarklet -->
+                            <div class="card mb-4 border-warning">
+                                <div class="card-header bg-warning bg-opacity-10">
+                                    <h5><i class="fas fa-magic"></i> Complete Auto-Fill (All Information)</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted">Fills all available information: personal details, government questions, and custom fields in one click.</p>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <a href="javascript:void(0)" id="allFieldsBookmarklet" class="btn btn-warning" 
+                                           draggable="true" title="Drag this to your bookmarks bar">
+                                            <i class="fas fa-magic"></i> Fill All Information
+                                        </a>
+                                        <button class="btn btn-outline-secondary" onclick="copyBookmarkletCode('all')">
+                                            <i class="fas fa-copy"></i> Copy Code
+                                        </button>
+                                    </div>
+                                    <small class="text-muted mt-2 d-block"><strong>Recommended:</strong> This fills everything and is the most comprehensive option.</small>
+                                </div>
+                            </div>
+
+                            <!-- Instructions -->
+                            <div class="card">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-question-circle"></i> How to Use Auto-Fill Tools</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-bookmark"></i> Adding to Bookmarks</h6>
+                                            <ol>
+                                                <li>Show your browser's bookmarks bar (Ctrl+Shift+B)</li>
+                                                <li>Drag any button above to your bookmarks bar</li>
+                                                <li>The bookmarklet is now ready to use</li>
+                                            </ol>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-mouse-pointer"></i> Using on Job Sites</h6>
+                                            <ol>
+                                                <li>Go to any job application form</li>
+                                                <li>Click your bookmarklet from the bookmarks bar</li>
+                                                <li>Watch your information fill automatically</li>
+                                            </ol>
+                                        </div>
+                                    </div>
+                                    <div class="alert alert-warning mt-3">
+                                        <strong><i class="fas fa-exclamation-triangle"></i> Important:</strong> 
+                                        Always review auto-filled information before submitting applications. Different companies may have different field formats.
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>
