@@ -592,15 +592,12 @@ def generate_markdown_resume(data):
                 
                 md_content.append(f"{' | '.join(title_parts)}\n\n")
                 
-                # Description with bullet points starting with action verbs
+                # Description with proper bullet point formatting
                 if exp.get('description'):
                     lines = exp['description'].strip().split('\n')
                     for line in lines:
                         line = line.strip()
                         if line:
-                            # Ensure bullet points start properly
-                            if not line.startswith('•') and not line.startswith('-') and not line.startswith('*'):
-                                line = f"• {line}"
                             md_content.append(f"{line}\n")
                     md_content.append("\n")
     
@@ -623,27 +620,26 @@ def generate_markdown_resume(data):
                     for line in lines:
                         line = line.strip()
                         if line:
-                            if not line.startswith('•') and not line.startswith('-') and not line.startswith('*'):
-                                line = f"• {line}"
                             md_content.append(f"{line}\n")
                 md_content.append("\n")
     
-    # Skills - consolidated for better ATS parsing
+    # Skills - formatted by category for better readability
     skills = data.get('skills', {})
     if skills:
         md_content.append("## Skills\n\n")
         
-        # Combine all skills into a comma-separated list
-        all_skills = []
         for category, content in skills.items():
             if content.strip():
-                # Clean up content and extract individual skills
-                clean_content = content.replace('•', '').replace('-', '').replace('*', '')
-                skills_list = [skill.strip() for skill in clean_content.split('\n') if skill.strip()]
-                all_skills.extend(skills_list)
-        
-        if all_skills:
-            md_content.append(f"{', '.join(all_skills)}\n\n")
+                category_name = category.replace('_', ' ').title()
+                md_content.append(f"**{category_name}:**\n")
+                
+                # Format each skill on its own line
+                lines = content.strip().split('\n')
+                for line in lines:
+                    line = line.strip()
+                    if line:
+                        md_content.append(f"{line}\n")
+                md_content.append("\n")
     
     return ''.join(md_content)
 
@@ -764,14 +760,12 @@ def generate_pdf_resume(data):
                 
                 story.append(Paragraph(' | '.join(title_parts), job_title_style))
                 
-                # Description with bullet points starting with action verbs
+                # Description with proper bullet point formatting
                 if exp.get('description'):
                     lines = exp['description'].strip().split('\n')
                     for line in lines:
                         line = line.strip()
                         if line:
-                            if not line.startswith('•') and not line.startswith('-') and not line.startswith('*'):
-                                line = f"• {line}"
                             story.append(Paragraph(line, normal_style))
                 
                 story.append(Spacer(1, 8))
@@ -813,22 +807,24 @@ def generate_pdf_resume(data):
                 
                 story.append(Spacer(1, 6))
     
-    # Skills - consolidated for better ATS parsing
+    # Skills - formatted by category for better readability
     skills = data.get('skills', {})
     if skills:
         story.append(Paragraph("SKILLS", heading_style))
         
-        # Combine all skills into a comma-separated list for better ATS parsing
-        all_skills = []
         for category, content in skills.items():
             if content.strip():
-                # Clean up content and extract individual skills
-                clean_content = content.replace('•', '').replace('-', '').replace('*', '')
-                skills_list = [skill.strip() for skill in clean_content.split('\n') if skill.strip()]
-                all_skills.extend(skills_list)
-        
-        if all_skills:
-            story.append(Paragraph(', '.join(all_skills), normal_style))
+                category_name = category.replace('_', ' ').title()
+                story.append(Paragraph(f"<b>{category_name}:</b>", normal_style))
+                
+                # Format each skill on its own line
+                lines = content.strip().split('\n')
+                for line in lines:
+                    line = line.strip()
+                    if line:
+                        story.append(Paragraph(line, normal_style))
+                
+                story.append(Spacer(1, 6))
     
     doc.build(story)
     buffer.seek(0)
@@ -917,14 +913,12 @@ def generate_docx_resume(data):
                 title_run = title_para.add_run(' | '.join(title_parts))
                 title_run.bold = True
                 
-                # Description with bullet points starting with action verbs
+                # Description with proper bullet point formatting
                 if exp.get('description'):
                     lines = exp['description'].strip().split('\n')
                     for line in lines:
                         line = line.strip()
                         if line:
-                            if not line.startswith('•') and not line.startswith('-') and not line.startswith('*'):
-                                line = f"• {line}"
                             doc.add_paragraph(line)
                 
                 doc.add_paragraph("")
@@ -969,23 +963,29 @@ def generate_docx_resume(data):
                 if edu.get('details'):
                     doc.add_paragraph(edu['details'])
     
-    # Skills - consolidated for better ATS parsing
+    # Skills - formatted by category for better readability
     skills = data.get('skills', {})
     if skills:
         skills_heading = doc.add_heading('SKILLS', level=2)
         skills_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
         
-        # Combine all skills into a comma-separated list for better ATS parsing
-        all_skills = []
         for category, content in skills.items():
             if content.strip():
-                # Clean up content and extract individual skills
-                clean_content = content.replace('•', '').replace('-', '').replace('*', '')
-                skills_list = [skill.strip() for skill in clean_content.split('\n') if skill.strip()]
-                all_skills.extend(skills_list)
-        
-        if all_skills:
-            doc.add_paragraph(', '.join(all_skills))
+                category_name = category.replace('_', ' ').title()
+                
+                # Category heading
+                cat_para = doc.add_paragraph()
+                cat_run = cat_para.add_run(f"{category_name}:")
+                cat_run.bold = True
+                
+                # Format each skill on its own line
+                lines = content.strip().split('\n')
+                for line in lines:
+                    line = line.strip()
+                    if line:
+                        doc.add_paragraph(line)
+                
+                doc.add_paragraph("")
     
     # Save to BytesIO
     buffer = BytesIO()

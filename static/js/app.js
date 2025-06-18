@@ -1005,6 +1005,7 @@ Location: ${data.location || ''}`;
             };
             const button = document.getElementById(buttonMap[format]);
             if (button) {
+                const originalText = button.getAttribute('data-original-text') || button.innerHTML.replace(/<i class="fas fa-spinner fa-spin"><\/i> Generating\.\.\./, '');
                 button.innerHTML = originalText;
                 button.disabled = false;
             }
