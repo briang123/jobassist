@@ -1773,6 +1773,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
             description: '',
             experience: [],
             skills: {},
+            professionalSummary: '',
             lastModified: new Date().toISOString()
         };
         
@@ -1925,6 +1926,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         this.collectData();
         this.profiles[this.currentProfile].experience = [...this.data.experience];
         this.profiles[this.currentProfile].skills = {...this.data.skills};
+        this.profiles[this.currentProfile].professionalSummary = this.getFieldValue('professionalSummary') || '';
         this.profiles[this.currentProfile].lastModified = new Date().toISOString();
     }
 
@@ -1934,6 +1936,12 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const profile = this.profiles[this.currentProfile];
         this.data.experience = [...(profile.experience || [])];
         this.data.skills = {...(profile.skills || {})};
+        
+        // Load professional summary
+        const summaryField = document.getElementById('professionalSummary');
+        if (summaryField) {
+            summaryField.value = profile.professionalSummary || '';
+        }
         
         this.populateFields();
         this.updateDataPreview();

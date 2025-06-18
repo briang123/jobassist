@@ -583,10 +583,10 @@ def generate_markdown_resume(data):
     md_content.append("\n")
     
     # Professional Summary (if available)
-    custom_data = data.get('custom', {})
-    if custom_data.get('professional_summary'):
+    professional_summary = data.get('professionalSummary', '')
+    if professional_summary:
         md_content.append("## Professional Summary\n\n")
-        md_content.append(f"{custom_data['professional_summary']}\n\n")
+        md_content.append(f"{professional_summary}\n\n")
     
     # Work Experience - using standard ATS heading
     experience = data.get('experience', [])
