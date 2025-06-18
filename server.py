@@ -60,8 +60,51 @@ def extract_text_from_docx(file_path):
     except Exception as e:
         raise Exception(f"Failed to extract text from DOCX: {str(e)}")
 
+def clean_extracted_text(text):
+    """Clean up extracted text to handle split words and line breaks."""
+    lines = text.split('\n')
+    cleaned_lines = []
+    
+    for i, line in enumerate(lines):
+        line = line.strip()
+        if not line:
+            cleaned_lines.append('')
+            continue
+            
+        # Check if this line ends with a hyphen or incomplete word
+        if line.endswith('-') and i < len(lines) - 1:
+            next_line = lines[i + 1].strip()
+            if next_line and not next_line[0].isupper():
+                # This looks like a hyphenated word split across lines
+                # Remove the hyphen and join with next line
+                line = line[:-1] + next_line
+                lines[i + 1] = ''  # Mark next line as processed
+        
+        # Check if line ends with incomplete word (no punctuation, lowercase ending)
+        elif (line and not line[-1] in '.!?:;,' and 
+              len(line) > 0 and line[-1].islower() and 
+              i < len(lines) - 1):
+            next_line = lines[i + 1].strip()
+            if (next_line and len(next_line) > 0 and 
+                next_line[0].islower() and 
+                not next_line.startswith('●') and 
+                not next_line.startswith('•')):
+                # This looks like a word split across lines
+                line = line + next_line
+                lines[i + 1] = ''  # Mark next line as processed
+        
+        cleaned_lines.append(line)
+    
+    # Join lines back and clean up extra spaces
+    cleaned_text = '\n'.join(cleaned_lines)
+    cleaned_text = re.sub(r'\n\s*\n\s*\n', '\n\n', cleaned_text)  # Remove excessive line breaks
+    return cleaned_text
+
 def parse_resume_data(text):
     """Parse resume text and extract structured data."""
+    # Clean up the text to handle split words and improve readability
+    text = clean_extracted_text(text)
+    
     data = {
         'personal': {},
         'experience': [],
