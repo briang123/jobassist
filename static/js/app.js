@@ -169,7 +169,9 @@ class JobAutoFiller {
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Job Description</label>
-                    <textarea class="form-control" name="exp_description_${index}" rows="4" placeholder="Describe your responsibilities and achievements...">${data.description || ''}</textarea>
+                    <textarea class="form-control rich-text-area" name="exp_description_${index}" rows="6" 
+                        placeholder="● Led and mentored globally distributed engineering teams&#10;● Spearheaded architecture and deployment of scalable platforms&#10;● Drove strategic process optimizations and team engagement">${data.description || ''}</textarea>
+                    <small class="text-muted">Use bullet points (●) for better formatting. Press Enter for new lines.</small>
                 </div>
             </div>
         `;
@@ -907,10 +909,13 @@ Certifications: ${this.data.skills.certifications || ''}`;
 
     removeSkillCategory(categoryKey) {
         const category = document.querySelector(`[data-category="${categoryKey}"]`);
-        if (category && categoryKey !== 'technical_skills' && categoryKey !== 'soft_skills') {
-            category.remove();
-            this.saveCurrentProfileData();
-            this.updateProfileStats();
+        if (category) {
+            if (confirm(`Are you sure you want to delete the "${this.formatCategoryTitle(categoryKey)}" category?`)) {
+                category.remove();
+                this.saveCurrentProfileData();
+                this.updateProfileStats();
+                this.showToast(`Deleted category: ${this.formatCategoryTitle(categoryKey)}`, 'success');
+            }
         }
     }
 

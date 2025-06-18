@@ -232,9 +232,8 @@ def parse_resume_data(text):
         if job_match:
             # Save previous job if exists
             if current_job:
-                current_job['description'] = ' '.join(job_description).strip()
-                if len(current_job['description']) > 800:
-                    current_job['description'] = current_job['description'][:800] + '...'
+                # Preserve bullet points and formatting - join with newlines
+                current_job['description'] = '\n'.join(job_description).strip()
                 data['experience'].append(current_job)
             
             # Extract job details
@@ -267,9 +266,8 @@ def parse_resume_data(text):
     
     # Save the last job if we didn't hit another section
     if current_job:
-        current_job['description'] = ' '.join(job_description).strip()
-        if len(current_job['description']) > 800:
-            current_job['description'] = current_job['description'][:800] + '...'
+        # Preserve bullet points and formatting - join with newlines
+        current_job['description'] = '\n'.join(job_description).strip()
         data['experience'].append(current_job)
     
     # Extract education section
