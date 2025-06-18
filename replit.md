@@ -125,6 +125,10 @@ Changelog:
 - June 18, 2025: Fixed bullet point formatting - replaced large bullets (●) with smaller ones (•) for better readability
 - June 18, 2025: Added professional summary extraction from resume imports with automatic population in custom fields
 - June 18, 2025: Fixed export button loading states to properly reset after file downloads
+- June 18, 2025: Added dedicated Professional Summary field in custom sections for better visibility and management
+- June 18, 2025: Implemented skills reordering functionality with up/down arrow buttons similar to work experience
+- June 18, 2025: Fixed work experience bullet points in all export formats (MD, PDF, DOCX) to use smaller bullets
+- June 18, 2025: Confirmed ATS section order is correct: Professional Summary → Work Experience → Education → Skills
 ```
 
 ## User Preferences
