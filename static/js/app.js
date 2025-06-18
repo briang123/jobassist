@@ -6,7 +6,8 @@ class JobAutoFiller {
             personal: {},
             experience: [],
             education: [],
-            skills: {}
+            skills: {},
+            compliance: {}
         };
         this.init();
     }
@@ -39,6 +40,16 @@ class JobAutoFiller {
         // Export functionality
         document.getElementById('exportJSON').addEventListener('click', () => this.exportJSON());
         document.getElementById('importJSON').addEventListener('change', (e) => this.importJSON(e));
+
+        // Document upload functionality
+        document.getElementById('uploadPDF').addEventListener('change', (e) => this.uploadDocument(e));
+        document.getElementById('uploadDOCX').addEventListener('change', (e) => this.uploadDocument(e));
+        
+        // Apply extracted data button
+        const applyBtn = document.getElementById('applyExtractedData');
+        if (applyBtn) {
+            applyBtn.addEventListener('click', () => this.applyExtractedData());
+        }
 
         // Auto-save on input change
         document.addEventListener('input', (e) => {
@@ -291,6 +302,20 @@ class JobAutoFiller {
                 this.data.skills[field] = element.value;
             }
         });
+
+        // Collect compliance data
+        const complianceFields = [
+            'workAuthorized', 'visaSponsorship', 'salaryExpectation', 'salaryWithinRange',
+            'gender', 'hispanic', 'race', 'veteranStatus', 'disabilityStatus',
+            'currentCompany', 'noticePeriod', 'remoteWork', 'willingToRelocate'
+        ];
+        this.data.compliance = {};
+        complianceFields.forEach(field => {
+            const element = document.getElementById(field);
+            if (element) {
+                this.data.compliance[field] = element.value;
+            }
+        });
     }
 
     getFieldValue(name) {
@@ -355,6 +380,14 @@ class JobAutoFiller {
             const element = document.getElementById(key);
             if (element) {
                 element.value = this.data.skills[key] || '';
+            }
+        });
+
+        // Populate compliance data
+        Object.keys(this.data.compliance || {}).forEach(key => {
+            const element = document.getElementById(key);
+            if (element) {
+                element.value = this.data.compliance[key] || '';
             }
         });
 
@@ -503,6 +536,100 @@ Certifications: ${this.data.skills.certifications || ''}`;
             clearTimeout(timeout);
             timeout = setTimeout(later, wait);
         };
+    }
+
+    uploadDocument(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        // Show loading state
+        const resultsDiv = document.getElementById('extractionResults');
+        const successDiv = document.getElementById('extractionSuccess');
+        const errorDiv = document.getElementById('extractionError');
+        const messageSpan = document.getElementById('extractionMessage');
+        const errorMessageSpan = document.getElementById('errorMessage');
+        const previewTextarea = document.getElementById('extractedTextPreview');
+        const applyBtn = document.getElementById('applyExtractedData');
+
+        resultsDiv.style.display = 'block';
+        successDiv.style.display = 'none';
+        errorDiv.style.display = 'none';
+        previewTextarea.value = 'Processing document...';
+        applyBtn.style.display = 'none';
+
+        // Upload file to server
+        fetch('/api/upload-data', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Store extracted data for later use
+                this.extractedData = data.data;
+                
+                // Show success message
+                messageSpan.textContent = data.message;
+                successDiv.style.display = 'block';
+                
+                // Show extracted text preview
+                previewTextarea.value = data.extracted_text || 'Data extracted successfully (no preview available)';
+                
+                // Show apply button
+                applyBtn.style.display = 'inline-block';
+                
+                this.showToast('Document processed successfully! Review the extracted data and click "Apply" to use it.', 'success');
+            } else {
+                // Show error message
+                errorMessageSpan.textContent = data.error || 'Failed to process document';
+                errorDiv.style.display = 'block';
+                previewTextarea.value = 'Error processing document.';
+                
+                this.showToast('Error processing document: ' + data.error, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error uploading document:', error);
+            errorMessageSpan.textContent = 'Network error occurred while processing document';
+            errorDiv.style.display = 'block';
+            previewTextarea.value = 'Network error occurred.';
+            
+            this.showToast('Network error occurred while processing document', 'error');
+        });
+
+        // Reset file input
+        event.target.value = '';
+    }
+
+    applyExtractedData() {
+        if (!this.extractedData) {
+            this.showToast('No extracted data available', 'error');
+            return;
+        }
+
+        // Merge extracted data with current data
+        this.data = {
+            personal: { ...this.data.personal, ...this.extractedData.personal },
+            experience: this.extractedData.experience || this.data.experience,
+            education: this.extractedData.education || this.data.education,
+            skills: { ...this.data.skills, ...this.extractedData.skills },
+            compliance: this.data.compliance // Keep existing compliance data
+        };
+
+        // Populate all fields with the new data
+        this.populateFields();
+        
+        // Update preview and save
+        this.updateDataPreview();
+        this.saveToLocalStorage();
+        
+        // Switch to personal tab to show the populated data
+        this.switchTab('personal');
+        
+        this.showToast('Resume data applied successfully! Review and edit as needed.', 'success');
     }
 }
 

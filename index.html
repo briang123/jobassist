@@ -210,6 +210,231 @@
                     </div>
                 </div>
 
+                <!-- Government/Compliance Questions Tab -->
+                <div id="compliance-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-clipboard-check"></i> Government & Compliance Questions</h4>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">These questions are commonly asked on job applications for compliance and reporting purposes. Having these answers ready will speed up your application process.</p>
+                            
+                            <!-- Work Authorization Section -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-passport"></i> Work Authorization</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="workAuthorized" class="form-label">Are you authorized to work in the United States?</label>
+                                                <select class="form-control" id="workAuthorized" name="workAuthorized">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="visaSponsorship" class="form-label">Will you now, or in the future, require sponsorship for employment visa status?</label>
+                                                <select class="form-control" id="visaSponsorship" name="visaSponsorship">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Salary Information -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-dollar-sign"></i> Salary Information</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="salaryExpectation" class="form-label">Salary Expectation</label>
+                                                <input type="text" class="form-control" id="salaryExpectation" name="salaryExpectation" placeholder="e.g., $80,000 - $100,000">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="salaryWithinRange" class="form-label">Does your salary fall within the posted range?</label>
+                                                <select class="form-control" id="salaryWithinRange" name="salaryWithinRange">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes, within range</option>
+                                                    <option value="no">No, outside range</option>
+                                                    <option value="negotiable">Open to discussion</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Voluntary Self-Identification -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-users"></i> Voluntary Self-Identification</h5>
+                                    <small class="text-muted">For government reporting purposes. Completion is entirely voluntary and will not affect hiring decisions.</small>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label for="gender" class="form-label">Gender</label>
+                                                <select class="form-control" id="gender" name="gender">
+                                                    <option value="">Select...</option>
+                                                    <option value="male">Male</option>
+                                                    <option value="female">Female</option>
+                                                    <option value="non-binary">Non-binary</option>
+                                                    <option value="prefer-not-to-say">Prefer not to say</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label for="hispanic" class="form-label">Are you Hispanic/Latino?</label>
+                                                <select class="form-control" id="hispanic" name="hispanic">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                    <option value="prefer-not-to-say">Prefer not to say</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label for="race" class="form-label">Race/Ethnicity</label>
+                                                <select class="form-control" id="race" name="race">
+                                                    <option value="">Select...</option>
+                                                    <option value="american-indian">American Indian or Alaska Native</option>
+                                                    <option value="asian">Asian</option>
+                                                    <option value="black">Black or African American</option>
+                                                    <option value="hawaiian">Native Hawaiian or Other Pacific Islander</option>
+                                                    <option value="white">White</option>
+                                                    <option value="two-or-more">Two or More Races</option>
+                                                    <option value="prefer-not-to-say">Prefer not to say</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Veteran Status -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-flag-usa"></i> Veteran Status</h5>
+                                    <small class="text-muted">For government contractor reporting requirements (VEVRAA compliance)</small>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label for="veteranStatus" class="form-label">Veteran Status</label>
+                                        <select class="form-control" id="veteranStatus" name="veteranStatus">
+                                            <option value="">Select...</option>
+                                            <option value="not-veteran">I am not a protected veteran</option>
+                                            <option value="disabled-veteran">I am a disabled veteran</option>
+                                            <option value="recently-separated">I am a recently separated veteran</option>
+                                            <option value="active-duty-wartime">I am an active duty wartime or campaign badge veteran</option>
+                                            <option value="armed-forces-service">I am an Armed forces service medal veteran</option>
+                                            <option value="prefer-not-to-say">I prefer not to say</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Disability Status -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-wheelchair"></i> Disability Status</h5>
+                                    <small class="text-muted">Federal contractors are required to maintain 7% workforce participation. Voluntary disclosure helps measure progress.</small>
+                                </div>
+                                <div class="card-body">
+                                    <div class="mb-3">
+                                        <label for="disabilityStatus" class="form-label">Disability Status</label>
+                                        <select class="form-control" id="disabilityStatus" name="disabilityStatus">
+                                            <option value="">Select...</option>
+                                            <option value="yes">Yes, I have a disability</option>
+                                            <option value="no">No, I don't have a disability</option>
+                                            <option value="prefer-not-to-say">I prefer not to answer</option>
+                                        </select>
+                                    </div>
+                                    <div class="alert alert-info">
+                                        <small>
+                                            <strong>What is considered a disability?</strong><br>
+                                            A condition that substantially limits major life activities, including but not limited to:
+                                            vision, hearing, mobility, mental health conditions, learning disabilities, chronic illnesses, 
+                                            autoimmune disorders, and neurodivergence (ADHD, autism, dyslexia).
+                                        </small>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Additional Questions -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-question-circle"></i> Additional Information</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="currentCompany" class="form-label">Current/Most Recent Company</label>
+                                                <input type="text" class="form-control" id="currentCompany" name="currentCompany" placeholder="Company name">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="noticePeriod" class="form-label">Notice Period</label>
+                                                <select class="form-control" id="noticePeriod" name="noticePeriod">
+                                                    <option value="">Select...</option>
+                                                    <option value="immediate">Available immediately</option>
+                                                    <option value="1-week">1 week</option>
+                                                    <option value="2-weeks">2 weeks</option>
+                                                    <option value="1-month">1 month</option>
+                                                    <option value="other">Other (specify in cover letter)</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="remoteWork" class="form-label">Remote Work Preference</label>
+                                                <select class="form-control" id="remoteWork" name="remoteWork">
+                                                    <option value="">Select...</option>
+                                                    <option value="remote-only">Remote only</option>
+                                                    <option value="hybrid">Hybrid</option>
+                                                    <option value="office-only">Office only</option>
+                                                    <option value="flexible">Flexible</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="willingToRelocate" class="form-label">Willing to relocate?</label>
+                                                <select class="form-control" id="willingToRelocate" name="willingToRelocate">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                    <option value="depends">Depends on location</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Import Resume Tab -->
                 <div id="import-tab" class="tab-content">
                     <div class="card">

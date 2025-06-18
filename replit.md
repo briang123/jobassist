@@ -28,11 +28,13 @@ This is a simple client-server web application built with:
 ## Key Components
 
 ### Frontend Components
-1. **Tabbed Interface** - Personal Info, Experience, Education, Skills, and Export sections
+1. **Tabbed Interface** - Personal Info, Experience, Education, Skills, Government Questions, Import Resume, and Export sections
 2. **Dynamic Forms** - Add/remove experience and education entries
-3. **Data Export/Import** - JSON-based data portability
-4. **Auto-save** - Automatic local storage of form data
-5. **Responsive Design** - Bootstrap-based mobile-friendly layout
+3. **Resume Import** - PDF and Word document parsing with automatic data extraction
+4. **Government Compliance** - Pre-filled answers for common job application questions (work authorization, diversity, etc.)
+5. **Data Export/Import** - JSON-based data portability
+6. **Auto-save** - Automatic local storage of form data
+7. **Responsive Design** - Bootstrap-based mobile-friendly layout
 
 ### Backend Components
 1. **Flask Application Server** (`server.py`)
