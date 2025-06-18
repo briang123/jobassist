@@ -139,6 +139,7 @@ Changelog:
 - June 18, 2025: Removed Custom Fields section from export data preview per user request to simplify interface
 - June 18, 2025: Added skill category reordering functionality - all skill categories (including dynamically created ones) now have up/down arrow buttons for custom ordering
 - June 18, 2025: Implemented comprehensive bookmarklet system for auto-filling job applications with personal information, government compliance questions, and custom fields directly from browser bookmarks
+- June 18, 2025: Fixed profile export functionality to include all necessary data: personal information, education, government questions, custom fields, and profile-specific experience/skills
 ```
 
 ## User Preferences

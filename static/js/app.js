@@ -1919,12 +1919,24 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
 
     exportProfile() {
+        if (!this.currentProfile || !this.profiles[this.currentProfile]) {
+            this.showToast('No profile selected to export', 'error');
+            return;
+        }
+
+        // Collect fresh data from all forms before exporting
+        this.collectData();
+        this.saveCurrentProfileData(); // Ensure profile-specific data is up to date
+        
         const profile = this.profiles[this.currentProfile];
         const data = {
             profile: profile,
             personal: this.data.personal,
             education: this.data.education,
-            compliance: this.data.compliance
+            government: this.data.government,
+            custom: this.data.custom,
+            exportTimestamp: new Date().toISOString(),
+            exportVersion: '2.0'
         };
         
         const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -1935,7 +1947,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         a.click();
         URL.revokeObjectURL(url);
         
-        this.showToast(`Exported profile: ${profile.name}`, 'success');
+        this.showToast(`Exported profile: ${profile.name} with all data`, 'success');
     }
 
     importProfile(event) {
@@ -1968,15 +1980,22 @@ Certifications: ${this.data.skills.certifications || ''}`;
                     lastModified: new Date().toISOString()
                 };
                 
-                // Import shared data if not already present
-                if (importData.personal && Object.keys(this.data.personal).length === 0) {
+                // Import shared data (always update with imported data)
+                if (importData.personal) {
                     this.data.personal = importData.personal;
                 }
-                if (importData.education && this.data.education.length === 0) {
+                if (importData.education) {
                     this.data.education = importData.education;
                 }
-                if (importData.compliance && Object.keys(this.data.compliance).length === 0) {
-                    this.data.compliance = importData.compliance;
+                if (importData.government) {
+                    this.data.government = importData.government;
+                }
+                if (importData.custom) {
+                    this.data.custom = importData.custom;
+                }
+                // Support legacy compliance field name
+                if (importData.compliance && !importData.government) {
+                    this.data.government = importData.compliance;
                 }
                 
                 // Switch to the imported profile
