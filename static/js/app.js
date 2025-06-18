@@ -1066,10 +1066,10 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const formatBulletPoints = (text) => {
             if (!text) return text;
             return text
-                .replace(/●\s*/g, '\n● ')  // Ensure bullet points start new lines
-                .replace(/•\s*/g, '\n• ')  // Handle different bullet styles
-                .replace(/\*\s*/g, '\n• ') // Convert asterisks to bullets
-                .replace(/^\n/, '');       // Remove leading newline
+                .replace(/●\s*/g, '● ')     // Clean up bullet points
+                .replace(/•\s*/g, '• ')     // Handle different bullet styles
+                .replace(/\*\s*/g, '• ')    // Convert asterisks to bullets
+                .replace(/\n\s*\n/g, '\n'); // Remove double line breaks
         };
 
         // Format skills data
@@ -1471,13 +1471,13 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 const title = skillCategory.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
                 let content = data.skills[skillCategory] || '';
                 
-                // Ensure bullet points are on separate lines
+                // Ensure bullet points are on separate lines (no extra spacing)
                 content = content
-                    .replace(/●\s*/g, '\n● ')  // Ensure bullet points start new lines
-                    .replace(/•\s*/g, '\n• ')  // Handle different bullet styles
-                    .replace(/\*\s*/g, '\n• ') // Convert asterisks to bullets
-                    .replace(/^\n/, '')        // Remove leading newline
-                    .replace(/\n/g, '<br>');   // Convert to HTML breaks
+                    .replace(/●\s*/g, '● ')     // Clean up bullet points
+                    .replace(/•\s*/g, '• ')     // Handle different bullet styles  
+                    .replace(/\*\s*/g, '• ')    // Convert asterisks to bullets
+                    .replace(/\n\s*\n/g, '\n') // Remove double line breaks
+                    .replace(/\n/g, '<br>');    // Convert to HTML breaks
                 
                 return `
                     <div style="margin-bottom: 15px; border-left: 3px solid #28a745; padding-left: 10px;">
@@ -1490,13 +1490,13 @@ Certifications: ${this.data.skills.certifications || ''}`;
             const experiencePreview = (data.experience || []).map((exp, index) => {
                 let desc = exp.description || '';
                 
-                // Format bullet points for experience descriptions
+                // Format bullet points for experience descriptions (no extra spacing)
                 desc = desc
-                    .replace(/●\s*/g, '\n● ')  // Ensure bullet points start new lines
-                    .replace(/•\s*/g, '\n• ')  // Handle different bullet styles
-                    .replace(/\*\s*/g, '\n• ') // Convert asterisks to bullets
-                    .replace(/^\n/, '')        // Remove leading newline
-                    .replace(/\n/g, '<br>');   // Convert to HTML breaks
+                    .replace(/●\s*/g, '● ')     // Clean up bullet points
+                    .replace(/•\s*/g, '• ')     // Handle different bullet styles
+                    .replace(/\*\s*/g, '• ')    // Convert asterisks to bullets
+                    .replace(/\n\s*\n/g, '\n') // Remove double line breaks
+                    .replace(/\n/g, '<br>');    // Convert to HTML breaks
                 
                 return `
                     <div style="margin-bottom: 20px; border: 1px solid #c3e6c3; padding: 15px; border-radius: 5px; background: #f8fff8;">

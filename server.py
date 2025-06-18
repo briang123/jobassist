@@ -216,9 +216,7 @@ def parse_resume_data(text):
         if in_experience_section and re.match(r'^(EDUCATION|SKILLS|CERTIFICATIONS)\s*$', line, re.IGNORECASE):
             # Save the last job before leaving experience section
             if current_job:
-                current_job['description'] = ' '.join(job_description).strip()
-                if len(current_job['description']) > 800:
-                    current_job['description'] = current_job['description'][:800] + '...'
+                current_job['description'] = '\n'.join(job_description).strip()
                 data['experience'].append(current_job)
                 current_job = None
                 job_description = []
@@ -256,12 +254,12 @@ def parse_resume_data(text):
             }
             job_description = []
         
-        elif current_job and (line.startswith('●') or line.startswith('•') or line.startswith('-')):
+        elif current_job and (line.startswith('●') or line.startswith('•') or line.startswith('-') or line.startswith('*')):
             # Add bullet point to job description
             job_description.append(line)
         
-        elif current_job and not re.match(r'^[A-Z\s]+$', line) and len(line) > 10:
-            # Add other descriptive content
+        elif current_job and not re.match(r'^[A-Z\s]+$', line) and len(line) > 5:
+            # Add other descriptive content - lower threshold to capture more text
             job_description.append(line)
     
     # Save the last job if we didn't hit another section
