@@ -19,6 +19,33 @@
     border-color: #28a745 !important;
 }
 
+/* Export Preview Styling */
+.export-preview-sections .section-preview {
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 8px;
+    transition: box-shadow 0.2s ease;
+}
+
+.export-preview-sections .section-preview:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+}
+
+.export-preview-sections .preview-content {
+    background-color: white;
+    border-radius: 4px;
+    padding: 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.export-preview-sections .preview-content pre {
+    white-space: pre-wrap;
+    word-wrap: break-word;
+    margin: 0;
+}
+
 #extractedDataPreview .tab-content {
     min-height: 200px !important;
 }

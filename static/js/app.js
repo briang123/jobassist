@@ -12,6 +12,8 @@ class JobAutoFiller {
         this.profiles = {};
         this.currentProfile = null;
         this.customFields = {};
+        // Make instance available globally for onclick handlers
+        window.app = this;
         this.init();
     }
 
@@ -439,33 +441,189 @@ class JobAutoFiller {
         const includeCustom = document.getElementById('exportCustom')?.checked ?? true;
         const includeGovernment = document.getElementById('exportGovernment')?.checked ?? true;
 
-        let previewContent = '<h6>Export Preview:</h6><ul>';
+        // Build the actual preview data
+        let exportData = {};
+        let sharedData = {};
         
+        // Build shared data based on selections
+        if (includePersonal) sharedData.personal = this.getPersonalData();
+        if (includeEducation) sharedData.education = this.getEducationData();
+        if (includeGovernment) sharedData.government = this.getGovernmentData();
+        if (includeCustom) sharedData.custom = this.getCustomData();
+
         if (exportType === 'all') {
-            previewContent += `<li><strong>Export Type:</strong> All Profiles (${Object.keys(this.profiles).length} profiles)</li>`;
+            let filteredProfiles = {};
+            Object.keys(this.profiles).forEach(profileId => {
+                filteredProfiles[profileId] = { ...this.profiles[profileId] };
+                if (!includeExperience) delete filteredProfiles[profileId].experience;
+                if (!includeSkills) delete filteredProfiles[profileId].skills;
+            });
+            exportData = {
+                profiles: filteredProfiles,
+                sharedData: sharedData,
+                exportType: 'all_profiles'
+            };
+        } else if (exportType === 'current' || this.profiles[exportType]) {
+            const profileId = exportType === 'current' ? this.currentProfile : exportType;
+            let profileData = { ...this.profiles[profileId] };
+            if (!includeExperience) delete profileData.experience;
+            if (!includeSkills) delete profileData.skills;
+            
+            exportData = {
+                profile: profileData,
+                sharedData: sharedData,
+                exportType: 'single_profile'
+            };
+        }
+
+        // Create preview with copy buttons for each section
+        let previewContent = '<div class="export-preview-sections">';
+        
+        // Profile Type Summary
+        previewContent += '<div class="mb-3"><h6 class="text-primary">Export Summary</h6>';
+        if (exportType === 'all') {
+            previewContent += `<p>All Profiles (${Object.keys(this.profiles).length} profiles)</p>`;
         } else if (exportType === 'current') {
             const currentName = this.currentProfile && this.profiles[this.currentProfile] 
                 ? this.profiles[this.currentProfile].name 
                 : 'None selected';
-            previewContent += `<li><strong>Export Type:</strong> Current Profile (${currentName})</li>`;
+            previewContent += `<p>Current Profile: ${currentName}</p>`;
         } else {
             const profileName = this.profiles[exportType] ? this.profiles[exportType].name : 'Unknown';
-            previewContent += `<li><strong>Export Type:</strong> Specific Profile (${profileName})</li>`;
+            previewContent += `<p>Profile: ${profileName}</p>`;
+        }
+        previewContent += '</div>';
+
+        // Individual sections with copy buttons
+        if (includePersonal && sharedData.personal) {
+            previewContent += this.createSectionPreview('Personal Information', sharedData.personal, 'personal');
+        }
+        
+        if (includeExperience && exportData.profile?.experience) {
+            previewContent += this.createSectionPreview('Work Experience', exportData.profile.experience, 'experience');
+        }
+        
+        if (includeEducation && sharedData.education) {
+            previewContent += this.createSectionPreview('Education', sharedData.education, 'education');
+        }
+        
+        if (includeSkills && exportData.profile?.skills) {
+            previewContent += this.createSectionPreview('Skills', exportData.profile.skills, 'skills');
+        }
+        
+        if (includeCustom && sharedData.custom) {
+            previewContent += this.createSectionPreview('Custom Fields', sharedData.custom, 'custom');
+        }
+        
+        if (includeGovernment && sharedData.government) {
+            previewContent += this.createSectionPreview('Government Questions', sharedData.government, 'government');
         }
 
-        previewContent += '<li><strong>Included Sections:</strong> ';
-        const includedSections = [];
-        if (includePersonal) includedSections.push('Personal Info');
-        if (includeExperience) includedSections.push('Work Experience');
-        if (includeEducation) includedSections.push('Education');
-        if (includeSkills) includedSections.push('Skills');
-        if (includeCustom) includedSections.push('Custom Fields');
-        if (includeGovernment) includedSections.push('Government Questions');
-        
-        previewContent += includedSections.length > 0 ? includedSections.join(', ') : 'None selected';
-        previewContent += '</li></ul>';
-
+        previewContent += '</div>';
         exportPreview.innerHTML = previewContent;
+    }
+
+    createSectionPreview(title, data, sectionType) {
+        const dataText = this.formatSectionData(data, sectionType);
+        return `
+            <div class="section-preview mb-3 p-3 border rounded">
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0 text-success">${title}</h6>
+                    <button class="btn btn-sm btn-outline-primary" onclick="window.app.copySectionData('${sectionType}', '${title}')">
+                        <i class="fas fa-copy"></i> Copy
+                    </button>
+                </div>
+                <div class="preview-content text-muted small" style="max-height: 150px; overflow-y: auto;">
+                    <pre class="mb-0">${dataText}</pre>
+                </div>
+            </div>
+        `;
+    }
+
+    formatSectionData(data, sectionType) {
+        switch (sectionType) {
+            case 'personal':
+                return `Name: ${data.firstName || ''} ${data.lastName || ''}
+Email: ${data.email || ''}
+Phone: ${data.phone || ''}
+Location: ${data.location || ''}`;
+            
+            case 'experience':
+                return data.map((exp, i) => 
+                    `${i + 1}. ${exp.jobTitle || ''} at ${exp.company || ''}
+   ${exp.startDate || ''} - ${exp.endDate || ''}
+   ${exp.description || ''}`
+                ).join('\n\n');
+            
+            case 'education':
+                return data.map((edu, i) => 
+                    `${i + 1}. ${edu.degree || ''} in ${edu.field || ''}
+   ${edu.school || ''}
+   ${edu.graduationDate || ''}`
+                ).join('\n\n');
+            
+            case 'skills':
+                return Object.entries(data).map(([category, skills]) => 
+                    `${category.replace(/_/g, ' ').toUpperCase()}:\n${skills || ''}`
+                ).join('\n\n');
+            
+            case 'government':
+                return Object.entries(data).map(([key, value]) => 
+                    `${key.replace(/_/g, ' ')}: ${value || ''}`
+                ).join('\n');
+            
+            case 'custom':
+                return Object.entries(data).map(([key, field]) => 
+                    `${field.name || key}: ${field.value || ''}`
+                ).join('\n\n');
+            
+            default:
+                return JSON.stringify(data, null, 2);
+        }
+    }
+
+    copySectionData(sectionType, title) {
+        const exportSelector = document.getElementById('exportProfileSelector');
+        const exportType = exportSelector ? exportSelector.value : '';
+        
+        let data = null;
+        
+        switch (sectionType) {
+            case 'personal':
+                data = this.getPersonalData();
+                break;
+            case 'experience':
+                if (exportType === 'current' && this.profiles[this.currentProfile]) {
+                    data = this.profiles[this.currentProfile].experience;
+                } else if (this.profiles[exportType]) {
+                    data = this.profiles[exportType].experience;
+                }
+                break;
+            case 'education':
+                data = this.getEducationData();
+                break;
+            case 'skills':
+                if (exportType === 'current' && this.profiles[this.currentProfile]) {
+                    data = this.profiles[this.currentProfile].skills;
+                } else if (this.profiles[exportType]) {
+                    data = this.profiles[exportType].skills;
+                }
+                break;
+            case 'government':
+                data = this.getGovernmentData();
+                break;
+            case 'custom':
+                data = this.getCustomData();
+                break;
+        }
+        
+        if (data) {
+            const formattedText = this.formatSectionData(data, sectionType);
+            this.fallbackCopyToClipboard(formattedText);
+            this.showToast(`Copied ${title} to clipboard`, 'success');
+        } else {
+            this.showToast(`No ${title} data to copy`, 'error');
+        }
     }
 
     saveData() {
