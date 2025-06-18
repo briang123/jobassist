@@ -1428,9 +1428,22 @@ Certifications: ${this.data.skills.certifications || ''}`;
         }
 
         // Show the preview section prominently
-        previewDiv.style.display = 'block';
-        previewDiv.style.visibility = 'visible';
-        previewDiv.style.opacity = '1';
+        previewDiv.style.display = 'block !important';
+        previewDiv.style.visibility = 'visible !important';
+        previewDiv.style.opacity = '1 !important';
+        previewDiv.style.position = 'relative !important';
+        previewDiv.style.zIndex = '999 !important';
+        previewDiv.style.backgroundColor = '#e8f5e8 !important';
+        previewDiv.style.border = '3px solid #28a745 !important';
+        previewDiv.style.padding = '20px !important';
+        previewDiv.style.margin = '20px 0 !important';
+        
+        console.log('DEBUG: Preview div styles applied:', previewDiv.style.cssText);
+
+        // Add a temporary alert to confirm data extraction
+        const personalInfo = data.personal || {};
+        const name = `${personalInfo.firstName || ''} ${personalInfo.lastName || ''}`.trim();
+        alert(`Resume data extracted successfully!\n\nName: ${name}\nEmail: ${personalInfo.email || 'Not found'}\nPhone: ${personalInfo.phone || 'Not found'}\n\nCheck the preview section below.`);
 
         // Display personal information
         console.log('DEBUG: Displaying personal info:', data.personal);
