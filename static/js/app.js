@@ -537,7 +537,24 @@ class JobAutoFiller {
         });
 
         // Collect custom fields data (excluding professional summary which is now profile-specific)
-        this.data.custom = this.getCustomData();
+        this.data.custom = {};
+        const customTextareas = document.querySelectorAll('textarea[id^="custom_"]');
+        customTextareas.forEach(textarea => {
+            const fieldId = textarea.id.replace('custom_', '');
+            // Skip professional summary as it's now profile-specific in experience section
+            if (fieldId !== 'professionalSummary') {
+                // Get the field name from the associated label or use the fieldId
+                const fieldContainer = textarea.closest('.custom-field');
+                const nameInput = fieldContainer?.querySelector('input[id*="name"]');
+                const descInput = fieldContainer?.querySelector('input[id*="description"]');
+                
+                this.data.custom[fieldId] = {
+                    name: nameInput?.value || fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                    description: descInput?.value || '',
+                    value: textarea.value
+                };
+            }
+        });
     }
 
     getFieldValue(name) {
@@ -576,6 +593,9 @@ class JobAutoFiller {
         // Build the actual preview data
         let exportData = {};
         let sharedData = {};
+        
+        // Ensure data is collected first
+        this.collectData();
         
         // Build shared data based on selections
         if (includePersonal) sharedData.personal = this.getPersonalData();
@@ -711,9 +731,35 @@ Portfolio: ${data.portfolio || ''}`;
                 ).join('\n\n');
             
             case 'government':
-                return Object.entries(data).map(([key, value]) => 
-                    `${key.replace(/_/g, ' ')}: ${value || ''}`
-                ).join('\n');
+                const governmentLabels = {
+                    workAuthorized: 'Work Authorization',
+                    requireSponsorship: 'Require Sponsorship',
+                    federalEmployee: 'Federal Employee',
+                    federalEmployeePeriod: 'Federal Employment Period',
+                    federalGrade: 'Federal Grade',
+                    relocationWilling: 'Willing to Relocate',
+                    travelWilling: 'Willing to Travel',
+                    overtime: 'Overtime Availability',
+                    shiftWork: 'Shift Work Availability',
+                    temporaryAssignments: 'Temporary Assignments',
+                    securityClearance: 'Security Clearance',
+                    clearanceLevel: 'Clearance Level',
+                    investigationDate: 'Investigation Date',
+                    degreeSubstitution: 'Degree Substitution',
+                    transcriptsAvailable: 'Transcripts Available',
+                    startDate: 'Start Date',
+                    currentlyEmployed: 'Currently Employed',
+                    noticePeriod: 'Notice Period',
+                    veteranStatus: 'Veteran Status',
+                    disabilityStatus: 'Disability Status',
+                    gender: 'Gender',
+                    ethnicity: 'Ethnicity',
+                    race: 'Race'
+                };
+                return Object.entries(data).map(([key, value]) => {
+                    const label = governmentLabels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    return `${label}: ${value || ''}`;
+                }).join('\n');
             
             case 'custom':
                 return Object.entries(data).map(([key, field]) => 
@@ -1074,73 +1120,18 @@ Portfolio: ${data.portfolio || ''}`;
     }
 
     getEducationData() {
-        const education = [];
-        document.querySelectorAll('#education-entries .education-entry').forEach(entry => {
-            education.push({
-                institution: entry.querySelector('.institution').value,
-                degree: entry.querySelector('.degree').value,
-                field: entry.querySelector('.field').value,
-                graduationYear: entry.querySelector('.graduationYear').value,
-                gpa: entry.querySelector('.gpa').value
-            });
-        });
-        return education;
+        // Use the education data from the main data object which is collected properly
+        return this.data.education || [];
     }
 
     getGovernmentData() {
-        return {
-            // Work Authorization
-            workAuthorized: this.getFieldValue('workAuthorized'),
-            requireSponsorship: this.getFieldValue('requireSponsorship'),
-            
-            // Federal Employment History
-            federalEmployee: this.getFieldValue('federalEmployee'),
-            federalEmployeePeriod: this.getFieldValue('federalEmployeePeriod'),
-            federalGrade: this.getFieldValue('federalGrade'),
-            
-            // Position Preferences
-            relocationWilling: this.getFieldValue('relocationWilling'),
-            travelWilling: this.getFieldValue('travelWilling'),
-            overtime: this.getFieldValue('overtime'),
-            shiftWork: this.getFieldValue('shiftWork'),
-            temporaryAssignments: this.getFieldValue('temporaryAssignments'),
-            
-            // Security Clearance
-            securityClearance: this.getFieldValue('securityClearance'),
-            clearanceLevel: this.getFieldValue('clearanceLevel'),
-            investigationDate: this.getFieldValue('investigationDate'),
-            
-            // Education Qualifications
-            degreeSubstitution: this.getFieldValue('degreeSubstitution'),
-            transcriptsAvailable: this.getFieldValue('transcriptsAvailable'),
-            
-            // Availability
-            startDate: this.getFieldValue('startDate'),
-            currentlyEmployed: this.getFieldValue('currentlyEmployed'),
-            noticePeriod: this.getFieldValue('noticePeriod'),
-            
-            // Demographics (EEO)
-            veteranStatus: this.getFieldValue('veteranStatus'),
-            disabilityStatus: this.getFieldValue('disabilityStatus'),
-            gender: this.getFieldValue('gender'),
-            ethnicity: this.getFieldValue('ethnicity'),
-            race: this.getFieldValue('race')
-        };
+        // Use the government data from the main data object which is collected properly
+        return this.data.government || {};
     }
 
     getCustomData() {
-        const customData = {};
-        const customTextareas = document.querySelectorAll('textarea[id^="custom_"]');
-        
-        customTextareas.forEach(textarea => {
-            const fieldId = textarea.id.replace('custom_', '');
-            // Skip professional summary as it's now profile-specific in experience section
-            if (fieldId !== 'professionalSummary') {
-                customData[fieldId] = textarea.value;
-            }
-        });
-        
-        return customData;
+        // Use the custom data from the main data object which is collected properly
+        return this.data.custom || {};
     }
 
     importJSON(event) {
