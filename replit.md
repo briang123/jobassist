@@ -115,6 +115,8 @@ Changelog:
 - June 18, 2025: Added copy-to-clipboard functionality for all textarea fields across the application
 - June 18, 2025: Enhanced location field to support modern work arrangements (Remote, Hybrid, Onsite) in addition to custom locations
 - June 18, 2025: Fixed work experience extraction to capture all job entries and improved bullet point formatting
+- June 18, 2025: Removed default profile requirement - users now start with clean slate and create profiles as needed
+- June 18, 2025: Added profile import functionality to load previously exported profile JSON files
 ```
 
 ## User Preferences
