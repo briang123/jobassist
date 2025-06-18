@@ -34,6 +34,8 @@ class JobAutoFiller {
         this.addInitialExperience();
         this.addInitialEducation();
         this.updateProfileStats();
+        this.loadCustomFields();
+        this.addCopyButtonsToTextareas();
     }
 
     bindEvents() {
@@ -77,6 +79,12 @@ class JobAutoFiller {
         // Profile form events
         document.getElementById('profileTitle').addEventListener('input', () => this.updateCurrentProfile());
         document.getElementById('profileDescription').addEventListener('input', () => this.updateCurrentProfile());
+
+        // Custom fields events
+        const addCustomFieldBtn = document.getElementById('addCustomField');
+        if (addCustomFieldBtn) {
+            addCustomFieldBtn.addEventListener('click', () => this.addCustomField());
+        }
 
         // Auto-save on input change
         document.addEventListener('input', (e) => {
@@ -357,6 +365,9 @@ class JobAutoFiller {
                 this.data.compliance[field] = element.value;
             }
         });
+
+        // Collect custom fields data
+        this.data.custom = this.getCustomData();
     }
 
     getFieldValue(name) {
@@ -450,51 +461,91 @@ class JobAutoFiller {
         const exportSelector = document.getElementById('exportProfileSelector');
         const exportType = exportSelector ? exportSelector.value : 'current';
         
+        // Get selected data sections
+        const includePersonal = document.getElementById('exportPersonal')?.checked ?? true;
+        const includeExperience = document.getElementById('exportExperience')?.checked ?? true;
+        const includeEducation = document.getElementById('exportEducation')?.checked ?? true;
+        const includeSkills = document.getElementById('exportSkills')?.checked ?? true;
+        const includeCustom = document.getElementById('exportCustom')?.checked ?? true;
+        const includeGovernment = document.getElementById('exportGovernment')?.checked ?? true;
+        
         let exportData;
         let filename;
+        let sharedData = {};
+        
+        // Build shared data based on selections
+        if (includePersonal) sharedData.personal = this.getPersonalData();
+        if (includeEducation) sharedData.education = this.getEducationData();
+        if (includeGovernment) sharedData.government = this.getGovernmentData();
+        if (includeCustom) sharedData.custom = this.getCustomData();
         
         if (exportType === 'all') {
-            // Export all profiles and shared data
+            // Export all profiles with selective data
+            let filteredProfiles = {};
+            Object.keys(this.profiles).forEach(profileId => {
+                filteredProfiles[profileId] = { ...this.profiles[profileId] };
+                if (!includeExperience) delete filteredProfiles[profileId].experience;
+                if (!includeSkills) delete filteredProfiles[profileId].skills;
+            });
+            
             exportData = {
-                profiles: this.profiles,
-                sharedData: {
-                    personal: this.getPersonalData(),
-                    education: this.getEducationData(),
-                    government: this.getGovernmentData()
-                },
+                profiles: filteredProfiles,
+                sharedData: sharedData,
                 exportType: 'all_profiles',
-                exportDate: new Date().toISOString()
+                exportDate: new Date().toISOString(),
+                exportedSections: {
+                    personal: includePersonal,
+                    experience: includeExperience,
+                    education: includeEducation,
+                    skills: includeSkills,
+                    custom: includeCustom,
+                    government: includeGovernment
+                }
             };
             filename = `job-auto-filler-all-profiles-${new Date().toISOString().split('T')[0]}.json`;
         } else if (exportType === 'current') {
-            // Export current profile with shared data
-            const currentProfileData = {
-                profile: this.profiles[this.currentProfile],
-                sharedData: {
-                    personal: this.getPersonalData(),
-                    education: this.getEducationData(),
-                    government: this.getGovernmentData()
-                },
+            // Export current profile with selective data
+            let profileData = { ...this.profiles[this.currentProfile] };
+            if (!includeExperience) delete profileData.experience;
+            if (!includeSkills) delete profileData.skills;
+            
+            exportData = {
+                profile: profileData,
+                sharedData: sharedData,
                 exportType: 'single_profile',
                 profileId: this.currentProfile,
-                exportDate: new Date().toISOString()
+                exportDate: new Date().toISOString(),
+                exportedSections: {
+                    personal: includePersonal,
+                    experience: includeExperience,
+                    education: includeEducation,
+                    skills: includeSkills,
+                    custom: includeCustom,
+                    government: includeGovernment
+                }
             };
-            exportData = currentProfileData;
             filename = `job-auto-filler-${this.profiles[this.currentProfile].name.replace(/[^a-zA-Z0-9]/g, '-')}-${new Date().toISOString().split('T')[0]}.json`;
         } else {
-            // Export specific profile
-            const profileData = {
-                profile: this.profiles[exportType],
-                sharedData: {
-                    personal: this.getPersonalData(),
-                    education: this.getEducationData(),
-                    government: this.getGovernmentData()
-                },
+            // Export specific profile with selective data
+            let profileData = { ...this.profiles[exportType] };
+            if (!includeExperience) delete profileData.experience;
+            if (!includeSkills) delete profileData.skills;
+            
+            exportData = {
+                profile: profileData,
+                sharedData: sharedData,
                 exportType: 'single_profile',
                 profileId: exportType,
-                exportDate: new Date().toISOString()
+                exportDate: new Date().toISOString(),
+                exportedSections: {
+                    personal: includePersonal,
+                    experience: includeExperience,
+                    education: includeEducation,
+                    skills: includeSkills,
+                    custom: includeCustom,
+                    government: includeGovernment
+                }
             };
-            exportData = profileData;
             filename = `job-auto-filler-${this.profiles[exportType].name.replace(/[^a-zA-Z0-9]/g, '-')}-${new Date().toISOString().split('T')[0]}.json`;
         }
         
@@ -554,6 +605,18 @@ class JobAutoFiller {
             gender: this.getFieldValue('gender'),
             ethnicity: this.getFieldValue('ethnicity')
         };
+    }
+
+    getCustomData() {
+        const customData = {};
+        const customTextareas = document.querySelectorAll('textarea[id^="custom_"]');
+        
+        customTextareas.forEach(textarea => {
+            const fieldId = textarea.id.replace('custom_', '');
+            customData[fieldId] = textarea.value;
+        });
+        
+        return customData;
     }
 
     importJSON(event) {
@@ -636,6 +699,145 @@ class JobAutoFiller {
         
         // Reset the input
         event.target.value = '';
+    }
+
+    addCustomField() {
+        const nameInput = document.getElementById('newCustomFieldName');
+        const descInput = document.getElementById('newCustomFieldDescription');
+        
+        const name = nameInput.value.trim();
+        if (!name) {
+            this.showToast('Please enter a field name', 'error');
+            return;
+        }
+        
+        const fieldId = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        const description = descInput.value.trim();
+        
+        // Add to custom fields data structure
+        if (!this.data.custom) this.data.custom = {};
+        this.data.custom[fieldId] = '';
+        
+        // Create the field HTML
+        this.renderCustomField(fieldId, name, description, '');
+        
+        // Clear inputs
+        nameInput.value = '';
+        descInput.value = '';
+        
+        this.saveToLocalStorage();
+        this.showToast(`Added custom field: ${name}`, 'success');
+    }
+
+    renderCustomField(fieldId, name, description, value) {
+        const container = document.getElementById('customFieldsContainer');
+        
+        const fieldHtml = `
+            <div class="card mb-3" data-field-id="${fieldId}">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">${name}</h6>
+                    <button class="btn btn-sm btn-danger" onclick="app.removeCustomField('${fieldId}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+                <div class="card-body">
+                    ${description ? `<p class="text-muted small mb-2">${description}</p>` : ''}
+                    <div class="position-relative">
+                        <textarea class="form-control" id="custom_${fieldId}" name="custom_${fieldId}" 
+                                  rows="3" placeholder="Enter your ${name.toLowerCase()}...">${value}</textarea>
+                        <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
+                                onclick="app.copyTextareaToClipboard('custom_${fieldId}')" 
+                                title="Copy to clipboard">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        container.insertAdjacentHTML('beforeend', fieldHtml);
+    }
+
+    removeCustomField(fieldId) {
+        if (confirm('Are you sure you want to delete this custom field?')) {
+            // Remove from data
+            if (this.data.custom) {
+                delete this.data.custom[fieldId];
+            }
+            
+            // Remove from DOM
+            const fieldElement = document.querySelector(`[data-field-id="${fieldId}"]`);
+            if (fieldElement) {
+                fieldElement.remove();
+            }
+            
+            this.saveToLocalStorage();
+            this.showToast('Custom field deleted', 'success');
+        }
+    }
+
+    copyTextareaToClipboard(textareaId) {
+        const textarea = document.getElementById(textareaId);
+        if (!textarea) return;
+        
+        const text = textarea.value;
+        if (!text.trim()) {
+            this.showToast('Nothing to copy - field is empty', 'error');
+            return;
+        }
+        
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(() => {
+                this.showToast('Text copied to clipboard!', 'success');
+            }).catch(() => {
+                this.fallbackCopyToClipboard(text);
+            });
+        } else {
+            this.fallbackCopyToClipboard(text);
+        }
+    }
+
+    loadCustomFields() {
+        if (!this.data.custom) return;
+        
+        const container = document.getElementById('customFieldsContainer');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        
+        Object.keys(this.data.custom).forEach(fieldId => {
+            // Reconstruct field name from ID
+            const name = fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+            this.renderCustomField(fieldId, name, '', this.data.custom[fieldId]);
+        });
+    }
+
+    addCopyButtonsToTextareas() {
+        const textareas = document.querySelectorAll('textarea:not([data-copy-added])');
+        
+        textareas.forEach(textarea => {
+            // Skip if already has copy button or is in custom fields
+            if (textarea.closest('.position-relative') || textarea.id.startsWith('custom_')) {
+                return;
+            }
+            
+            // Wrap textarea in relative container
+            const wrapper = document.createElement('div');
+            wrapper.className = 'position-relative';
+            textarea.parentNode.insertBefore(wrapper, textarea);
+            wrapper.appendChild(textarea);
+            
+            // Add copy button
+            const copyBtn = document.createElement('button');
+            copyBtn.className = 'btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1';
+            copyBtn.type = 'button';
+            copyBtn.title = 'Copy to clipboard';
+            copyBtn.innerHTML = '<i class="fas fa-copy"></i>';
+            copyBtn.onclick = () => this.copyTextareaToClipboard(textarea.id);
+            
+            wrapper.appendChild(copyBtn);
+            textarea.setAttribute('data-copy-added', 'true');
+        });
     }
 
     populatePersonalData(personalData) {
