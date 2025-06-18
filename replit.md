@@ -117,6 +117,10 @@ Changelog:
 - June 18, 2025: Fixed work experience extraction to capture all job entries and improved bullet point formatting
 - June 18, 2025: Removed default profile requirement - users now start with clean slate and create profiles as needed
 - June 18, 2025: Added profile import functionality to load previously exported profile JSON files
+- June 18, 2025: Fixed Race Director job parsing with enhanced regex patterns for job titles with "&" and LLC companies
+- June 18, 2025: Added work experience reordering functionality with up/down arrow buttons
+- June 18, 2025: Fixed copy-to-clipboard functionality for experience and education textarea fields
+- June 18, 2025: Implemented professional resume export in MD, PDF, and DOCX formats with ATS optimization
 ```
 
 ## User Preferences

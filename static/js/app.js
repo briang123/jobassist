@@ -934,6 +934,73 @@ Location: ${data.location || ''}`;
         this.showToast(`Exported ${exportTypeLabel} successfully!`, 'success');
     }
 
+    async exportResume(format) {
+        try {
+            // Collect current data for export
+            this.collectData();
+            
+            // Get the current profile data
+            const exportData = {
+                personal: this.data.personal,
+                experience: this.profiles[this.currentProfile]?.experience || this.data.experience,
+                education: this.data.education,
+                skills: this.profiles[this.currentProfile]?.skills || this.data.skills
+            };
+            
+            // Show loading state
+            const button = document.getElementById(`export${format === 'md' ? 'Markdown' : format === 'pdf' ? 'PDF' : 'DOCX'}`);
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            button.disabled = true;
+            
+            const response = await fetch(`/api/export/${format}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(exportData)
+            });
+            
+            if (!response.ok) {
+                throw new Error(`Export failed: ${response.statusText}`);
+            }
+            
+            // Get the filename from the response header or generate one
+            const contentDisposition = response.headers.get('content-disposition');
+            let filename = `resume.${format}`;
+            if (contentDisposition) {
+                const match = contentDisposition.match(/filename="(.+)"/);
+                if (match) {
+                    filename = match[1];
+                }
+            }
+            
+            // Download the file
+            const blob = await response.blob();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = filename;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            this.showToast(`Resume exported as ${format.toUpperCase()} successfully!`, 'success');
+            
+        } catch (error) {
+            console.error('Export error:', error);
+            this.showToast(`Failed to export resume: ${error.message}`, 'error');
+        } finally {
+            // Restore button state
+            const button = document.getElementById(`export${format === 'md' ? 'Markdown' : format === 'pdf' ? 'PDF' : 'DOCX'}`);
+            if (button) {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }
+        }
+    }
+
     getPersonalData() {
         return {
             firstName: this.getFieldValue('firstName'),
