@@ -20,6 +20,7 @@ class JobAutoFiller {
             }
         };
         this.currentProfile = 'default';
+        this.customFields = {};
         this.init();
     }
 

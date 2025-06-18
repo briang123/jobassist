@@ -50,6 +50,11 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link" href="#custom" data-tab="custom">
+                                <i class="fas fa-plus-circle"></i> Custom Fields
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" href="#import" data-tab="import">
                                 <i class="fas fa-file-upload"></i> Import Resume
                             </a>
@@ -632,6 +637,54 @@
                     </div>
                 </div>
 
+                <!-- Custom Fields Tab -->
+                <div id="custom-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-plus-circle"></i> Custom Fields</h4>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Create custom fields for specific information that job applications might request, such as LinkedIn summary questions or company-specific requirements.</p>
+                            
+                            <!-- Add New Custom Field -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-plus"></i> Add New Custom Field</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label for="newCustomFieldName" class="form-label">Field Name</label>
+                                                <input type="text" class="form-control" id="newCustomFieldName" placeholder="e.g., Leadership Summary, Technical Vision">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="newCustomFieldDescription" class="form-label">Description (Optional)</label>
+                                                <input type="text" class="form-control" id="newCustomFieldDescription" placeholder="e.g., 1-3 sentences about leadership experience">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <div class="mb-3">
+                                                <label class="form-label">&nbsp;</label>
+                                                <button class="btn btn-primary d-block w-100" id="addCustomField">
+                                                    <i class="fas fa-plus"></i> Add Field
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Custom Fields Container -->
+                            <div id="customFieldsContainer">
+                                <!-- Custom fields will be dynamically added here -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <!-- Import Resume Tab -->
                 <div id="import-tab" class="tab-content">
                     <div class="card">
@@ -814,6 +867,41 @@
                                                     <option value="current">Current Profile</option>
                                                     <option value="all">All Profiles & Data</option>
                                                 </select>
+                                            </div>
+                                            
+                                            <!-- Data Selection for Export -->
+                                            <div class="mb-3">
+                                                <label class="form-label">Select Information to Include</label>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" id="exportPersonal" checked>
+                                                            <label class="form-check-label" for="exportPersonal">Personal Information</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" id="exportExperience" checked>
+                                                            <label class="form-check-label" for="exportExperience">Work Experience</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" id="exportEducation" checked>
+                                                            <label class="form-check-label" for="exportEducation">Education</label>
+                                                        </div>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" id="exportSkills" checked>
+                                                            <label class="form-check-label" for="exportSkills">Skills</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" id="exportCustom" checked>
+                                                            <label class="form-check-label" for="exportCustom">Custom Fields</label>
+                                                        </div>
+                                                        <div class="form-check">
+                                                            <input class="form-check-input" type="checkbox" id="exportGovernment" checked>
+                                                            <label class="form-check-label" for="exportGovernment">Government Questions</label>
+                                                        </div>
+                                                    </div>
+                                                </div>
                                             </div>
                                             
                                             <div class="d-grid gap-2">
