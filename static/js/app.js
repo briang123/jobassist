@@ -1062,12 +1062,34 @@ Certifications: ${this.data.skills.certifications || ''}`;
             return;
         }
 
+        // Format extracted data to ensure proper bullet point formatting for textareas
+        const formatBulletPoints = (text) => {
+            if (!text) return text;
+            return text
+                .replace(/●\s*/g, '\n● ')  // Ensure bullet points start new lines
+                .replace(/•\s*/g, '\n• ')  // Handle different bullet styles
+                .replace(/\*\s*/g, '\n• ') // Convert asterisks to bullets
+                .replace(/^\n/, '');       // Remove leading newline
+        };
+
+        // Format skills data
+        const formattedSkills = {};
+        Object.keys(this.extractedResumeData.skills || {}).forEach(key => {
+            formattedSkills[key] = formatBulletPoints(this.extractedResumeData.skills[key]);
+        });
+
+        // Format experience data
+        const formattedExperience = (this.extractedResumeData.experience || []).map(exp => ({
+            ...exp,
+            description: formatBulletPoints(exp.description)
+        }));
+
         // Merge extracted data with current data
         this.data = {
             personal: { ...this.data.personal, ...this.extractedResumeData.personal },
-            experience: this.extractedResumeData.experience || this.data.experience,
+            experience: formattedExperience.length > 0 ? formattedExperience : this.data.experience,
             education: this.extractedResumeData.education || this.data.education,
-            skills: { ...this.data.skills, ...this.extractedResumeData.skills },
+            skills: { ...this.data.skills, ...formattedSkills },
             compliance: this.data.compliance // Keep existing compliance data
         };
 
@@ -1444,20 +1466,38 @@ Certifications: ${this.data.skills.certifications || ''}`;
             const personalInfo = data.personal || {};
             const name = `${personalInfo.firstName || ''} ${personalInfo.lastName || ''}`.trim();
             
-            // Create complete detailed preview - show everything
+            // Create complete detailed preview - show everything with proper bullet formatting
             const skillsPreview = Object.keys(data.skills || {}).map(skillCategory => {
                 const title = skillCategory.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-                const content = (data.skills[skillCategory] || '').replace(/\n/g, '<br>');
+                let content = data.skills[skillCategory] || '';
+                
+                // Ensure bullet points are on separate lines
+                content = content
+                    .replace(/●\s*/g, '\n● ')  // Ensure bullet points start new lines
+                    .replace(/•\s*/g, '\n• ')  // Handle different bullet styles
+                    .replace(/\*\s*/g, '\n• ') // Convert asterisks to bullets
+                    .replace(/^\n/, '')        // Remove leading newline
+                    .replace(/\n/g, '<br>');   // Convert to HTML breaks
+                
                 return `
                     <div style="margin-bottom: 15px; border-left: 3px solid #28a745; padding-left: 10px;">
                         <strong style="color: #155724;">${title}:</strong><br>
-                        <div style="margin-top: 5px; font-size: 14px; line-height: 1.5;">${content}</div>
+                        <div style="margin-top: 5px; font-size: 14px; line-height: 1.6; white-space: pre-line;">${content}</div>
                     </div>
                 `;
             }).join('');
 
             const experiencePreview = (data.experience || []).map((exp, index) => {
-                const desc = (exp.description || '').replace(/\n/g, '<br>');
+                let desc = exp.description || '';
+                
+                // Format bullet points for experience descriptions
+                desc = desc
+                    .replace(/●\s*/g, '\n● ')  // Ensure bullet points start new lines
+                    .replace(/•\s*/g, '\n• ')  // Handle different bullet styles
+                    .replace(/\*\s*/g, '\n• ') // Convert asterisks to bullets
+                    .replace(/^\n/, '')        // Remove leading newline
+                    .replace(/\n/g, '<br>');   // Convert to HTML breaks
+                
                 return `
                     <div style="margin-bottom: 20px; border: 1px solid #c3e6c3; padding: 15px; border-radius: 5px; background: #f8fff8;">
                         <h6 style="color: #155724; margin-bottom: 8px;">${exp.company || 'Company'}</h6>
@@ -1465,7 +1505,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
                         <div style="margin-bottom: 5px;"><strong>Duration:</strong> ${exp.startDate || ''} - ${exp.endDate || ''}</div>
                         <div style="margin-bottom: 5px;"><strong>Location:</strong> ${exp.location || 'Not specified'}</div>
                         <div style="margin-top: 10px;"><strong>Description:</strong><br>
-                            <div style="margin-top: 5px; font-size: 14px; line-height: 1.5;">${desc}</div>
+                            <div style="margin-top: 5px; font-size: 14px; line-height: 1.6; white-space: pre-line;">${desc}</div>
                         </div>
                     </div>
                 `;
