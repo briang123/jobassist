@@ -2540,6 +2540,282 @@ Certifications: ${this.data.skills.certifications || ''}`;
 
         container.innerHTML = html;
     }
+
+    // Bookmarklet Functions
+    setupBookmarklets() {
+        const personalBookmarklet = document.getElementById('personalInfoBookmarklet');
+        const governmentBookmarklet = document.getElementById('governmentBookmarklet');
+        const customFieldsBookmarklet = document.getElementById('customFieldsBookmarklet');
+        const allFieldsBookmarklet = document.getElementById('allFieldsBookmarklet');
+
+        if (personalBookmarklet) {
+            personalBookmarklet.href = this.generateBookmarkletCode('personal');
+        }
+        if (governmentBookmarklet) {
+            governmentBookmarklet.href = this.generateBookmarkletCode('government');
+        }
+        if (customFieldsBookmarklet) {
+            customFieldsBookmarklet.href = this.generateBookmarkletCode('custom');
+        }
+        if (allFieldsBookmarklet) {
+            allFieldsBookmarklet.href = this.generateBookmarkletCode('all');
+        }
+    }
+
+    generateBookmarkletCode(type) {
+        this.collectData();
+        const currentProfile = this.currentProfile && this.profiles[this.currentProfile] ? this.profiles[this.currentProfile] : null;
+        
+        let fillScript = '';
+        
+        if (type === 'personal' || type === 'all') {
+            fillScript += this.generatePersonalFillScript(this.data.personal);
+        }
+        
+        if (type === 'government' || type === 'all') {
+            fillScript += this.generateGovernmentFillScript(this.data.government);
+        }
+        
+        if (type === 'custom' || type === 'all') {
+            fillScript += this.generateCustomFillScript(this.data.custom, currentProfile);
+        }
+
+        const bookmarkletCode = `
+(function() {
+    try {
+        const fillField = (selectors, value) => {
+            if (!value) return;
+            selectors.forEach(selector => {
+                const elements = document.querySelectorAll(selector);
+                elements.forEach(el => {
+                    if (el && !el.value && el.type !== 'file') {
+                        if (el.type === 'checkbox' || el.type === 'radio') {
+                            if (el.value.toLowerCase() === value.toLowerCase()) {
+                                el.checked = true;
+                            }
+                        } else {
+                            el.value = value;
+                            el.dispatchEvent(new Event('input', { bubbles: true }));
+                            el.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    }
+                });
+            });
+        };
+        
+        const selectOption = (selectors, value) => {
+            if (!value) return;
+            selectors.forEach(selector => {
+                const elements = document.querySelectorAll(selector);
+                elements.forEach(el => {
+                    if (el.tagName === 'SELECT') {
+                        const options = el.querySelectorAll('option');
+                        options.forEach(option => {
+                            if (option.value.toLowerCase().includes(value.toLowerCase()) ||
+                                option.textContent.toLowerCase().includes(value.toLowerCase())) {
+                                el.value = option.value;
+                                el.dispatchEvent(new Event('change', { bubbles: true }));
+                                return;
+                            }
+                        });
+                    }
+                });
+            });
+        };
+        
+        ${fillScript}
+        alert('Auto-fill completed! Please review the filled information before submitting.');
+    } catch(e) {
+        alert('Auto-fill encountered an issue: ' + e.message + '. Please fill manually.');
+    }
+})();
+        `.trim();
+
+        return 'javascript:' + encodeURIComponent(bookmarkletCode);
+    }
+
+    generatePersonalFillScript(personalData) {
+        if (!personalData) return '';
+        
+        return `
+        // Fill name fields
+        fillField([
+            'input[name*="name"]:not([name*="company"]):not([name*="last"])',
+            'input[id*="first"]:not([id*="company"])',
+            'input[placeholder*="First name" i]'
+        ], '${personalData.firstName || ''}');
+        
+        fillField([
+            'input[name*="last"]',
+            'input[id*="last"]',
+            'input[placeholder*="Last name" i]'
+        ], '${personalData.lastName || ''}');
+        
+        fillField([
+            'input[name*="full"]:not([name*="company"])',
+            'input[id*="full"]:not([id*="company"])',
+            'input[placeholder*="Full name" i]'
+        ], '${(personalData.firstName + ' ' + personalData.lastName).trim()}');
+
+        // Fill contact fields
+        fillField([
+            'input[name*="email"]',
+            'input[id*="email"]',
+            'input[type="email"]'
+        ], '${personalData.email || ''}');
+        
+        fillField([
+            'input[name*="phone"]',
+            'input[id*="phone"]',
+            'input[type="tel"]'
+        ], '${personalData.phone || ''}');
+
+        // Fill address fields
+        fillField([
+            'input[name*="address"]:not([name*="email"])',
+            'input[id*="address"]:not([id*="email"])',
+            'input[placeholder*="address" i]:not([placeholder*="email" i])'
+        ], '${personalData.address || ''}');
+        
+        fillField([
+            'input[name*="city"]',
+            'input[id*="city"]',
+            'input[placeholder*="city" i]'
+        ], '${personalData.city || ''}');
+        
+        fillField([
+            'input[name*="state"]',
+            'input[id*="state"]',
+            'select[name*="state"]',
+            'select[id*="state"]'
+        ], '${personalData.state || ''}');
+        
+        fillField([
+            'input[name*="zip"]',
+            'input[name*="postal"]',
+            'input[id*="zip"]',
+            'input[id*="postal"]'
+        ], '${personalData.zipCode || ''}');
+
+        // Fill professional links
+        fillField([
+            'input[name*="linkedin"]',
+            'input[id*="linkedin"]',
+            'input[placeholder*="linkedin" i]'
+        ], '${personalData.linkedin || ''}');
+        
+        fillField([
+            'input[name*="website"]',
+            'input[name*="portfolio"]',
+            'input[id*="website"]',
+            'input[id*="portfolio"]'
+        ], '${personalData.website || ''}');
+        `;
+    }
+
+    generateGovernmentFillScript(governmentData) {
+        if (!governmentData) return '';
+        
+        let script = '';
+        
+        if (governmentData.workAuthorization) {
+            script += `
+            selectOption([
+                'select[name*="authorization"]',
+                'select[id*="authorization"]',
+                'select[name*="eligible"]',
+                'select[id*="eligible"]'
+            ], '${governmentData.workAuthorization}');
+            `;
+        }
+
+        if (governmentData.veteranStatus) {
+            script += `
+            selectOption([
+                'select[name*="veteran"]',
+                'select[id*="veteran"]'
+            ], '${governmentData.veteranStatus}');
+            `;
+        }
+
+        if (governmentData.disabilityStatus) {
+            script += `
+            selectOption([
+                'select[name*="disability"]',
+                'select[id*="disability"]'
+            ], '${governmentData.disabilityStatus}');
+            `;
+        }
+
+        if (governmentData.race) {
+            script += `
+            selectOption([
+                'select[name*="race"]',
+                'select[name*="ethnicity"]',
+                'select[id*="race"]',
+                'select[id*="ethnicity"]'
+            ], '${governmentData.race}');
+            `;
+        }
+
+        if (governmentData.gender) {
+            script += `
+            selectOption([
+                'select[name*="gender"]',
+                'select[id*="gender"]'
+            ], '${governmentData.gender}');
+            `;
+        }
+
+        return script;
+    }
+
+    generateCustomFillScript(customData, currentProfile) {
+        let script = '';
+        
+        // Fill professional summary if available
+        if (currentProfile && currentProfile.professionalSummary) {
+            const summary = currentProfile.professionalSummary.replace(/'/g, "\\'").replace(/\n/g, '\\n');
+            script += `
+            fillField([
+                'textarea[name*="summary"]',
+                'textarea[name*="cover"]',
+                'textarea[name*="objective"]',
+                'textarea[id*="summary"]',
+                'textarea[id*="cover"]',
+                'textarea[id*="objective"]',
+                'textarea[placeholder*="summary" i]',
+                'textarea[placeholder*="cover" i]'
+            ], '${summary}');
+            `;
+        }
+
+        // Fill custom fields
+        if (customData && typeof customData === 'object') {
+            Object.entries(customData).forEach(([key, field]) => {
+                let value = '';
+                if (field && typeof field === 'object') {
+                    value = field.value || field.description || '';
+                } else {
+                    value = String(field || '');
+                }
+                
+                if (value) {
+                    const cleanValue = value.replace(/'/g, "\\'").replace(/\n/g, '\\n');
+                    script += `
+                    fillField([
+                        'textarea[name*="${key.toLowerCase()}"]',
+                        'textarea[id*="${key.toLowerCase()}"]',
+                        'input[name*="${key.toLowerCase()}"]',
+                        'input[id*="${key.toLowerCase()}"]'
+                    ], '${cleanValue}');
+                    `;
+                }
+            });
+        }
+
+        return script;
+    }
 }
 
 // Global functions for HTML onclick handlers
@@ -2554,6 +2830,16 @@ function removeSkillCategory(categoryKey) {
 // Global function for copy functionality
 function copyToClipboard(type) {
     autoFiller.copyToClipboard(type);
+}
+
+// Global function for copying bookmarklet code
+function copyBookmarkletCode(type) {
+    const code = autoFiller.generateBookmarkletCode(type);
+    navigator.clipboard.writeText(code).then(() => {
+        autoFiller.showToast(`${type.charAt(0).toUpperCase() + type.slice(1)} bookmarklet code copied to clipboard!`, 'success');
+    }).catch(err => {
+        autoFiller.showToast('Failed to copy bookmarklet code', 'error');
+    });
 }
 
 // Skills reordering functions
