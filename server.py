@@ -64,40 +64,61 @@ def clean_extracted_text(text):
     """Clean up extracted text to handle split words and line breaks."""
     lines = text.split('\n')
     cleaned_lines = []
+    i = 0
     
-    for i, line in enumerate(lines):
-        line = line.strip()
+    while i < len(lines):
+        line = lines[i].strip()
+        
         if not line:
             cleaned_lines.append('')
+            i += 1
             continue
-            
-        # Check if this line ends with a hyphen or incomplete word
-        if line.endswith('-') and i < len(lines) - 1:
-            next_line = lines[i + 1].strip()
-            if next_line and not next_line[0].isupper():
-                # This looks like a hyphenated word split across lines
-                # Remove the hyphen and join with next line
-                line = line[:-1] + next_line
-                lines[i + 1] = ''  # Mark next line as processed
         
-        # Check if line ends with incomplete word (no punctuation, lowercase ending)
-        elif (line and not line[-1] in '.!?:;,' and 
-              len(line) > 0 and line[-1].islower() and 
-              i < len(lines) - 1):
+        # Look ahead to see if we need to join lines
+        if i < len(lines) - 1:
             next_line = lines[i + 1].strip()
-            if (next_line and len(next_line) > 0 and 
-                next_line[0].islower() and 
-                not next_line.startswith('●') and 
-                not next_line.startswith('•')):
-                # This looks like a word split across lines
-                line = line + next_line
-                lines[i + 1] = ''  # Mark next line as processed
+            
+            # Case 1: Line ends with hyphen (hyphenated word)
+            if line.endswith('-') and next_line and next_line[0].islower():
+                line = line[:-1] + next_line
+                i += 2  # Skip next line
+                continue
+            
+            # Case 2: Line ends abruptly without punctuation and next line starts lowercase
+            elif (line and not line[-1] in '.!?:;,)' and 
+                  next_line and next_line[0].islower() and
+                  not next_line.startswith('●') and 
+                  not next_line.startswith('•') and
+                  not next_line.startswith('-')):
+                # Add space and join
+                line = line + ' ' + next_line
+                i += 2  # Skip next line
+                continue
+            
+            # Case 3: Line ends without space and next line starts with lowercase (missing space)
+            elif (line and line[-1].isalpha() and 
+                  next_line and next_line[0].islower() and
+                  not next_line.startswith('●') and 
+                  not next_line.startswith('•')):
+                # Add space and join
+                line = line + ' ' + next_line
+                i += 2  # Skip next line
+                continue
         
         cleaned_lines.append(line)
+        i += 1
     
-    # Join lines back and clean up extra spaces
+    # Join lines back and clean up
     cleaned_text = '\n'.join(cleaned_lines)
-    cleaned_text = re.sub(r'\n\s*\n\s*\n', '\n\n', cleaned_text)  # Remove excessive line breaks
+    
+    # Clean up excessive line breaks
+    cleaned_text = re.sub(r'\n\s*\n\s*\n+', '\n\n', cleaned_text)
+    
+    # Fix common spacing issues
+    cleaned_text = re.sub(r'([a-z])([A-Z])', r'\1 \2', cleaned_text)  # Add space between lowercase and uppercase
+    cleaned_text = re.sub(r'([a-zA-Z])(\d)', r'\1 \2', cleaned_text)  # Add space between letter and number
+    cleaned_text = re.sub(r'(\d)([a-zA-Z])', r'\1 \2', cleaned_text)  # Add space between number and letter
+    
     return cleaned_text
 
 def parse_resume_data(text):
