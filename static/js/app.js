@@ -412,13 +412,8 @@ class JobAutoFiller {
             }
         });
 
-        // Populate skills
-        Object.keys(this.data.skills || {}).forEach(key => {
-            const element = document.getElementById(key);
-            if (element) {
-                element.value = this.data.skills[key] || '';
-            }
-        });
+        // Populate skills using dynamic skills system
+        this.populateSkillsFromData();
 
         // Populate compliance data
         Object.keys(this.data.compliance || {}).forEach(key => {
@@ -877,6 +872,111 @@ Certifications: ${this.data.skills.certifications || ''}`;
         document.getElementById('profileSkillsCount').textContent = skillsCount;
         document.getElementById('profileLastModified').textContent = lastModified;
     }
+
+    // Dynamic Skills Management Functions
+    createSkillCategory(categoryKey, content = '', title = '') {
+        const skillsContainer = document.getElementById('skillsContainer');
+        if (!skillsContainer) return;
+
+        const displayTitle = title || this.formatCategoryTitle(categoryKey);
+        
+        const categoryDiv = document.createElement('div');
+        categoryDiv.className = 'skill-category mb-4';
+        categoryDiv.setAttribute('data-category', categoryKey);
+        
+        categoryDiv.innerHTML = `
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <label for="${categoryKey}" class="form-label fw-bold">${displayTitle}</label>
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeSkillCategory('${categoryKey}')">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+            <textarea class="form-control skill-textarea" id="${categoryKey}" name="${categoryKey}" rows="4" 
+                placeholder="● Enter skills with bullet points for better formatting">${content}</textarea>
+        `;
+        
+        skillsContainer.appendChild(categoryDiv);
+    }
+
+    formatCategoryTitle(categoryKey) {
+        return categoryKey
+            .replace(/_/g, ' ')
+            .replace(/and/g, '&')
+            .replace(/\b\w/g, l => l.toUpperCase());
+    }
+
+    removeSkillCategory(categoryKey) {
+        const category = document.querySelector(`[data-category="${categoryKey}"]`);
+        if (category && categoryKey !== 'technical_skills' && categoryKey !== 'soft_skills') {
+            category.remove();
+            this.saveCurrentProfileData();
+            this.updateProfileStats();
+        }
+    }
+
+    addSkillCategory() {
+        const nameInput = document.getElementById('newSkillCategoryName');
+        const name = nameInput.value.trim();
+        
+        if (!name) {
+            this.showToast('Please enter a category name', 'error');
+            return;
+        }
+        
+        const categoryKey = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+        
+        // Check if category already exists
+        if (document.querySelector(`[data-category="${categoryKey}"]`)) {
+            this.showToast('Category already exists', 'error');
+            return;
+        }
+        
+        this.createSkillCategory(categoryKey, '', name);
+        nameInput.value = '';
+        this.showToast(`Added category: ${name}`, 'success');
+    }
+
+    populateSkillsFromData() {
+        if (!this.data.skills) return;
+        
+        const skillsContainer = document.getElementById('skillsContainer');
+        if (!skillsContainer) return;
+        
+        // Clear existing categories except default ones
+        const existingCategories = skillsContainer.querySelectorAll('.skill-category');
+        existingCategories.forEach(cat => {
+            const categoryKey = cat.dataset.category;
+            if (categoryKey !== 'technical_skills' && categoryKey !== 'soft_skills') {
+                cat.remove();
+            }
+        });
+        
+        // Populate or create categories from data
+        Object.keys(this.data.skills).forEach(categoryKey => {
+            if (categoryKey !== 'languages' && categoryKey !== 'certifications') {
+                const existingCategory = document.querySelector(`[data-category="${categoryKey}"]`);
+                if (existingCategory) {
+                    // Update existing category
+                    const textarea = existingCategory.querySelector('.skill-textarea');
+                    if (textarea) {
+                        textarea.value = this.data.skills[categoryKey] || '';
+                    }
+                } else {
+                    // Create new category
+                    this.createSkillCategory(categoryKey, this.data.skills[categoryKey] || '');
+                }
+            }
+        });
+    }
+}
+
+// Global functions for HTML onclick handlers
+function addSkillCategory() {
+    autoFiller.addSkillCategory();
+}
+
+function removeSkillCategory(categoryKey) {
+    autoFiller.removeSkillCategory(categoryKey);
 }
 
 // Global function for copy functionality
