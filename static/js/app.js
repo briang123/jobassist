@@ -160,7 +160,17 @@ class JobAutoFiller {
                     <div class="col-md-3">
                         <div class="mb-3">
                             <label class="form-label">Location</label>
-                            <input type="text" class="form-control" name="exp_location_${index}" value="${data.location || ''}">
+                            <select class="form-control" name="exp_location_${index}" onchange="this.nextElementSibling.style.display = this.value === 'Custom' ? 'block' : 'none'">
+                                <option value="">Select Location Type</option>
+                                <option value="Remote" ${data.location === 'Remote' ? 'selected' : ''}>Remote</option>
+                                <option value="Hybrid" ${data.location === 'Hybrid' ? 'selected' : ''}>Hybrid</option>
+                                <option value="Onsite" ${data.location === 'Onsite' ? 'selected' : ''}>Onsite</option>
+                                <option value="Custom" ${data.location && !['Remote', 'Hybrid', 'Onsite'].includes(data.location) ? 'selected' : ''}>Custom Location</option>
+                            </select>
+                            <input type="text" class="form-control mt-2" name="exp_location_custom_${index}" 
+                                   placeholder="Enter city, state or specific location" 
+                                   value="${data.location && !['Remote', 'Hybrid', 'Onsite'].includes(data.location) ? data.location : ''}"
+                                   style="display: ${data.location && !['Remote', 'Hybrid', 'Onsite'].includes(data.location) ? 'block' : 'none'}">
                         </div>
                     </div>
                     <div class="col-md-3">
@@ -319,12 +329,18 @@ class JobAutoFiller {
         // Collect experience data
         this.data.experience = [];
         document.querySelectorAll('.experience-item').forEach((item, index) => {
+            // Handle location field with dropdown and custom input
+            let location = this.getFieldValue(`exp_location_${index}`);
+            if (location === 'Custom') {
+                location = this.getFieldValue(`exp_location_custom_${index}`);
+            }
+            
             const exp = {
                 title: this.getFieldValue(`exp_title_${index}`),
                 company: this.getFieldValue(`exp_company_${index}`),
                 startDate: this.getFieldValue(`exp_start_${index}`),
                 endDate: this.getFieldValue(`exp_end_${index}`),
-                location: this.getFieldValue(`exp_location_${index}`),
+                location: location,
                 type: this.getFieldValue(`exp_type_${index}`),
                 description: this.getFieldValue(`exp_description_${index}`)
             };

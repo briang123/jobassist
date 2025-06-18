@@ -113,6 +113,8 @@ Changelog:
 - June 18, 2025: Implemented custom fields section for user-defined information (e.g., LinkedIn summaries)
 - June 18, 2025: Added selective export options allowing users to choose which data sections to include
 - June 18, 2025: Added copy-to-clipboard functionality for all textarea fields across the application
+- June 18, 2025: Enhanced location field to support modern work arrangements (Remote, Hybrid, Onsite) in addition to custom locations
+- June 18, 2025: Fixed work experience extraction to capture all job entries and improved bullet point formatting
 ```
 
 ## User Preferences
