@@ -198,14 +198,17 @@ def parse_resume_data(text):
     # Extract work experience by searching for job entries throughout the entire text
     # Look for lines that match various job header patterns
     job_patterns = [
-        # Pattern: Job Title, Company, Date Range | Location
-        r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4})\s*\|\s*(.+)$',
-        r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*Present)\s*\|\s*(.+)$',
-        r'^([^,]+),\s*([^,]+),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4})\s*\|\s*(.+)$',
-        # Original patterns without location
-        r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{4}\s*[–\-]\s*Present|\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4})$',
-        r'^([^,]+),\s*([^,]+),\s*(\d{4}\s*[–\-]\s*\d{4})$',  # Simple year range
-        r'^([^,]+),\s*([^,]+),\s*(\d{4}\s*[–\-]\s*Present)$'  # Year to Present
+        # Most specific patterns first - with location after |
+        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
+        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)\s*\|\s*(.+)$',
+        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
+        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*\d{4})\s*\|\s*(.+)$',
+        # Patterns without location
+        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
+        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)$',
+        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
+        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*\d{4})$',
+        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*Present)$'
     ]
     
     lines = text.split('\n')
@@ -219,14 +222,17 @@ def parse_resume_data(text):
         # Check if we're entering the experience section
         if re.match(r'^EXPERIENCE\s*$', line, re.IGNORECASE):
             in_experience_section = True
+            print(f"DEBUG: Entering EXPERIENCE section")
             continue
         
         # Check if we're leaving the experience section
         if in_experience_section and re.match(r'^(EDUCATION|SKILLS|CERTIFICATIONS)\s*$', line, re.IGNORECASE):
+            print(f"DEBUG: Leaving EXPERIENCE section at: {line}")
             # Save the last job before leaving experience section
             if current_job:
                 current_job['description'] = '\n'.join(job_description).strip()
                 data['experience'].append(current_job)
+                print(f"DEBUG: Added final job: {current_job['title']} at {current_job['company']}")
                 current_job = None
                 job_description = []
             break
@@ -240,7 +246,10 @@ def parse_resume_data(text):
             for pattern in job_patterns:
                 job_match = re.match(pattern, line)
                 if job_match:
+                    print(f"DEBUG: Matched job header: {line}")
                     break
+            if not job_match and line and len(line) > 20 and ',' in line:
+                print(f"DEBUG: Failed to match potential job line: {line}")
         
         if job_match and in_experience_section:
             # Save previous job if exists
@@ -248,6 +257,7 @@ def parse_resume_data(text):
                 # Preserve bullet points and formatting - join with newlines
                 current_job['description'] = '\n'.join(job_description).strip()
                 data['experience'].append(current_job)
+                print(f"DEBUG: Added job: {current_job['title']} at {current_job['company']}")
             
             # Extract job details
             title = job_match.group(1).strip()
@@ -273,6 +283,7 @@ def parse_resume_data(text):
                 'location': location
             }
             job_description = []
+            print(f"DEBUG: Starting new job: {title} at {company} ({dates})")
         
         elif in_experience_section and current_job and (line.startswith('●') or line.startswith('•') or line.startswith('-') or line.startswith('*')):
             # Add bullet point to job description
