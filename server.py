@@ -756,10 +756,10 @@ def generate_pdf_resume(data):
     story.append(Spacer(1, 12))
     
     # Professional Summary (if available)
-    custom_data = data.get('custom', {})
-    if custom_data.get('professional_summary'):
+    professional_summary = data.get('professionalSummary', '')
+    if professional_summary:
         story.append(Paragraph("PROFESSIONAL SUMMARY", heading_style))
-        story.append(Paragraph(custom_data['professional_summary'], normal_style))
+        story.append(Paragraph(professional_summary, normal_style))
         story.append(Spacer(1, 12))
 
     # Work Experience - using standard ATS heading
@@ -909,11 +909,11 @@ def generate_docx_resume(data):
     doc.add_paragraph("")
     
     # Professional Summary (if available)
-    custom_data = data.get('custom', {})
-    if custom_data.get('professional_summary'):
+    professional_summary = data.get('professionalSummary', '')
+    if professional_summary:
         summary_heading = doc.add_heading('PROFESSIONAL SUMMARY', level=2)
         summary_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
-        doc.add_paragraph(custom_data['professional_summary'])
+        doc.add_paragraph(professional_summary)
         doc.add_paragraph("")
     
     # Work Experience - using standard ATS heading

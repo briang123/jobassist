@@ -130,6 +130,7 @@ Changelog:
 - June 18, 2025: Fixed work experience bullet points in all export formats (MD, PDF, DOCX) to use smaller bullets
 - June 18, 2025: Confirmed ATS section order is correct: Professional Summary → Work Experience → Education → Skills
 - June 18, 2025: Added comprehensive government job application questions covering eligibility, federal employment history, preferences, security clearance, education qualifications, and availability requirements
+- June 18, 2025: Made professional summary profile-specific instead of shared across all profiles - each profile now has its own tailored summary
 ```
 
 ## User Preferences

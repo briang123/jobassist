@@ -1600,8 +1600,29 @@ Certifications: ${this.data.skills.certifications || ''}`;
             compliance: this.data.compliance // Keep existing compliance data
         };
 
+        // Update current profile with extracted data
+        if (this.currentProfile && this.profiles[this.currentProfile]) {
+            this.profiles[this.currentProfile].experience = formattedExperience.length > 0 ? formattedExperience : this.profiles[this.currentProfile].experience || [];
+            this.profiles[this.currentProfile].skills = { ...this.profiles[this.currentProfile].skills, ...formattedSkills };
+            
+            // Set professional summary from extracted data
+            if (this.extractedResumeData.summary) {
+                this.profiles[this.currentProfile].professionalSummary = this.extractedResumeData.summary;
+            }
+            
+            this.profiles[this.currentProfile].lastModified = new Date().toISOString();
+        }
+
         // Populate all fields with the new data
         this.populateFields();
+        
+        // Populate professional summary field specifically
+        if (this.extractedResumeData.summary) {
+            const summaryField = document.getElementById('professionalSummary');
+            if (summaryField) {
+                summaryField.value = this.extractedResumeData.summary;
+            }
+        }
         
         // Clean up line breaks in textareas after population
         this.cleanTextareaFormatting();
