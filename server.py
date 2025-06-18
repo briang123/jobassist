@@ -196,13 +196,19 @@ def parse_resume_data(text):
                 data['skills'][category_key] = category_data['content']
     
     # Extract work experience by searching for job entries throughout the entire text
-    # Look for lines that match the pattern: "Job Title, Company, Date Range"
-    job_pattern = r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{4}\s*[–\-]\s*Present|\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4})$'
+    # Look for lines that match various job header patterns
+    job_patterns = [
+        r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{4}\s*[–\-]\s*Present|\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4})$',
+        r'^([^,]+),\s*([^,]+),\s*(\d{4}\s*[–\-]\s*\d{4})$',  # Simple year range
+        r'^([^,]+),\s*([^,]+),\s*(\d{4}\s*[–\-]\s*Present)$'  # Year to Present
+    ]
     
     lines = text.split('\n')
     current_job = None
     job_description = []
     in_experience_section = False
+    
+    print(f"DEBUG: Processing {len(lines)} lines for experience extraction")
     
     for i, line in enumerate(lines):
         line = line.strip()
@@ -210,14 +216,17 @@ def parse_resume_data(text):
         # Check if we're entering the experience section
         if re.match(r'^EXPERIENCE\s*$', line, re.IGNORECASE):
             in_experience_section = True
+            print(f"DEBUG: Found EXPERIENCE section at line {i}")
             continue
         
         # Check if we're leaving the experience section
         if in_experience_section and re.match(r'^(EDUCATION|SKILLS|CERTIFICATIONS)\s*$', line, re.IGNORECASE):
+            print(f"DEBUG: Leaving experience section at line {i}: {line}")
             # Save the last job before leaving experience section
             if current_job:
                 current_job['description'] = '\n'.join(job_description).strip()
                 data['experience'].append(current_job)
+                print(f"DEBUG: Saved final job: {current_job['title']} at {current_job['company']}")
                 current_job = None
                 job_description = []
             break
@@ -225,8 +234,14 @@ def parse_resume_data(text):
         if not line:
             continue
         
-        # Look for job header pattern
-        job_match = re.match(job_pattern, line)
+        # Look for job header pattern using multiple patterns
+        job_match = None
+        for pattern in job_patterns:
+            job_match = re.match(pattern, line)
+            if job_match:
+                print(f"DEBUG: Found job match at line {i}: {line}")
+                break
+        
         if job_match:
             # Save previous job if exists
             if current_job:
@@ -267,6 +282,9 @@ def parse_resume_data(text):
         # Preserve bullet points and formatting - join with newlines
         current_job['description'] = '\n'.join(job_description).strip()
         data['experience'].append(current_job)
+        print(f"DEBUG: Saved final job at end: {current_job['title']} at {current_job['company']}")
+    
+    print(f"DEBUG: Total experience entries extracted: {len(data['experience'])}")
     
     # Extract education section
     edu_section = re.search(r'EDUCATION\s*:?\s*(.*?)(?=\n[A-Z]{2,}|\Z)', text, re.DOTALL | re.IGNORECASE)
