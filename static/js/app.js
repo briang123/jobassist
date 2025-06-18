@@ -870,11 +870,11 @@ Portfolio: ${data.portfolio || ''}`;
         // Populate skills using dynamic skills system
         this.populateSkillsFromData();
 
-        // Populate compliance data
-        Object.keys(this.data.compliance || {}).forEach(key => {
+        // Populate government/compliance data
+        Object.keys(this.data.government || {}).forEach(key => {
             const element = document.getElementById(key);
             if (element) {
-                element.value = this.data.compliance[key] || '';
+                element.value = this.data.government[key] || '';
             }
         });
 
@@ -1386,9 +1386,21 @@ Portfolio: ${data.portfolio || ''}`;
         container.innerHTML = '';
         
         Object.keys(this.data.custom).forEach(fieldId => {
-            // Reconstruct field name from ID
-            const name = fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
-            this.renderCustomField(fieldId, name, '', this.data.custom[fieldId]);
+            const field = this.data.custom[fieldId];
+            let name, description, value;
+            
+            if (field && typeof field === 'object') {
+                name = field.name || fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                description = field.description || '';
+                value = field.value || '';
+            } else {
+                // Handle legacy format where custom fields were simple strings
+                name = fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                description = '';
+                value = String(field || '');
+            }
+            
+            this.renderCustomField(fieldId, name, description, value);
         });
     }
 
@@ -2001,7 +2013,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 // Switch to the imported profile
                 this.currentProfile = profileId;
                 
-                // Update UI
+                // Update UI completely
                 this.populateProfileSelector();
                 this.populateExportProfileSelector();
                 this.loadProfileData();
@@ -2009,6 +2021,15 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 this.updateProfileStats();
                 this.populateFields();
                 this.loadCustomFields();
+                this.updateDataPreview();
+                this.updateExportPreview();
+                this.setupBookmarklets();
+                
+                // Force refresh of all tabs
+                setTimeout(() => {
+                    this.switchTab('personal');
+                    this.addCopyButtonsToTextareas();
+                }, 200);
                 
                 // Save everything
                 this.saveProfiles();
