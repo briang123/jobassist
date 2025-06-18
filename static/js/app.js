@@ -1420,12 +1420,8 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
 
     displayExtractedDataPreview(data) {
-        console.log('DEBUG: displayExtractedDataPreview called with:', data);
         const previewDiv = document.getElementById('extractedDataPreview');
-        if (!previewDiv) {
-            console.log('DEBUG: previewDiv not found');
-            return;
-        }
+        if (!previewDiv) return;
 
         // Show the preview section prominently
         previewDiv.style.display = 'block !important';
@@ -1437,28 +1433,43 @@ Certifications: ${this.data.skills.certifications || ''}`;
         previewDiv.style.border = '3px solid #28a745 !important';
         previewDiv.style.padding = '20px !important';
         previewDiv.style.margin = '20px 0 !important';
-        
-        console.log('DEBUG: Preview div styles applied:', previewDiv.style.cssText);
 
-        // Add a temporary alert to confirm data extraction
-        const personalInfo = data.personal || {};
-        const name = `${personalInfo.firstName || ''} ${personalInfo.lastName || ''}`.trim();
-        alert(`Resume data extracted successfully!\n\nName: ${name}\nEmail: ${personalInfo.email || 'Not found'}\nPhone: ${personalInfo.phone || 'Not found'}\n\nCheck the preview section below.`);
+        // Create a highly visible preview summary right after the success message
+        const resultsDiv = document.getElementById('extractionResults');
+        if (resultsDiv) {
+            const personalInfo = data.personal || {};
+            const name = `${personalInfo.firstName || ''} ${personalInfo.lastName || ''}`.trim();
+            
+            const summaryHtml = `
+                <div style="background: #e8f5e8; border: 3px solid #28a745; padding: 20px; margin: 20px 0; border-radius: 8px;">
+                    <h5 style="color: #155724; margin-bottom: 15px;">📄 Extracted Resume Data</h5>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+                        <div><strong>Name:</strong> ${name}</div>
+                        <div><strong>Email:</strong> ${personalInfo.email || 'Not found'}</div>
+                        <div><strong>Phone:</strong> ${personalInfo.phone || 'Not found'}</div>
+                        <div><strong>Location:</strong> ${personalInfo.city || ''} ${personalInfo.state || ''}</div>
+                    </div>
+                    <div style="margin-top: 15px;">
+                        <strong>Skills Found:</strong> ${Object.keys(data.skills || {}).length} categories<br>
+                        <strong>Experience:</strong> ${(data.experience || []).length} positions<br>
+                        <strong>Education:</strong> ${(data.education || []).length} entries
+                    </div>
+                </div>
+            `;
+            
+            resultsDiv.insertAdjacentHTML('beforeend', summaryHtml);
+        }
 
         // Display personal information
-        console.log('DEBUG: Displaying personal info:', data.personal);
         this.displayPersonalInfoPreview(data.personal || {});
         
         // Display skills information
-        console.log('DEBUG: Displaying skills info:', data.skills);
         this.displaySkillsInfoPreview(data.skills || {});
         
         // Display experience information
-        console.log('DEBUG: Displaying experience info:', data.experience);
         this.displayExperienceInfoPreview(data.experience || []);
         
         // Display education information
-        console.log('DEBUG: Displaying education info:', data.education);
         this.displayEducationInfoPreview(data.education || []);
         
         // Force the preview container and tabs to be visible
@@ -1489,11 +1500,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
 
     displayPersonalInfoPreview(personal) {
         const container = document.getElementById('personalInfoPreview');
-        if (!container) {
-            console.log('DEBUG: personalInfoPreview container not found');
-            return;
-        }
-        console.log('DEBUG: personalInfoPreview container found, populating with:', personal);
+        if (!container) return;
 
         let html = '<div class="row">';
         
@@ -1527,8 +1534,6 @@ Certifications: ${this.data.skills.certifications || ''}`;
         }
 
         container.innerHTML = html;
-        console.log('DEBUG: Personal info HTML set to container:', html);
-        console.log('DEBUG: Container after setting HTML:', container.innerHTML);
     }
 
     displaySkillsInfoPreview(skills) {
