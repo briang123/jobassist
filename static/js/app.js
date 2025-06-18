@@ -129,7 +129,7 @@ class JobAutoFiller {
                 <button type="button" class="remove-btn" onclick="autoFiller.removeExperience(${index})">
                     <i class="fas fa-times"></i>
                 </button>
-                <h5><i class="fas fa-briefcase"></i> Work Experience ${index + 1}</h5>
+                <h5><i class="fas fa-briefcase text-primary me-2"></i> Work Experience ${index + 1}</h5>
                 <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
@@ -215,7 +215,7 @@ class JobAutoFiller {
                 <button type="button" class="remove-btn" onclick="autoFiller.removeEducation(${index})">
                     <i class="fas fa-times"></i>
                 </button>
-                <h5><i class="fas fa-graduation-cap"></i> Education ${index + 1}</h5>
+                <h5><i class="fas fa-graduation-cap text-success me-2"></i> Education ${index + 1}</h5>
                 <div class="row">
                     <div class="col-md-6">
                         <div class="mb-3">
