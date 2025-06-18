@@ -111,9 +111,13 @@ class JobAutoFiller {
                     this.collectData();
                     this.updateDataPreview();
                     this.saveToLocalStorage();
-                    this.saveCurrentProfileData();
-                    this.saveProfiles();
-                    this.updateProfileStats();
+                    
+                    // Save profile-specific data if we have a current profile
+                    if (this.currentProfile) {
+                        this.saveCurrentProfileData();
+                        this.saveProfiles();
+                        this.updateProfileStats();
+                    }
                 }, 500)();
             }
         });
@@ -1759,8 +1763,10 @@ Certifications: ${this.data.skills.certifications || ''}`;
     switchProfile(profileId) {
         if (!this.profiles[profileId]) return;
         
-        // Save current profile data before switching
-        this.saveCurrentProfileData();
+        // Save current profile data before switching (including professional summary)
+        if (this.currentProfile && this.profiles[this.currentProfile]) {
+            this.saveCurrentProfileData();
+        }
         
         this.currentProfile = profileId;
         this.loadProfileData();
@@ -1947,7 +1953,11 @@ Certifications: ${this.data.skills.certifications || ''}`;
         this.collectData();
         this.profiles[this.currentProfile].experience = [...this.data.experience];
         this.profiles[this.currentProfile].skills = {...this.data.skills};
-        this.profiles[this.currentProfile].professionalSummary = this.getFieldValue('professionalSummary') || '';
+        
+        // Get professional summary directly from the field
+        const summaryField = document.getElementById('professionalSummary');
+        this.profiles[this.currentProfile].professionalSummary = summaryField ? summaryField.value : '';
+        
         this.profiles[this.currentProfile].lastModified = new Date().toISOString();
     }
 
