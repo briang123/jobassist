@@ -212,7 +212,7 @@ class JobAutoFiller {
                         <textarea class="form-control rich-text-area" name="exp_description_${index}" rows="6" 
                             placeholder="● Led and mentored globally distributed engineering teams&#10;● Spearheaded architecture and deployment of scalable platforms&#10;● Drove strategic process optimizations and team engagement">${data.description || ''}</textarea>
                         <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
-                                onclick="window.app.copyTextareaToClipboard('exp_description_${index}')" 
+                                onclick="autoFiller.copyTextareaToClipboard('exp_description_${index}')" 
                                 title="Copy to clipboard" type="button">
                             <i class="fas fa-copy"></i>
                         </button>
@@ -288,7 +288,7 @@ class JobAutoFiller {
                     <div class="position-relative">
                         <textarea class="form-control" name="edu_details_${index}" rows="3" placeholder="Honors, relevant coursework, activities...">${data.details || ''}</textarea>
                         <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
-                                onclick="window.app.copyTextareaToClipboard('edu_details_${index}')" 
+                                onclick="autoFiller.copyTextareaToClipboard('edu_details_${index}')" 
                                 title="Copy to clipboard" type="button">
                             <i class="fas fa-copy"></i>
                         </button>
@@ -412,7 +412,7 @@ class JobAutoFiller {
                 // Update copy button onclick handlers
                 const copyBtn = item.querySelector('[onclick*="copyTextareaToClipboard"]');
                 if (copyBtn) {
-                    copyBtn.setAttribute('onclick', `window.app.copyTextareaToClipboard('exp_description_${newIndex}')`);
+                    copyBtn.setAttribute('onclick', `autoFiller.copyTextareaToClipboard('exp_description_${newIndex}')`);
                 }
             }
         });
