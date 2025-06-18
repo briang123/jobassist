@@ -1,5 +1,51 @@
 /* Custom styles for Job Application Auto-Filler */
 
+/* Experience item controls styling */
+.experience-controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 10px;
+}
+
+.reorder-buttons {
+    display: flex;
+    gap: 5px;
+}
+
+.reorder-buttons .btn {
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.reorder-buttons .btn:hover {
+    background-color: #e9ecef;
+    border-color: #adb5bd;
+}
+
+.remove-btn {
+    background: #dc3545;
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.remove-btn:hover {
+    background: #c82333;
+    transform: scale(1.1);
+}
+
 /* Ensure preview section is prominent when visible */
 #extractedDataPreview {
     margin-top: 20px !important;

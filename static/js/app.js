@@ -135,9 +135,19 @@ class JobAutoFiller {
         
         const experienceHTML = `
             <div class="experience-item" data-index="${index}">
-                <button type="button" class="remove-btn" onclick="autoFiller.removeExperience(${index})">
-                    <i class="fas fa-times"></i>
-                </button>
+                <div class="experience-controls">
+                    <div class="reorder-buttons">
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="autoFiller.moveExperienceUp(${index})" title="Move Up">
+                            <i class="fas fa-chevron-up"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" onclick="autoFiller.moveExperienceDown(${index})" title="Move Down">
+                            <i class="fas fa-chevron-down"></i>
+                        </button>
+                    </div>
+                    <button type="button" class="remove-btn" onclick="autoFiller.removeExperience(${index})">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
                 <h5><i class="fas fa-briefcase text-primary me-2"></i> Work Experience ${index + 1}</h5>
                 <div class="row">
                     <div class="col-md-6">
@@ -322,6 +332,90 @@ class JobAutoFiller {
             this.saveToLocalStorage();
             this.showToast('Education entry removed', 'success');
         }
+    }
+
+    moveExperienceUp(index) {
+        const container = document.getElementById('experienceContainer');
+        const items = Array.from(container.children);
+        const currentItem = items.find(item => parseInt(item.dataset.index) === index);
+        
+        if (currentItem && index > 0) {
+            const previousItem = items.find(item => parseInt(item.dataset.index) === index - 1);
+            if (previousItem) {
+                // Swap the DOM elements
+                container.insertBefore(currentItem, previousItem);
+                
+                // Update data-index attributes and renumber
+                this.renumberExperienceItems();
+                this.collectData();
+                this.updateDataPreview();
+                this.saveToLocalStorage();
+                this.showToast('Experience moved up', 'success');
+            }
+        }
+    }
+
+    moveExperienceDown(index) {
+        const container = document.getElementById('experienceContainer');
+        const items = Array.from(container.children);
+        const currentItem = items.find(item => parseInt(item.dataset.index) === index);
+        
+        if (currentItem && index < items.length - 1) {
+            const nextItem = items.find(item => parseInt(item.dataset.index) === index + 1);
+            if (nextItem) {
+                // Swap the DOM elements
+                container.insertBefore(nextItem, currentItem);
+                
+                // Update data-index attributes and renumber
+                this.renumberExperienceItems();
+                this.collectData();
+                this.updateDataPreview();
+                this.saveToLocalStorage();
+                this.showToast('Experience moved down', 'success');
+            }
+        }
+    }
+
+    renumberExperienceItems() {
+        const container = document.getElementById('experienceContainer');
+        const items = Array.from(container.children);
+        
+        items.forEach((item, newIndex) => {
+            const oldIndex = parseInt(item.dataset.index);
+            if (oldIndex !== newIndex) {
+                // Update data-index
+                item.dataset.index = newIndex;
+                
+                // Update the heading
+                const heading = item.querySelector('h5');
+                if (heading) {
+                    heading.innerHTML = `<i class="fas fa-briefcase text-primary me-2"></i> Work Experience ${newIndex + 1}`;
+                }
+                
+                // Update all form field names and onclick handlers
+                const inputs = item.querySelectorAll('input, select, textarea');
+                inputs.forEach(input => {
+                    if (input.name) {
+                        input.name = input.name.replace(/_\d+$/, `_${newIndex}`);
+                    }
+                });
+                
+                // Update button onclick handlers
+                const upBtn = item.querySelector('.reorder-buttons button:first-child');
+                const downBtn = item.querySelector('.reorder-buttons button:last-child');
+                const removeBtn = item.querySelector('.remove-btn');
+                
+                if (upBtn) upBtn.setAttribute('onclick', `autoFiller.moveExperienceUp(${newIndex})`);
+                if (downBtn) downBtn.setAttribute('onclick', `autoFiller.moveExperienceDown(${newIndex})`);
+                if (removeBtn) removeBtn.setAttribute('onclick', `autoFiller.removeExperience(${newIndex})`);
+                
+                // Update copy button onclick handlers
+                const copyBtn = item.querySelector('[onclick*="copyTextareaToClipboard"]');
+                if (copyBtn) {
+                    copyBtn.setAttribute('onclick', `window.app.copyTextareaToClipboard('exp_description_${newIndex}')`);
+                }
+            }
+        });
     }
 
     collectData() {
