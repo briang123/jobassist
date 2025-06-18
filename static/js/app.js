@@ -603,17 +603,17 @@ Certifications: ${this.data.skills.certifications || ''}`;
         .then(data => {
             if (data.success) {
                 // Store extracted data for later use
-                this.extractedData = data.data;
+                this.extractedResumeData = data.data;
                 
                 // Show success message
-                messageSpan.textContent = data.message;
+                messageSpan.textContent = `Successfully extracted data from ${file.name}. Review the data below and click "Apply to Forms" when ready.`;
                 successDiv.style.display = 'block';
-                
-                // Show extracted text preview
-                previewTextarea.value = data.extracted_text || 'Data extracted successfully (no preview available)';
                 
                 // Show apply button
                 applyBtn.style.display = 'inline-block';
+                
+                // Show detailed preview
+                this.displayExtractedDataPreview(data.data);
                 
                 this.showToast('Document processed successfully! Review the extracted data and click "Apply" to use it.', 'success');
             } else {
@@ -972,6 +972,152 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 }
             }
         });
+    }
+
+    displayExtractedDataPreview(data) {
+        const previewDiv = document.getElementById('extractedDataPreview');
+        if (!previewDiv) return;
+
+        // Show the preview section
+        previewDiv.style.display = 'block';
+
+        // Display personal information
+        this.displayPersonalInfoPreview(data.personal || {});
+        
+        // Display skills information
+        this.displaySkillsInfoPreview(data.skills || {});
+        
+        // Display experience information
+        this.displayExperienceInfoPreview(data.experience || []);
+        
+        // Display education information
+        this.displayEducationInfoPreview(data.education || []);
+    }
+
+    displayPersonalInfoPreview(personal) {
+        const container = document.getElementById('personalInfoPreview');
+        if (!container) return;
+
+        let html = '<div class="row">';
+        
+        const fields = [
+            { key: 'firstName', label: 'First Name' },
+            { key: 'lastName', label: 'Last Name' },
+            { key: 'email', label: 'Email' },
+            { key: 'phone', label: 'Phone' },
+            { key: 'address', label: 'Address' },
+            { key: 'city', label: 'City' },
+            { key: 'state', label: 'State' },
+            { key: 'zipCode', label: 'Zip Code' },
+            { key: 'linkedin', label: 'LinkedIn' },
+            { key: 'portfolio', label: 'Portfolio/GitHub' }
+        ];
+
+        fields.forEach((field, index) => {
+            if (personal[field.key]) {
+                html += `
+                    <div class="col-md-6 mb-2">
+                        <strong>${field.label}:</strong> ${personal[field.key]}
+                    </div>
+                `;
+            }
+        });
+
+        html += '</div>';
+        
+        if (Object.keys(personal).length === 0) {
+            html = '<p class="text-muted">No personal information extracted</p>';
+        }
+
+        container.innerHTML = html;
+    }
+
+    displaySkillsInfoPreview(skills) {
+        const container = document.getElementById('skillsInfoPreview');
+        if (!container) return;
+
+        let html = '';
+
+        if (Object.keys(skills).length > 0) {
+            Object.keys(skills).forEach(categoryKey => {
+                if (skills[categoryKey]) {
+                    const title = this.formatCategoryTitle(categoryKey);
+                    html += `
+                        <div class="mb-4">
+                            <h6 class="text-primary">${title}</h6>
+                            <div class="bg-light p-3 rounded">
+                                <pre class="mb-0" style="white-space: pre-wrap; font-family: inherit;">${skills[categoryKey]}</pre>
+                            </div>
+                        </div>
+                    `;
+                }
+            });
+        } else {
+            html = '<p class="text-muted">No skills information extracted</p>';
+        }
+
+        container.innerHTML = html;
+    }
+
+    displayExperienceInfoPreview(experience) {
+        const container = document.getElementById('experienceInfoPreview');
+        if (!container) return;
+
+        let html = '';
+
+        if (experience.length > 0) {
+            experience.forEach((exp, index) => {
+                html += `
+                    <div class="mb-4 border-bottom pb-3">
+                        <h6 class="text-primary">${exp.title || 'Job Title'} at ${exp.company || 'Company'}</h6>
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-calendar"></i> ${exp.startDate || 'Start'} - ${exp.endDate || 'End'}
+                            ${exp.location ? `<span class="ms-3"><i class="fas fa-map-marker-alt"></i> ${exp.location}</span>` : ''}
+                        </p>
+                        ${exp.description ? `
+                            <div class="bg-light p-3 rounded">
+                                <pre class="mb-0" style="white-space: pre-wrap; font-family: inherit;">${exp.description}</pre>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+        } else {
+            html = '<p class="text-muted">No work experience extracted</p>';
+        }
+
+        container.innerHTML = html;
+    }
+
+    displayEducationInfoPreview(education) {
+        const container = document.getElementById('educationInfoPreview');
+        if (!container) return;
+
+        let html = '';
+
+        if (education.length > 0) {
+            education.forEach((edu, index) => {
+                html += `
+                    <div class="mb-4 border-bottom pb-3">
+                        <h6 class="text-primary">${edu.degree || 'Degree'}</h6>
+                        <p class="text-muted mb-2">
+                            <i class="fas fa-university"></i> ${edu.institution || 'Institution'}
+                            ${edu.graduationDate ? `<span class="ms-3"><i class="fas fa-calendar"></i> ${edu.graduationDate}</span>` : ''}
+                        </p>
+                        ${edu.gpa ? `<p><strong>GPA:</strong> ${edu.gpa}</p>` : ''}
+                        ${edu.description ? `
+                            <div class="bg-light p-3 rounded">
+                                <pre class="mb-0" style="white-space: pre-wrap; font-family: inherit;">${edu.description}</pre>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            });
+        } else {
+            html = '<p class="text-muted">No education information extracted</p>';
+        }
+
+        container.innerHTML = html;
     }
 }
 
