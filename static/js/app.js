@@ -20,6 +20,7 @@ class JobAutoFiller {
     init() {
         this.bindEvents();
         this.loadFromLocalStorage();
+        this.cleanupDefaultProfile(); // Remove any leftover default profile data
         this.loadProfiles();
         this.populateProfileSelector();
         this.populateExportProfileSelector();
@@ -1414,15 +1415,43 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
 
     // Profile Management Methods
+    cleanupDefaultProfile() {
+        // Remove any default profile data from localStorage
+        try {
+            const saved = localStorage.getItem('jobAutoFillerProfiles');
+            if (saved) {
+                const profiles = JSON.parse(saved);
+                if (profiles.default) {
+                    delete profiles.default;
+                    localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(profiles));
+                }
+            }
+            const currentProfile = localStorage.getItem('jobAutoFillerCurrentProfile');
+            if (currentProfile === 'default') {
+                localStorage.removeItem('jobAutoFillerCurrentProfile');
+            }
+        } catch (error) {
+            console.error('Error cleaning up default profile:', error);
+        }
+    }
+
     loadProfiles() {
         try {
             const saved = localStorage.getItem('jobAutoFillerProfiles');
             if (saved) {
-                this.profiles = JSON.parse(saved);
+                const loadedProfiles = JSON.parse(saved);
+                // Remove any default profile that might exist from old data
+                if (loadedProfiles.default) {
+                    delete loadedProfiles.default;
+                }
+                this.profiles = loadedProfiles;
             }
             const currentProfile = localStorage.getItem('jobAutoFillerCurrentProfile');
-            if (currentProfile && this.profiles[currentProfile]) {
+            // Don't load default profile even if it was saved
+            if (currentProfile && currentProfile !== 'default' && this.profiles[currentProfile]) {
                 this.currentProfile = currentProfile;
+            } else {
+                this.currentProfile = null;
             }
         } catch (error) {
             console.error('Error loading profiles:', error);
