@@ -198,6 +198,11 @@ def parse_resume_data(text):
     # Extract work experience by searching for job entries throughout the entire text
     # Look for lines that match various job header patterns
     job_patterns = [
+        # Pattern: Job Title, Company, Date Range | Location
+        r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4})\s*\|\s*(.+)$',
+        r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*Present)\s*\|\s*(.+)$',
+        r'^([^,]+),\s*([^,]+),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4})\s*\|\s*(.+)$',
+        # Original patterns without location
         r'^([^,]+),\s*([^,]+),\s*([A-Za-z]+\s+\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4}|[A-Za-z]+\s+\d{4}\s*[–\-]\s*Present|\d{4}\s*[–\-]\s*[A-Za-z]+\s+\d{4})$',
         r'^([^,]+),\s*([^,]+),\s*(\d{4}\s*[–\-]\s*\d{4})$',  # Simple year range
         r'^([^,]+),\s*([^,]+),\s*(\d{4}\s*[–\-]\s*Present)$'  # Year to Present
@@ -229,14 +234,15 @@ def parse_resume_data(text):
         if not line:
             continue
         
-        # Look for job header pattern using multiple patterns
+        # Look for job header pattern using multiple patterns, but only in experience section
         job_match = None
-        for pattern in job_patterns:
-            job_match = re.match(pattern, line)
-            if job_match:
-                break
+        if in_experience_section:
+            for pattern in job_patterns:
+                job_match = re.match(pattern, line)
+                if job_match:
+                    break
         
-        if job_match:
+        if job_match and in_experience_section:
             # Save previous job if exists
             if current_job:
                 # Preserve bullet points and formatting - join with newlines
@@ -247,6 +253,11 @@ def parse_resume_data(text):
             title = job_match.group(1).strip()
             company = job_match.group(2).strip()
             dates = job_match.group(3).strip()
+            
+            # Check if location was captured (4th group exists)
+            location = ""
+            if len(job_match.groups()) >= 4 and job_match.group(4):
+                location = job_match.group(4).strip()
             
             # Parse dates
             date_parts = re.split(r'[–\-]', dates)
@@ -259,15 +270,15 @@ def parse_resume_data(text):
                 'startDate': start_date,
                 'endDate': end_date,
                 'type': 'Full-time',
-                'location': ''
+                'location': location
             }
             job_description = []
         
-        elif current_job and (line.startswith('●') or line.startswith('•') or line.startswith('-') or line.startswith('*')):
+        elif in_experience_section and current_job and (line.startswith('●') or line.startswith('•') or line.startswith('-') or line.startswith('*')):
             # Add bullet point to job description
             job_description.append(line)
         
-        elif current_job and not re.match(r'^[A-Z\s]+$', line) and len(line) > 5:
+        elif in_experience_section and current_job and not re.match(r'^[A-Z\s]+$', line) and len(line) > 5:
             # Add other descriptive content - lower threshold to capture more text
             job_description.append(line)
     
