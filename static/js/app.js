@@ -76,6 +76,12 @@ class JobAutoFiller {
         if (addCustomFieldBtn) {
             addCustomFieldBtn.addEventListener('click', () => this.addCustomField());
         }
+        
+        // Profile import event
+        const importProfileFile = document.getElementById('importProfileFile');
+        if (importProfileFile) {
+            importProfileFile.addEventListener('change', (e) => this.importProfile(e));
+        }
 
         // Auto-save on input change
         document.addEventListener('input', (e) => {
@@ -1380,6 +1386,76 @@ Certifications: ${this.data.skills.certifications || ''}`;
         this.showToast(`Exported profile: ${profile.name}`, 'success');
     }
 
+    importProfile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const importData = JSON.parse(e.target.result);
+                
+                // Validate the imported data structure
+                if (!importData.profile || !importData.profile.name) {
+                    this.showToast('Invalid profile file format', 'error');
+                    return;
+                }
+                
+                // Generate unique profile ID
+                const baseId = importData.profile.name.toLowerCase().replace(/[^a-z0-9]/g, '_');
+                let profileId = baseId;
+                let counter = 1;
+                while (this.profiles[profileId]) {
+                    profileId = `${baseId}_${counter}`;
+                    counter++;
+                }
+                
+                // Import the profile
+                this.profiles[profileId] = {
+                    ...importData.profile,
+                    lastModified: new Date().toISOString()
+                };
+                
+                // Import shared data if not already present
+                if (importData.personal && Object.keys(this.data.personal).length === 0) {
+                    this.data.personal = importData.personal;
+                }
+                if (importData.education && this.data.education.length === 0) {
+                    this.data.education = importData.education;
+                }
+                if (importData.compliance && Object.keys(this.data.compliance).length === 0) {
+                    this.data.compliance = importData.compliance;
+                }
+                
+                // Switch to the imported profile
+                this.currentProfile = profileId;
+                
+                // Update UI
+                this.populateProfileSelector();
+                this.populateExportProfileSelector();
+                this.loadProfileData();
+                this.updateProfileDisplay();
+                this.updateProfileStats();
+                this.populateFields();
+                this.loadCustomFields();
+                
+                // Save everything
+                this.saveProfiles();
+                this.saveToLocalStorage();
+                
+                this.showToast(`Imported profile: ${importData.profile.name}`, 'success');
+                
+            } catch (error) {
+                console.error('Error importing profile:', error);
+                this.showToast('Error importing profile file', 'error');
+            }
+        };
+        reader.readAsText(file);
+        
+        // Clear the file input
+        event.target.value = '';
+    }
+
     saveCurrentProfileData() {
         if (!this.profiles[this.currentProfile]) return;
         
@@ -1414,18 +1490,28 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
 
     updateProfileDisplay() {
-        const profile = this.profiles[this.currentProfile];
-        if (!profile) return;
+        if (!this.currentProfile || !this.profiles[this.currentProfile]) {
+            document.getElementById('currentProfileName').textContent = 'No profile selected';
+            document.getElementById('profileTitle').value = '';
+            document.getElementById('profileDescription').value = '';
+            return;
+        }
         
+        const profile = this.profiles[this.currentProfile];
         document.getElementById('currentProfileName').textContent = profile.name;
         document.getElementById('profileTitle').value = profile.title || '';
         document.getElementById('profileDescription').value = profile.description || '';
     }
 
     updateProfileStats() {
-        const profile = this.profiles[this.currentProfile];
-        if (!profile) return;
+        if (!this.currentProfile || !this.profiles[this.currentProfile]) {
+            document.getElementById('profileExperienceCount').textContent = '0';
+            document.getElementById('profileSkillsCount').textContent = '0';
+            document.getElementById('profileLastModified').textContent = 'No profile selected';
+            return;
+        }
         
+        const profile = this.profiles[this.currentProfile];
         const expCount = profile.experience ? profile.experience.length : 0;
         const skillsCount = profile.skills ? Object.keys(profile.skills).filter(k => profile.skills[k]).length : 0;
         const lastModified = profile.lastModified ? new Date(profile.lastModified).toLocaleDateString() : 'Never';

@@ -28,12 +28,12 @@ This is a simple client-server web application built with:
 ## Key Components
 
 ### Frontend Components
-1. **Job Profiles System** - Multiple resume configurations for different role types (Engineering Manager vs Director of Engineering)
+1. **Job Profiles System** - Multiple resume configurations for different role types (no default profile - users create profiles as needed)
 2. **Tabbed Interface** - Job Profiles, Personal Info, Experience, Education, Skills, Government Questions, Import Resume, and Export sections
 3. **Dynamic Forms** - Add/remove experience and education entries
 4. **Resume Import** - PDF and Word document parsing with automatic data extraction
 5. **Government Compliance** - Pre-filled answers for common job application questions (work authorization, diversity, etc.)
-6. **Data Export/Import** - JSON-based data portability with profile-specific exports
+6. **Data Export/Import** - JSON-based data portability with profile-specific exports and imports
 7. **Auto-save** - Automatic local storage of form data with profile-aware persistence
 8. **Responsive Design** - Bootstrap-based mobile-friendly layout
 
