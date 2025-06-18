@@ -455,6 +455,14 @@ class JobAutoFiller {
         } else {
             this.addEducationEntry();
         }
+
+        // Load custom fields
+        this.loadCustomFields();
+        
+        // Add copy buttons to all textareas after population
+        setTimeout(() => {
+            this.addCopyButtonsToTextareas();
+        }, 100);
     }
 
     exportJSON() {

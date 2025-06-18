@@ -110,6 +110,9 @@ Changelog:
 - June 18, 2025: Added rich text formatting support with bullet points for skills and experience
 - June 18, 2025: Implemented comprehensive preview system for extracted resume data
 - June 18, 2025: Added profile-specific export functionality allowing export of individual profiles or all data
+- June 18, 2025: Implemented custom fields section for user-defined information (e.g., LinkedIn summaries)
+- June 18, 2025: Added selective export options allowing users to choose which data sections to include
+- June 18, 2025: Added copy-to-clipboard functionality for all textarea fields across the application
 ```
 
 ## User Preferences
