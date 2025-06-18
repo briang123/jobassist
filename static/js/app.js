@@ -519,7 +519,7 @@ class JobAutoFiller {
             }
         });
 
-        // Collect custom fields data
+        // Collect custom fields data (excluding professional summary which is now profile-specific)
         this.data.custom = this.getCustomData();
     }
 
@@ -1068,7 +1068,10 @@ Location: ${data.location || ''}`;
         
         customTextareas.forEach(textarea => {
             const fieldId = textarea.id.replace('custom_', '');
-            customData[fieldId] = textarea.value;
+            // Skip professional summary as it's now profile-specific in experience section
+            if (fieldId !== 'professionalSummary') {
+                customData[fieldId] = textarea.value;
+            }
         });
         
         return customData;

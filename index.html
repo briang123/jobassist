@@ -318,9 +318,30 @@
 
                 <!-- Experience Tab -->
                 <div id="experience-tab" class="tab-content">
+                    <!-- Professional Summary Section -->
+                    <div class="card mb-4">
+                        <div class="card-header d-flex justify-content-between align-items-center">
+                            <h4><i class="fas fa-user-tie"></i> Professional Summary</h4>
+                            <button type="button" class="btn btn-sm btn-outline-primary copy-btn" onclick="autoFiller.copyTextareaToClipboard('professionalSummary')">
+                                <i class="fas fa-copy"></i> Copy
+                            </button>
+                        </div>
+                        <div class="card-body">
+                            <div class="mb-3">
+                                <label for="professionalSummary" class="form-label">Professional Summary</label>
+                                <textarea class="form-control" id="professionalSummary" name="professionalSummary" rows="4" 
+                                          placeholder="Write a compelling professional summary tailored to your target role. This should highlight your key achievements, core competencies, and career objectives in 3-4 sentences."></textarea>
+                                <div class="form-text">
+                                    <i class="fas fa-lightbulb text-warning"></i>
+                                    This summary is unique to this profile and should be tailored for the specific role you're targeting.
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
                     <div class="card">
                         <div class="card-header d-flex justify-content-between align-items-center">
-                            <h4><i class="fas fa-work"></i> Work Experience</h4>
+                            <h4><i class="fas fa-briefcase"></i> Work Experience</h4>
                             <button class="btn btn-primary btn-sm" id="addExperience">
                                 <i class="fas fa-plus"></i> Add Experience
                             </button>
@@ -352,21 +373,6 @@
 
                 <!-- Skills Tab -->
                 <div id="skills-tab" class="tab-content">
-                    <!-- Professional Summary Section -->
-                    <div class="card mb-4">
-                        <div class="card-header d-flex justify-content-between align-items-center">
-                            <h4><i class="fas fa-user-tie"></i> Professional Summary</h4>
-                            <button type="button" class="btn btn-sm btn-outline-primary copy-btn" onclick="app.copyTextareaToClipboard('professionalSummary')">
-                                <i class="fas fa-copy"></i> Copy
-                            </button>
-                        </div>
-                        <div class="card-body">
-                            <p class="text-muted mb-3">A 3-4 line summary of your experience and key qualifications (recommended for ATS optimization). This summary is profile-specific and can be tailored for different job types.</p>
-                            <textarea class="form-control" id="professionalSummary" name="professionalSummary" rows="4" 
-                                      placeholder="Engineering Manager with 20+ years of experience leading global teams, delivering enterprise mobile apps using React, React Native, and CI/CD best practices. Proven track record of scaling development teams and implementing agile methodologies to accelerate product delivery..."></textarea>
-                        </div>
-                    </div>
-
                     <div class="card">
                         <div class="card-header">
                             <h4><i class="fas fa-cogs"></i> Skills & Qualifications</h4>

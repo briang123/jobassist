@@ -132,6 +132,7 @@ Changelog:
 - June 18, 2025: Added comprehensive government job application questions covering eligibility, federal employment history, preferences, security clearance, education qualifications, and availability requirements
 - June 18, 2025: Made professional summary profile-specific instead of shared across all profiles - each profile now has its own tailored summary
 - June 18, 2025: Fixed professional summary sharing bug between profiles - now properly isolated per profile during switching and auto-save
+- June 18, 2025: Moved professional summary from custom fields section to experience section for better profile-specific organization
 ```
 
 ## User Preferences
