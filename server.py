@@ -208,25 +208,20 @@ def parse_resume_data(text):
     job_description = []
     in_experience_section = False
     
-    print(f"DEBUG: Processing {len(lines)} lines for experience extraction")
-    
     for i, line in enumerate(lines):
         line = line.strip()
         
         # Check if we're entering the experience section
         if re.match(r'^EXPERIENCE\s*$', line, re.IGNORECASE):
             in_experience_section = True
-            print(f"DEBUG: Found EXPERIENCE section at line {i}")
             continue
         
         # Check if we're leaving the experience section
         if in_experience_section and re.match(r'^(EDUCATION|SKILLS|CERTIFICATIONS)\s*$', line, re.IGNORECASE):
-            print(f"DEBUG: Leaving experience section at line {i}: {line}")
             # Save the last job before leaving experience section
             if current_job:
                 current_job['description'] = '\n'.join(job_description).strip()
                 data['experience'].append(current_job)
-                print(f"DEBUG: Saved final job: {current_job['title']} at {current_job['company']}")
                 current_job = None
                 job_description = []
             break
@@ -239,7 +234,6 @@ def parse_resume_data(text):
         for pattern in job_patterns:
             job_match = re.match(pattern, line)
             if job_match:
-                print(f"DEBUG: Found job match at line {i}: {line}")
                 break
         
         if job_match:
@@ -282,9 +276,6 @@ def parse_resume_data(text):
         # Preserve bullet points and formatting - join with newlines
         current_job['description'] = '\n'.join(job_description).strip()
         data['experience'].append(current_job)
-        print(f"DEBUG: Saved final job at end: {current_job['title']} at {current_job['company']}")
-    
-    print(f"DEBUG: Total experience entries extracted: {len(data['experience'])}")
     
     # Extract education section
     edu_section = re.search(r'EDUCATION\s*:?\s*(.*?)(?=\n[A-Z]{2,}|\Z)', text, re.DOTALL | re.IGNORECASE)
