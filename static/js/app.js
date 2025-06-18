@@ -505,17 +505,34 @@ class JobAutoFiller {
         if (languagesEl) this.data.skills.languages = languagesEl.value;
         if (certificationsEl) this.data.skills.certifications = certificationsEl.value;
 
-        // Collect compliance data
-        const complianceFields = [
-            'workAuthorized', 'visaSponsorship', 'salaryExpectation', 'salaryWithinRange',
-            'gender', 'hispanic', 'race', 'veteranStatus', 'disabilityStatus',
-            'currentCompany', 'noticePeriod', 'remoteWork', 'willingToRelocate'
+        // Collect government/compliance data - comprehensive list from all sections
+        const governmentFields = [
+            // Work Authorization
+            'workAuthorized', 'requireSponsorship',
+            
+            // Federal Employment History
+            'federalEmployee', 'federalEmployeePeriod', 'federalGrade',
+            
+            // Position Preferences
+            'relocationWilling', 'travelWilling', 'overtime', 'shiftWork', 'temporaryAssignments',
+            
+            // Security Clearance
+            'securityClearance', 'clearanceLevel', 'investigationDate',
+            
+            // Education Qualifications
+            'degreeSubstitution', 'transcriptsAvailable',
+            
+            // Availability
+            'startDate', 'currentlyEmployed', 'noticePeriod',
+            
+            // Demographics (EEO)
+            'veteranStatus', 'disabilityStatus', 'gender', 'ethnicity', 'race'
         ];
-        this.data.compliance = {};
-        complianceFields.forEach(field => {
+        this.data.government = {};
+        governmentFields.forEach(field => {
             const element = document.getElementById(field);
             if (element) {
-                this.data.compliance[field] = element.value;
+                this.data.government[field] = element.value;
             }
         });
 
@@ -618,6 +635,11 @@ class JobAutoFiller {
             previewContent += this.createSectionPreview('Work Experience', exportData.profile.experience, 'experience');
         }
         
+        // Add professional summary section if experience is included
+        if (includeExperience && exportData.profile?.professionalSummary) {
+            previewContent += this.createSectionPreview('Professional Summary', exportData.profile.professionalSummary, 'professionalSummary');
+        }
+        
         if (includeEducation && sharedData.education) {
             previewContent += this.createSectionPreview('Education', sharedData.education, 'education');
         }
@@ -661,21 +683,27 @@ class JobAutoFiller {
                 return `Name: ${data.firstName || ''} ${data.lastName || ''}
 Email: ${data.email || ''}
 Phone: ${data.phone || ''}
-Location: ${data.location || ''}`;
+Address: ${data.address || ''}, ${data.city || ''}, ${data.state || ''} ${data.zipCode || ''}
+LinkedIn: ${data.linkedin || ''}
+Portfolio: ${data.portfolio || ''}`;
             
             case 'experience':
                 return data.map((exp, i) => 
-                    `${i + 1}. ${exp.jobTitle || ''} at ${exp.company || ''}
-   ${exp.startDate || ''} - ${exp.endDate || ''}
+                    `${i + 1}. ${exp.title || ''} at ${exp.company || ''}
+   ${exp.startDate || ''} - ${exp.endDate || ''} | ${exp.location || ''}
    ${exp.description || ''}`
                 ).join('\n\n');
             
             case 'education':
                 return data.map((edu, i) => 
                     `${i + 1}. ${edu.degree || ''} in ${edu.field || ''}
-   ${edu.school || ''}
-   ${edu.graduationDate || ''}`
+   ${edu.institution || ''}
+   ${edu.startYear || ''} - ${edu.endYear || ''} | GPA: ${edu.gpa || 'N/A'}
+   ${edu.details || ''}`
                 ).join('\n\n');
+            
+            case 'professionalSummary':
+                return typeof data === 'string' ? data : JSON.stringify(data, null, 2);
             
             case 'skills':
                 return Object.entries(data).map(([category, skills]) => 
@@ -712,6 +740,13 @@ Location: ${data.location || ''}`;
                     data = this.profiles[this.currentProfile].experience;
                 } else if (this.profiles[exportType]) {
                     data = this.profiles[exportType].experience;
+                }
+                break;
+            case 'professionalSummary':
+                if (exportType === 'current' && this.profiles[this.currentProfile]) {
+                    data = this.profiles[this.currentProfile].professionalSummary;
+                } else if (this.profiles[exportType]) {
+                    data = this.profiles[exportType].professionalSummary;
                 }
                 break;
             case 'education':
@@ -946,6 +981,7 @@ Location: ${data.location || ''}`;
             // Get the current profile data
             const exportData = {
                 personal: this.data.personal,
+                professionalSummary: this.profiles[this.currentProfile]?.professionalSummary || '',
                 experience: this.profiles[this.currentProfile]?.experience || this.data.experience,
                 education: this.data.education,
                 skills: this.profiles[this.currentProfile]?.skills || this.data.skills,
@@ -1053,12 +1089,42 @@ Location: ${data.location || ''}`;
 
     getGovernmentData() {
         return {
+            // Work Authorization
             workAuthorized: this.getFieldValue('workAuthorized'),
             requireSponsorship: this.getFieldValue('requireSponsorship'),
+            
+            // Federal Employment History
+            federalEmployee: this.getFieldValue('federalEmployee'),
+            federalEmployeePeriod: this.getFieldValue('federalEmployeePeriod'),
+            federalGrade: this.getFieldValue('federalGrade'),
+            
+            // Position Preferences
+            relocationWilling: this.getFieldValue('relocationWilling'),
+            travelWilling: this.getFieldValue('travelWilling'),
+            overtime: this.getFieldValue('overtime'),
+            shiftWork: this.getFieldValue('shiftWork'),
+            temporaryAssignments: this.getFieldValue('temporaryAssignments'),
+            
+            // Security Clearance
+            securityClearance: this.getFieldValue('securityClearance'),
+            clearanceLevel: this.getFieldValue('clearanceLevel'),
+            investigationDate: this.getFieldValue('investigationDate'),
+            
+            // Education Qualifications
+            degreeSubstitution: this.getFieldValue('degreeSubstitution'),
+            transcriptsAvailable: this.getFieldValue('transcriptsAvailable'),
+            
+            // Availability
+            startDate: this.getFieldValue('startDate'),
+            currentlyEmployed: this.getFieldValue('currentlyEmployed'),
+            noticePeriod: this.getFieldValue('noticePeriod'),
+            
+            // Demographics (EEO)
             veteranStatus: this.getFieldValue('veteranStatus'),
             disabilityStatus: this.getFieldValue('disabilityStatus'),
             gender: this.getFieldValue('gender'),
-            ethnicity: this.getFieldValue('ethnicity')
+            ethnicity: this.getFieldValue('ethnicity'),
+            race: this.getFieldValue('race')
         };
     }
 
