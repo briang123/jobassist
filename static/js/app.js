@@ -1968,7 +1968,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         this.data.experience = [...(profile.experience || [])];
         this.data.skills = {...(profile.skills || {})};
         
-        // Load professional summary
+        // Clear and load professional summary BEFORE populateFields
         const summaryField = document.getElementById('professionalSummary');
         if (summaryField) {
             summaryField.value = profile.professionalSummary || '';
