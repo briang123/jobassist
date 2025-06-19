@@ -539,6 +539,9 @@ class JobAutoFiller {
             // Security Clearance
             'securityClearance', 'clearanceLevel', 'clearanceDate', 'polygraphStatus',
             
+            // Additional Information
+            'currentCompany', 'remoteWork',
+            
             // Legacy fields for backward compatibility
             'requireSponsorship', 'federalEmployee', 'federalEmployeePeriod', 'federalGrade',
             'relocationWilling', 'travelWilling', 'overtime', 'shiftWork', 'temporaryAssignments',
@@ -2794,6 +2797,39 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 'select[name*="level"]',
                 'select[id*="level"]'
             ], '${governmentData.clearanceLevel}');
+            `;
+        }
+
+        if (governmentData.currentCompany) {
+            script += `
+            fillField([
+                'input[name*="company"]',
+                'input[id*="company"]',
+                'input[name*="employer"]',
+                'input[id*="employer"]'
+            ], '${governmentData.currentCompany}');
+            `;
+        }
+
+        if (governmentData.remoteWork) {
+            script += `
+            selectOption([
+                'select[name*="remote"]',
+                'select[id*="remote"]',
+                'select[name*="work.*preference"]',
+                'select[id*="work.*preference"]'
+            ], '${governmentData.remoteWork}');
+            `;
+        }
+
+        if (governmentData.willingToRelocate) {
+            script += `
+            selectOption([
+                'select[name*="relocate"]',
+                'select[id*="relocate"]',
+                'select[name*="relocation"]',
+                'select[id*="relocation"]'
+            ], '${governmentData.willingToRelocate}');
             `;
         }
 
