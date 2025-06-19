@@ -1615,53 +1615,65 @@
                                     <small class="text-muted">Create personalized auto-fill tools for specific job application forms</small>
                                 </div>
                                 <div class="card-body">
-                                    <div class="row">
-                                        <div class="col-md-8">
-                                            <div class="mb-3">
-                                                <label for="customBookmarkletName" class="form-label">Bookmarklet Name</label>
-                                                <input type="text" class="form-control" id="customBookmarkletName" placeholder="e.g., LinkedIn Jobs, Indeed, Company Portal">
-                                            </div>
-                                            <div class="mb-3">
-                                                <label class="form-label">Field Mappings</label>
-                                                <div id="fieldMappingsContainer">
-                                                    <!-- Field mappings will be added here -->
-                                                </div>
-                                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.addFieldMapping()">
-                                                    <i class="fas fa-plus"></i> Add Field Mapping
-                                                </button>
-                                            </div>
+                                    <!-- Top Controls Row -->
+                                    <div class="row mb-4">
+                                        <div class="col-md-6">
+                                            <label for="customBookmarkletName" class="form-label">Bookmarklet Name</label>
+                                            <input type="text" class="form-control" id="customBookmarkletName" placeholder="e.g., LinkedIn Jobs, Indeed, Company Portal">
                                         </div>
-                                        <div class="col-md-4">
-                                            <div class="mb-3">
+                                        <div class="col-md-6">
+                                            <label class="form-label">Actions</label>
+                                            <div class="d-flex gap-2">
+                                                <button type="button" class="btn btn-outline-primary" onclick="app.addFieldMapping()">
+                                                    <i class="fas fa-plus"></i> Add Field
+                                                </button>
                                                 <button type="button" class="btn btn-success" onclick="app.saveCustomBookmarklet()">
                                                     <i class="fas fa-save"></i> Save Bookmarklet
                                                 </button>
                                             </div>
-                                            <div class="mb-3">
-                                                <label class="form-label">Import Configuration</label>
-                                                <div class="row">
-                                                    <div class="col-md-6">
-                                                        <input type="file" class="form-control" id="importConfiguration" accept=".json,.txt" onchange="app.importConfiguration(event)">
-                                                        <small class="text-muted">Upload a JSON configuration file</small>
-                                                    </div>
-                                                    <div class="col-md-6">
-                                                        <textarea class="form-control" id="pasteConfiguration" rows="3" placeholder="Or paste JSON configuration here..."></textarea>
-                                                        <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="app.importPastedConfiguration()">
-                                                            <i class="fas fa-paste"></i> Import Pasted Config
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                                <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="app.generateSampleConfiguration()">
-                                                    <i class="fas fa-download"></i> Download Sample Configuration
+                                        </div>
+                                    </div>
+
+                                    <!-- Import Configuration Section -->
+                                    <div class="row mb-4">
+                                        <div class="col-md-3">
+                                            <label class="form-label">Upload Config File</label>
+                                            <input type="file" class="form-control" id="importConfiguration" accept=".json,.txt" onchange="app.importConfiguration(event)">
+                                        </div>
+                                        <div class="col-md-6">
+                                            <label class="form-label">Or Paste JSON Configuration</label>
+                                            <textarea class="form-control" id="pasteConfiguration" rows="2" placeholder="Paste JSON configuration here..."></textarea>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Import Actions</label>
+                                            <div class="d-flex flex-column gap-1">
+                                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.importPastedConfiguration()">
+                                                    <i class="fas fa-paste"></i> Import Pasted
+                                                </button>
+                                                <button type="button" class="btn btn-outline-info btn-sm" onclick="app.generateSampleConfiguration()">
+                                                    <i class="fas fa-download"></i> Sample Config
                                                 </button>
                                             </div>
-                                            <div class="mb-3">
-                                                <label class="form-label">Preview Generated Code</label>
-                                                <textarea id="bookmarkletPreview" class="form-control" rows="4" readonly placeholder="Generated bookmarklet code will appear here..."></textarea>
-                                                <button type="button" class="btn btn-outline-secondary btn-sm mt-2" onclick="app.copyCustomBookmarkletCode()">
-                                                    <i class="fas fa-copy"></i> Copy Code
-                                                </button>
+                                        </div>
+                                    </div>
+
+                                    <!-- Field Mappings Section -->
+                                    <div class="row">
+                                        <div class="col-md-9">
+                                            <div class="d-flex justify-content-between align-items-center mb-3">
+                                                <label class="form-label mb-0">Field Mappings</label>
+                                                <small class="text-muted">Configure how form fields map to your saved data</small>
                                             </div>
+                                            <div id="fieldMappingsContainer" style="max-height: 600px; overflow-y: auto;">
+                                                <!-- Field mappings will be added here -->
+                                            </div>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <label class="form-label">Generated Code Preview</label>
+                                            <textarea id="bookmarkletPreview" class="form-control" rows="12" readonly placeholder="Generated bookmarklet code will appear here..."></textarea>
+                                            <button type="button" class="btn btn-outline-secondary btn-sm mt-2 w-100" onclick="app.copyCustomBookmarkletCode()">
+                                                <i class="fas fa-copy"></i> Copy Code
+                                            </button>
                                         </div>
                                     </div>
                                 </div>
