@@ -3396,8 +3396,8 @@ JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
                     <small class="text-muted">Created: ${new Date(template.createdAt).toLocaleDateString()}</small>
                 </div>
                 <div class="btn-group btn-group-sm">
-                    <button class="btn ${template.isDefault ? 'btn-warning' : 'btn-outline-warning'}" onclick="app.setDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Default Template' : 'Set as Default'}">
-                        <i class="fas fa-star${template.isDefault ? '' : '-o'}"></i>
+                    <button class="btn ${template.isDefault ? 'btn-primary' : 'btn-outline-secondary'}" onclick="app.setDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Default Template' : 'Set as Default'}">
+                        <i class="fas fa-star${template.isDefault ? '' : '-o'}" style="color: ${template.isDefault ? '#ffc107' : '#6c757d'};"></i>
                     </button>
                     <button class="btn btn-outline-primary" onclick="app.toggleTemplateEdit('${templateId}')" title="Edit Template">
                         <i class="fas fa-edit"></i>
@@ -3410,7 +3410,7 @@ JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
             <div class="template-edit-area" id="edit-${templateId}" style="display: none; margin-top: 15px;">
                 <div class="mb-3">
                     <label class="form-label">Template Name</label>
-                    <input type="text" class="form-control" id="name-${templateId}" value="${template.name}">
+                    <input type="text" class="form-control" id="name-${templateId}" value="${template.name.replace(/"/g, '&quot;')}">`
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Template Content</label>
@@ -3487,11 +3487,16 @@ JobAutoFiller.prototype.saveTemplate = function(templateId) {
     // Save to localStorage
     this.saveTemplatesToLocalStorage();
     
+    // Update the displayed template name immediately
+    const templateNameSpan = document.querySelector(`[data-template-id="${templateId}"] .template-name`);
+    if (templateNameSpan) {
+        templateNameSpan.textContent = newName;
+    }
+    
     // Hide edit area
     this.toggleTemplateEdit(templateId);
     
-    // Refresh display to show new name
-    this.loadCoverLetterTemplates();
+    // Update dropdown to reflect name changes
     this.updateTemplateDropdown();
     
     this.showToast('Template saved successfully!', 'success');
@@ -3603,6 +3608,11 @@ JobAutoFiller.prototype.loadCoverLetterTemplates = function() {
         Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
             this.renderTemplate(id, template);
         });
+        
+        // Ensure star buttons are properly updated after rendering
+        setTimeout(() => {
+            this.updateAllStarButtons();
+        }, 100);
     }
     
     this.updateTemplateDropdown();
@@ -3703,10 +3713,35 @@ JobAutoFiller.prototype.setDefaultTemplate = function(templateId) {
     
     // Save and refresh
     this.saveTemplatesToLocalStorage();
-    this.loadCoverLetterTemplates();
+    
+    // Update all star buttons immediately
+    this.updateAllStarButtons();
     this.updateTemplateDropdown();
     
     this.showToast(`"${this.coverLetterTemplates[templateId].name}" set as default template!`, 'success');
+};
+
+JobAutoFiller.prototype.updateAllStarButtons = function() {
+    if (!this.coverLetterTemplates) return;
+    
+    Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
+        const starButton = document.querySelector(`[data-template-id="${templateId}"] .btn-group .btn:first-child`);
+        const starIcon = starButton?.querySelector('i');
+        
+        if (starButton && starIcon) {
+            if (template.isDefault) {
+                starButton.className = 'btn btn-primary btn-sm';
+                starIcon.className = 'fas fa-star';
+                starIcon.style.color = '#ffc107';
+                starButton.title = 'Default Template';
+            } else {
+                starButton.className = 'btn btn-outline-secondary btn-sm';
+                starIcon.className = 'fas fa-star-o';
+                starIcon.style.color = '#6c757d';
+                starButton.title = 'Set as Default';
+            }
+        }
+    });
 };
 
 JobAutoFiller.prototype.getDefaultTemplateId = function() {
