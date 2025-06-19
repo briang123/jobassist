@@ -79,6 +79,27 @@ class JobAutoFiller {
                     this.showToast('No backup data found to recover', 'error');
                 }
             };
+            
+            window.debugBookmarkletCode = (bookmarkletId) => {
+                if (!this.customBookmarklets || !this.customBookmarklets[bookmarkletId]) {
+                    console.log('Available bookmarklets:', Object.keys(this.customBookmarklets || {}));
+                    return;
+                }
+                const bookmarklet = this.customBookmarklets[bookmarkletId];
+                console.log('=== BOOKMARKLET CODE DEBUG ===');
+                console.log('Raw code:');
+                console.log(bookmarklet.code);
+                console.log('=== END DEBUG ===');
+                
+                // Try to validate the JavaScript
+                try {
+                    new Function(bookmarklet.code.replace('javascript:', ''));
+                    console.log('✓ JavaScript syntax is valid');
+                } catch (e) {
+                    console.error('✗ JavaScript syntax error:', e.message);
+                    console.error('Error at position:', e.columnNumber || 'unknown');
+                }
+            };
         }, 100);
     }
 
@@ -3480,7 +3501,12 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
     const bookmarkletCode = `javascript:(function(){
         try {
             const resumeFilesData = '${resumeFilesData}';
-            const resumeFiles = JSON.parse(atob(resumeFilesData));
+            let resumeFiles = [];
+            try {
+                resumeFiles = JSON.parse(atob(resumeFilesData));
+            } catch(e) {
+                console.warn('Could not parse resume files:', e);
+            }
             
             const fillField = (selectors, value) => {
                 if (!value) return;
