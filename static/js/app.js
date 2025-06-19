@@ -2630,22 +2630,22 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const formAnalyzerBookmarklet = document.getElementById('formAnalyzerBookmarklet');
 
         if (personalBookmarklet) {
-            personalBookmarklet.href = this.generateBookmarkletCode('personal');
+            personalBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('personal');
         }
         if (governmentBookmarklet) {
-            governmentBookmarklet.href = this.generateBookmarkletCode('government');
+            governmentBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('government');
         }
         if (greenhouseBookmarklet) {
-            greenhouseBookmarklet.href = this.generateBookmarkletCode('greenhouse');
+            greenhouseBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('greenhouse');
         }
         if (customFieldsBookmarklet) {
-            customFieldsBookmarklet.href = this.generateBookmarkletCode('custom');
+            customFieldsBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('custom');
         }
         if (allFieldsBookmarklet) {
-            allFieldsBookmarklet.href = this.generateBookmarkletCode('all');
+            allFieldsBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('all');
         }
         if (formAnalyzerBookmarklet) {
-            formAnalyzerBookmarklet.href = this.generateFormAnalyzerBookmarklet();
+            formAnalyzerBookmarklet.href = 'javascript:' + this.generateFormAnalyzerBookmarklet();
         }
     }
 
@@ -3202,21 +3202,26 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
         
         const selector = this.buildSelector(mapping.selectorType, mapping.selectorValue);
         
-        switch (mapping.fieldType) {
-            case 'input':
-            case 'textarea':
-                fillScript += `fillField(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
-                break;
-            case 'select':
-                fillScript += `selectOption(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
-                break;
-            case 'checkbox':
-            case 'radio':
-                fillScript += `checkField(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
-                break;
-            case 'file':
-                fillScript += `// File upload: ${selector} - Cannot be automated for security reasons\n`;
-                break;
+        if (selector.startsWith('LABEL_TEXT:')) {
+            const labelText = selector.substring(11);
+            fillScript += `fillFieldByLabel('${labelText.replace(/'/g, "\\'")}', '${value.replace(/'/g, "\\'")}', '${mapping.fieldType}');\n`;
+        } else {
+            switch (mapping.fieldType) {
+                case 'input':
+                case 'textarea':
+                    fillScript += `fillField(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
+                    break;
+                case 'select':
+                    fillScript += `selectOption(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
+                    break;
+                case 'checkbox':
+                case 'radio':
+                    fillScript += `checkField(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
+                    break;
+                case 'file':
+                    fillScript += `// File upload: ${selector} - Cannot be automated for security reasons\n`;
+                    break;
+            }
         }
     });
     
@@ -3273,6 +3278,34 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
                 });
             };
             
+            const fillFieldByLabel = (labelText, value, fieldType) => {
+                if (!value || !labelText) return;
+                const labels = Array.from(document.querySelectorAll('label'));
+                const matchingLabel = labels.find(label => 
+                    label.textContent.trim().toLowerCase().includes(labelText.toLowerCase()) ||
+                    labelText.toLowerCase().includes(label.textContent.trim().toLowerCase())
+                );
+                if (matchingLabel) {
+                    let targetElement = null;
+                    if (matchingLabel.getAttribute('for')) {
+                        targetElement = document.getElementById(matchingLabel.getAttribute('for'));
+                    } else {
+                        targetElement = matchingLabel.querySelector('input, select, textarea') ||
+                                     matchingLabel.nextElementSibling ||
+                                     matchingLabel.parentElement.querySelector('input, select, textarea');
+                    }
+                    if (targetElement && !targetElement.value && targetElement.type !== 'file') {
+                        if (fieldType === 'select') {
+                            selectOption([targetElement], value);
+                        } else if (fieldType === 'checkbox' || fieldType === 'radio') {
+                            checkField([targetElement], value);
+                        } else {
+                            fillField([targetElement], value);
+                        }
+                    }
+                }
+            };
+            
             ${fillScript}
             
             alert('Custom auto-fill completed! Please review the filled information.');
@@ -3291,7 +3324,7 @@ JobAutoFiller.prototype.buildSelector = function(selectorType, selectorValue) {
         case 'name':
             return `[name="${selectorValue}"]`;
         case 'label':
-            return `label:contains("${selectorValue}") + input, label:contains("${selectorValue}") + select, label:contains("${selectorValue}") + textarea`;
+            return `LABEL_TEXT:${selectorValue}`; // Special marker for label text matching
         case 'placeholder':
             return `[placeholder*="${selectorValue}" i]`;
         case 'css':
