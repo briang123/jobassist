@@ -1588,6 +1588,59 @@
                                 </div>
                             </div>
 
+                            <!-- Custom Bookmarklet Configuration -->
+                            <div class="card mb-4 border-primary">
+                                <div class="card-header bg-primary bg-opacity-10">
+                                    <h5><i class="fas fa-cogs"></i> Custom Bookmarklet Builder</h5>
+                                    <small class="text-muted">Create personalized auto-fill tools for specific job application forms</small>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <div class="mb-3">
+                                                <label for="customBookmarkletName" class="form-label">Bookmarklet Name</label>
+                                                <input type="text" class="form-control" id="customBookmarkletName" placeholder="e.g., LinkedIn Jobs, Indeed, Company Portal">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Field Mappings</label>
+                                                <div id="fieldMappingsContainer">
+                                                    <!-- Field mappings will be added here -->
+                                                </div>
+                                                <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.addFieldMapping()">
+                                                    <i class="fas fa-plus"></i> Add Field Mapping
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <button type="button" class="btn btn-success" onclick="app.saveCustomBookmarklet()">
+                                                    <i class="fas fa-save"></i> Save Bookmarklet
+                                                </button>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label class="form-label">Preview Generated Code</label>
+                                                <textarea id="bookmarkletPreview" class="form-control" rows="4" readonly placeholder="Generated bookmarklet code will appear here..."></textarea>
+                                                <button type="button" class="btn btn-outline-secondary btn-sm mt-2" onclick="app.copyCustomBookmarkletCode()">
+                                                    <i class="fas fa-copy"></i> Copy Code
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Saved Custom Bookmarklets -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-bookmark"></i> Saved Custom Bookmarklets</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div id="savedBookmarkletsContainer">
+                                        <p class="text-muted">No custom bookmarklets saved yet. Create your first one above!</p>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Instructions -->
                             <div class="card">
                                 <div class="card-header">

@@ -3019,6 +3019,535 @@ function copyBookmarkletCode(type) {
     });
 }
 
+// Custom Bookmarklet Configuration Functions
+JobAutoFiller.prototype.addFieldMapping = function() {
+    const container = document.getElementById('fieldMappingsContainer');
+    const mappingId = 'mapping_' + Date.now();
+    
+    const mappingDiv = document.createElement('div');
+    mappingDiv.className = 'card mb-3';
+    mappingDiv.dataset.mappingId = mappingId;
+    
+    mappingDiv.innerHTML = `
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start mb-3">
+                <h6 class="mb-0">Field Mapping</h6>
+                <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.removeFieldMapping('${mappingId}')">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </div>
+            <div class="row">
+                <div class="col-md-3">
+                    <label class="form-label">Field Type</label>
+                    <select class="form-control field-type" onchange="app.updateFieldTypeOptions('${mappingId}')">
+                        <option value="">Select type...</option>
+                        <option value="input">Text Input</option>
+                        <option value="select">Dropdown/Select</option>
+                        <option value="checkbox">Checkbox</option>
+                        <option value="radio">Radio Button</option>
+                        <option value="textarea">Text Area</option>
+                        <option value="file">File Upload</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Selector Type</label>
+                    <select class="form-control selector-type">
+                        <option value="id">ID</option>
+                        <option value="name">Name</option>
+                        <option value="label">Label Text</option>
+                        <option value="placeholder">Placeholder</option>
+                        <option value="css">CSS Selector</option>
+                    </select>
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Selector Value</label>
+                    <input type="text" class="form-control selector-value" placeholder="e.g., firstName, #email, [name='phone']">
+                </div>
+                <div class="col-md-3">
+                    <label class="form-label">Data Source</label>
+                    <select class="form-control data-source">
+                        <optgroup label="Personal Info">
+                            <option value="personal.firstName">First Name</option>
+                            <option value="personal.lastName">Last Name</option>
+                            <option value="personal.email">Email</option>
+                            <option value="personal.phone">Phone</option>
+                            <option value="personal.streetAddress">Street Address</option>
+                            <option value="personal.city">City</option>
+                            <option value="personal.state">State</option>
+                            <option value="personal.zipCode">ZIP Code</option>
+                            <option value="personal.country">Country</option>
+                            <option value="personal.linkedIn">LinkedIn URL</option>
+                            <option value="personal.website">Website</option>
+                        </optgroup>
+                        <optgroup label="Government Questions">
+                            <option value="government.workAuthorization">Work Authorization</option>
+                            <option value="government.citizenship">Citizenship</option>
+                            <option value="government.veteran">Veteran Status</option>
+                            <option value="government.disability">Disability Status</option>
+                            <option value="government.race">Race/Ethnicity</option>
+                            <option value="government.gender">Gender</option>
+                            <option value="government.salaryRange">Salary Range</option>
+                            <option value="government.currentCompany">Current Company</option>
+                            <option value="government.remoteWork">Remote Work</option>
+                        </optgroup>
+                        <optgroup label="Custom Fields">
+                            <option value="custom.professionalSummary">Professional Summary</option>
+                        </optgroup>
+                        <optgroup label="Education">
+                            <option value="education.0.degree">Latest Degree</option>
+                            <option value="education.0.field">Latest Field of Study</option>
+                            <option value="education.0.institution">Latest Institution</option>
+                            <option value="education.0.graduationYear">Latest Graduation Year</option>
+                        </optgroup>
+                    </select>
+                </div>
+            </div>
+            <div class="row mt-3" id="conditionalOptions_${mappingId}" style="display: none;">
+                <div class="col-md-6">
+                    <label class="form-label">Options/Values</label>
+                    <textarea class="form-control field-options" rows="3" placeholder="For select/radio/checkbox fields, enter options (one per line)"></textarea>
+                    <small class="text-muted">For checkboxes/radios: value=display text</small>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label">Mapping Logic</label>
+                    <textarea class="form-control mapping-logic" rows="3" placeholder="Custom logic for complex mappings"></textarea>
+                    <small class="text-muted">Advanced: JavaScript code for complex field handling</small>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    container.appendChild(mappingDiv);
+    this.updateBookmarkletPreview();
+};
+
+JobAutoFiller.prototype.removeFieldMapping = function(mappingId) {
+    const mapping = document.querySelector(`[data-mapping-id="${mappingId}"]`);
+    if (mapping) {
+        mapping.remove();
+        this.updateBookmarkletPreview();
+    }
+};
+
+JobAutoFiller.prototype.updateFieldTypeOptions = function(mappingId) {
+    const mapping = document.querySelector(`[data-mapping-id="${mappingId}"]`);
+    const fieldType = mapping.querySelector('.field-type').value;
+    const conditionalOptions = mapping.querySelector(`#conditionalOptions_${mappingId}`);
+    
+    if (fieldType === 'select' || fieldType === 'radio' || fieldType === 'checkbox' || fieldType === 'file') {
+        conditionalOptions.style.display = 'block';
+    } else {
+        conditionalOptions.style.display = 'none';
+    }
+    
+    this.updateBookmarkletPreview();
+};
+
+JobAutoFiller.prototype.updateBookmarkletPreview = function() {
+    const mappings = this.collectFieldMappings();
+    const code = this.generateCustomBookmarkletCode(mappings);
+    document.getElementById('bookmarkletPreview').value = code;
+};
+
+JobAutoFiller.prototype.collectFieldMappings = function() {
+    const mappings = [];
+    const container = document.getElementById('fieldMappingsContainer');
+    const mappingElements = container.querySelectorAll('[data-mapping-id]');
+    
+    mappingElements.forEach(element => {
+        const fieldType = element.querySelector('.field-type').value;
+        const selectorType = element.querySelector('.selector-type').value;
+        const selectorValue = element.querySelector('.selector-value').value;
+        const dataSource = element.querySelector('.data-source').value;
+        const fieldOptions = element.querySelector('.field-options')?.value || '';
+        const mappingLogic = element.querySelector('.mapping-logic')?.value || '';
+        
+        if (fieldType && selectorType && selectorValue && dataSource) {
+            mappings.push({
+                fieldType,
+                selectorType,
+                selectorValue,
+                dataSource,
+                fieldOptions,
+                mappingLogic
+            });
+        }
+    });
+    
+    return mappings;
+};
+
+JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
+    if (!mappings || mappings.length === 0) {
+        return '// No field mappings configured';
+    }
+    
+    this.collectData();
+    
+    let fillScript = '';
+    
+    mappings.forEach(mapping => {
+        const value = this.getDataValue(mapping.dataSource);
+        if (!value) return;
+        
+        const selector = this.buildSelector(mapping.selectorType, mapping.selectorValue);
+        
+        switch (mapping.fieldType) {
+            case 'input':
+            case 'textarea':
+                fillScript += `fillField(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
+                break;
+            case 'select':
+                fillScript += `selectOption(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
+                break;
+            case 'checkbox':
+            case 'radio':
+                fillScript += `checkField(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
+                break;
+            case 'file':
+                fillScript += `// File upload: ${selector} - Cannot be automated for security reasons\n`;
+                break;
+        }
+    });
+    
+    const bookmarkletCode = `(function(){
+        try {
+            const fillField = (selectors, value) => {
+                if (!value) return;
+                selectors.forEach(selector => {
+                    const elements = document.querySelectorAll(selector);
+                    elements.forEach(el => {
+                        if (el && !el.value && el.type !== 'file') {
+                            el.value = value;
+                            el.dispatchEvent(new Event('input', {bubbles: true}));
+                            el.dispatchEvent(new Event('change', {bubbles: true}));
+                            el.dispatchEvent(new Event('blur', {bubbles: true}));
+                        }
+                    });
+                });
+            };
+            
+            const selectOption = (selectors, value) => {
+                if (!value) return;
+                selectors.forEach(selector => {
+                    const elements = document.querySelectorAll(selector);
+                    elements.forEach(el => {
+                        if (el.tagName === 'SELECT') {
+                            const options = el.querySelectorAll('option');
+                            options.forEach(option => {
+                                if (option.value.toLowerCase().includes(value.toLowerCase()) || 
+                                    option.textContent.toLowerCase().includes(value.toLowerCase())) {
+                                    el.value = option.value;
+                                    el.dispatchEvent(new Event('change', {bubbles: true}));
+                                    el.dispatchEvent(new Event('blur', {bubbles: true}));
+                                    return;
+                                }
+                            });
+                        }
+                    });
+                });
+            };
+            
+            const checkField = (selectors, value) => {
+                if (!value) return;
+                selectors.forEach(selector => {
+                    const elements = document.querySelectorAll(selector);
+                    elements.forEach(el => {
+                        if ((el.type === 'checkbox' || el.type === 'radio') && 
+                            (el.value.toLowerCase() === value.toLowerCase() || 
+                             el.nextElementSibling?.textContent.toLowerCase().includes(value.toLowerCase()))) {
+                            el.checked = true;
+                            el.dispatchEvent(new Event('change', {bubbles: true}));
+                        }
+                    });
+                });
+            };
+            
+            ${fillScript}
+            
+            alert('Custom auto-fill completed! Please review the filled information.');
+        } catch(e) {
+            alert('Auto-fill error: ' + e.message);
+        }
+    })();`;
+    
+    return bookmarkletCode;
+};
+
+JobAutoFiller.prototype.buildSelector = function(selectorType, selectorValue) {
+    switch (selectorType) {
+        case 'id':
+            return `#${selectorValue}`;
+        case 'name':
+            return `[name="${selectorValue}"]`;
+        case 'label':
+            return `label:contains("${selectorValue}") + input, label:contains("${selectorValue}") + select, label:contains("${selectorValue}") + textarea`;
+        case 'placeholder':
+            return `[placeholder*="${selectorValue}" i]`;
+        case 'css':
+            return selectorValue;
+        default:
+            return selectorValue;
+    }
+};
+
+JobAutoFiller.prototype.getDataValue = function(dataPath) {
+    const parts = dataPath.split('.');
+    let value = this.data;
+    
+    for (const part of parts) {
+        if (value && typeof value === 'object') {
+            value = value[part];
+        } else {
+            return '';
+        }
+    }
+    
+    return value || '';
+};
+
+JobAutoFiller.prototype.saveCustomBookmarklet = function() {
+    const name = document.getElementById('customBookmarkletName').value.trim();
+    if (!name) {
+        this.showToast('Please enter a bookmarklet name', 'error');
+        return;
+    }
+    
+    const mappings = this.collectFieldMappings();
+    if (mappings.length === 0) {
+        this.showToast('Please add at least one field mapping', 'error');
+        return;
+    }
+    
+    const bookmarkletId = 'custom_' + Date.now();
+    const bookmarklet = {
+        id: bookmarkletId,
+        name: name,
+        mappings: mappings,
+        code: this.generateCustomBookmarkletCode(mappings),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+    
+    // Initialize custom bookmarklets if needed
+    if (!this.customBookmarklets) {
+        this.customBookmarklets = {};
+    }
+    
+    this.customBookmarklets[bookmarkletId] = bookmarklet;
+    this.saveCustomBookmarkletsToStorage();
+    this.renderSavedBookmarklets();
+    this.clearBookmarkletBuilder();
+    
+    this.showToast('Custom bookmarklet saved successfully!', 'success');
+};
+
+JobAutoFiller.prototype.copyCustomBookmarkletCode = function() {
+    const code = document.getElementById('bookmarkletPreview').value;
+    if (!code || code === '// No field mappings configured') {
+        this.showToast('No bookmarklet code to copy', 'error');
+        return;
+    }
+    
+    navigator.clipboard.writeText(code).then(() => {
+        this.showToast('Custom bookmarklet code copied to clipboard!', 'success');
+    }).catch(err => {
+        this.showToast('Failed to copy bookmarklet code', 'error');
+    });
+};
+
+JobAutoFiller.prototype.clearBookmarkletBuilder = function() {
+    document.getElementById('customBookmarkletName').value = '';
+    document.getElementById('fieldMappingsContainer').innerHTML = '';
+    document.getElementById('bookmarkletPreview').value = '';
+};
+
+JobAutoFiller.prototype.saveCustomBookmarkletsToStorage = function() {
+    if (this.customBookmarklets) {
+        localStorage.setItem('customBookmarklets', JSON.stringify(this.customBookmarklets));
+    }
+};
+
+JobAutoFiller.prototype.loadCustomBookmarkletsFromStorage = function() {
+    try {
+        const saved = localStorage.getItem('customBookmarklets');
+        if (saved) {
+            this.customBookmarklets = JSON.parse(saved);
+        } else {
+            this.customBookmarklets = {};
+        }
+    } catch (error) {
+        console.error('Error loading custom bookmarklets:', error);
+        this.customBookmarklets = {};
+    }
+};
+
+JobAutoFiller.prototype.renderSavedBookmarklets = function() {
+    const container = document.getElementById('savedBookmarkletsContainer');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    if (!this.customBookmarklets || Object.keys(this.customBookmarklets).length === 0) {
+        container.innerHTML = '<p class="text-muted">No custom bookmarklets saved yet. Create your first one above!</p>';
+        return;
+    }
+    
+    Object.entries(this.customBookmarklets).forEach(([id, bookmarklet]) => {
+        this.renderSavedBookmarklet(id, bookmarklet);
+    });
+};
+
+JobAutoFiller.prototype.renderSavedBookmarklet = function(id, bookmarklet) {
+    const container = document.getElementById('savedBookmarkletsContainer');
+    const div = document.createElement('div');
+    div.className = 'card mb-3';
+    div.dataset.bookmarkletId = id;
+    
+    div.innerHTML = `
+        <div class="card-body">
+            <div class="d-flex justify-content-between align-items-start">
+                <div class="flex-grow-1">
+                    <h6 class="mb-1">
+                        <i class="fas fa-cog text-primary"></i>
+                        ${bookmarklet.name}
+                    </h6>
+                    <small class="text-muted">
+                        ${bookmarklet.mappings.length} field mapping(s) • 
+                        Created: ${new Date(bookmarklet.createdAt).toLocaleDateString()}
+                    </small>
+                </div>
+                <div class="btn-group btn-group-sm">
+                    <a href="javascript:void(0)" class="btn btn-primary" 
+                       draggable="true" title="Drag to bookmarks bar"
+                       onclick="return false;">
+                        <i class="fas fa-magic"></i> ${bookmarklet.name}
+                    </a>
+                    <button class="btn btn-outline-secondary" onclick="app.copyCustomBookmarkletCodeById('${id}')">
+                        <i class="fas fa-copy"></i>
+                    </button>
+                    <button class="btn btn-outline-info" onclick="app.editCustomBookmarklet('${id}')">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-outline-warning" onclick="app.duplicateCustomBookmarklet('${id}')">
+                        <i class="fas fa-clone"></i>
+                    </button>
+                    <button class="btn btn-outline-danger" onclick="app.deleteCustomBookmarklet('${id}')">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    // Set the bookmarklet href
+    const bookmarkletLink = div.querySelector('a[draggable="true"]');
+    bookmarkletLink.href = bookmarklet.code;
+    
+    container.appendChild(div);
+};
+
+JobAutoFiller.prototype.copyCustomBookmarkletCodeById = function(bookmarkletId) {
+    if (!this.customBookmarklets || !this.customBookmarklets[bookmarkletId]) return;
+    
+    const code = this.customBookmarklets[bookmarkletId].code;
+    navigator.clipboard.writeText(code).then(() => {
+        this.showToast('Bookmarklet code copied to clipboard!', 'success');
+    }).catch(err => {
+        this.showToast('Failed to copy bookmarklet code', 'error');
+    });
+};
+
+JobAutoFiller.prototype.editCustomBookmarklet = function(bookmarkletId) {
+    if (!this.customBookmarklets || !this.customBookmarklets[bookmarkletId]) return;
+    
+    const bookmarklet = this.customBookmarklets[bookmarkletId];
+    
+    // Populate the builder form
+    document.getElementById('customBookmarkletName').value = bookmarklet.name;
+    document.getElementById('fieldMappingsContainer').innerHTML = '';
+    
+    // Add each mapping
+    bookmarklet.mappings.forEach(mapping => {
+        this.addFieldMapping();
+        const lastMapping = document.querySelector('#fieldMappingsContainer [data-mapping-id]:last-child');
+        
+        lastMapping.querySelector('.field-type').value = mapping.fieldType;
+        lastMapping.querySelector('.selector-type').value = mapping.selectorType;
+        lastMapping.querySelector('.selector-value').value = mapping.selectorValue;
+        lastMapping.querySelector('.data-source').value = mapping.dataSource;
+        
+        if (mapping.fieldOptions) {
+            lastMapping.querySelector('.field-options').value = mapping.fieldOptions;
+        }
+        if (mapping.mappingLogic) {
+            lastMapping.querySelector('.mapping-logic').value = mapping.mappingLogic;
+        }
+        
+        this.updateFieldTypeOptions(lastMapping.dataset.mappingId);
+    });
+    
+    this.updateBookmarkletPreview();
+    
+    // Delete the original
+    delete this.customBookmarklets[bookmarkletId];
+    this.saveCustomBookmarkletsToStorage();
+    this.renderSavedBookmarklets();
+    
+    this.showToast('Bookmarklet loaded for editing', 'info');
+};
+
+JobAutoFiller.prototype.duplicateCustomBookmarklet = function(bookmarkletId) {
+    if (!this.customBookmarklets || !this.customBookmarklets[bookmarkletId]) return;
+    
+    const original = this.customBookmarklets[bookmarkletId];
+    const newId = 'custom_' + Date.now();
+    
+    const duplicate = {
+        ...original,
+        id: newId,
+        name: original.name + ' (Copy)',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+    
+    duplicate.code = this.generateCustomBookmarkletCode(duplicate.mappings);
+    
+    this.customBookmarklets[newId] = duplicate;
+    this.saveCustomBookmarkletsToStorage();
+    this.renderSavedBookmarklets();
+    
+    this.showToast('Bookmarklet duplicated successfully!', 'success');
+};
+
+JobAutoFiller.prototype.deleteCustomBookmarklet = function(bookmarkletId) {
+    if (!this.customBookmarklets || !this.customBookmarklets[bookmarkletId]) return;
+    
+    const bookmarklet = this.customBookmarklets[bookmarkletId];
+    if (confirm(`Delete "${bookmarklet.name}" bookmarklet?`)) {
+        delete this.customBookmarklets[bookmarkletId];
+        this.saveCustomBookmarkletsToStorage();
+        this.renderSavedBookmarklets();
+        this.showToast('Bookmarklet deleted', 'success');
+    }
+};
+
+JobAutoFiller.prototype.initializeCustomBookmarklets = function() {
+    this.loadCustomBookmarkletsFromStorage();
+    this.renderSavedBookmarklets();
+    
+    // Add event listeners for real-time preview updates
+    const container = document.getElementById('fieldMappingsContainer');
+    if (container) {
+        container.addEventListener('input', () => {
+            this.updateBookmarkletPreview();
+        });
+        container.addEventListener('change', () => {
+            this.updateBookmarkletPreview();
+        });
+    }
+};
+
 // Skills reordering functions
 JobAutoFiller.prototype.moveSkillCategoryUp = function(categoryKey) {
     const container = document.getElementById('skillsContainer');

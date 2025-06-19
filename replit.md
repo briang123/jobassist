@@ -165,6 +165,7 @@ Changelog:
 - June 19, 2025: Improved default template button clarity by adding text labels - buttons now show "Set Default" when not selected and "Default" when active, making their purpose immediately clear
 - June 19, 2025: Updated cover letter export formatting to use Calibri font, 11pt size, and 1.15 line spacing for professional document appearance
 - June 19, 2025: Removed bold formatting from header information in exported cover letters for cleaner presentation
+- June 19, 2025: Created comprehensive custom bookmarklet configuration tool allowing users to build personalized auto-fill scripts for specific job application forms with field type support (text, dropdown, checkbox, radio, textarea, file), multiple selector types (ID, name, label text, placeholder, CSS), data source mapping from all user information categories, save/edit/duplicate/delete functionality, and drag-to-bookmark-bar capability for maximum flexibility
 ```
 
 ## User Preferences
