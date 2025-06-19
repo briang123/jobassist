@@ -3047,13 +3047,8 @@ JobAutoFiller.prototype.moveSkillCategoryDown = function(categoryKey) {
 JobAutoFiller.prototype.addCoverLetter = function() {
     const nameInput = document.getElementById('newCoverLetterName');
     const templateSelect = document.getElementById('templateSelect');
-    const name = nameInput.value.trim();
+    const name = nameInput.value.trim() || 'Untitled Cover Letter';
     const selectedTemplate = templateSelect.value;
-    
-    if (!name) {
-        this.showToast('Please enter a cover letter name', 'error');
-        return;
-    }
     
     if (!this.currentProfile) {
         this.showToast('Please create a profile first', 'error');
@@ -3107,7 +3102,7 @@ JobAutoFiller.prototype.renderCoverLetter = function(letterId, coverLetter) {
                 <div class="d-flex justify-content-between align-items-center">
                     <h6 class="mb-0">
                         <i class="fas fa-file-alt text-primary"></i>
-                        <span class="cover-letter-name">${coverLetter.name}</span>
+                        <span class="cover-letter-name" onclick="app.editCoverLetterName('${letterId}')" style="cursor: pointer;" title="Click to edit name">${coverLetter.name}</span>
                     </h6>
                     <div class="btn-group btn-group-sm">
                         <button class="btn btn-outline-warning" onclick="app.saveAsTemplate('${letterId}')" title="Save as Template">
@@ -3146,6 +3141,29 @@ JobAutoFiller.prototype.renderCoverLetter = function(letterId, coverLetter) {
         `;
         
         container.appendChild(div);
+};
+
+JobAutoFiller.prototype.editCoverLetterName = function(letterId) {
+    if (!this.currentProfile || !this.profiles[this.currentProfile] || 
+        !this.profiles[this.currentProfile].coverLetters || 
+        !this.profiles[this.currentProfile].coverLetters[letterId]) {
+        return;
+    }
+    
+    const coverLetter = this.profiles[this.currentProfile].coverLetters[letterId];
+    const nameSpan = document.querySelector(`[data-letter-id="${letterId}"] .cover-letter-name`);
+    if (!nameSpan) return;
+    
+    const currentName = coverLetter.name;
+    const newName = prompt('Enter new cover letter name:', currentName);
+    
+    if (newName && newName.trim() && newName.trim() !== currentName) {
+        coverLetter.name = newName.trim();
+        coverLetter.updatedAt = new Date().toISOString();
+        nameSpan.textContent = newName.trim();
+        this.saveToLocalStorage();
+        this.showToast('Cover letter name updated', 'success');
+    }
 };
 
 JobAutoFiller.prototype.updateCoverLetterContent = function(letterId, content) {
@@ -3396,8 +3414,8 @@ JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
                     <small class="text-muted">Created: ${new Date(template.createdAt).toLocaleDateString()}</small>
                 </div>
                 <div class="btn-group btn-group-sm">
-                    <button class="btn ${template.isDefault ? 'btn-primary' : 'btn-outline-secondary'}" onclick="app.setDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Default Template' : 'Set as Default'}">
-                        <i class="fas fa-star${template.isDefault ? '' : '-o'}" style="color: ${template.isDefault ? '#ffc107' : '#6c757d'};"></i>
+                    <button class="btn ${template.isDefault ? 'btn-warning' : 'btn-outline-warning'}" onclick="app.setDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Default Template' : 'Set as Default'}">
+                        <i class="fas fa-star${template.isDefault ? '' : '-o'}"></i>
                     </button>
                     <button class="btn btn-outline-primary" onclick="app.toggleTemplateEdit('${templateId}')" title="Edit Template">
                         <i class="fas fa-edit"></i>
@@ -3730,16 +3748,16 @@ JobAutoFiller.prototype.updateAllStarButtons = function() {
         
         if (starButton && starIcon) {
             if (template.isDefault) {
-                starButton.className = 'btn btn-primary btn-sm';
+                starButton.className = 'btn btn-warning btn-sm';
                 starIcon.className = 'fas fa-star';
-                starIcon.style.color = '#ffc107';
                 starButton.title = 'Default Template';
             } else {
-                starButton.className = 'btn btn-outline-secondary btn-sm';
+                starButton.className = 'btn btn-outline-warning btn-sm';
                 starIcon.className = 'fas fa-star-o';
-                starIcon.style.color = '#6c757d';
                 starButton.title = 'Set as Default';
             }
+            // Remove inline styles
+            starIcon.style.color = '';
         }
     });
 };

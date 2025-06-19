@@ -159,6 +159,9 @@ Changelog:
 - June 19, 2025: Added template name editing functionality allowing users to rename cover letter templates after creation through inline editing interface
 - June 19, 2025: Fixed template name saving issue and improved default template persistence with better visual feedback using blue button and yellow star for default templates
 - June 19, 2025: Enhanced template management with immediate UI updates for name changes and proper star button state management across all templates
+- June 19, 2025: Made cover letter names optional at creation - defaults to "Untitled Cover Letter" and can be edited by clicking the name
+- June 19, 2025: Improved default template button visibility using warning colors (yellow/orange) for better visual distinction when templates are not selected as default
+- June 19, 2025: Added inline cover letter name editing functionality allowing users to rename cover letters after creation by clicking the name
 ```
 
 ## User Preferences
