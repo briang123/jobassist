@@ -3498,41 +3498,29 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
         console.error('Error encoding resume files:', e);
     }
     
-    // Create a minimal bookmarklet with proper escaping
-    let bookmarkletScript = '';
+    // Create ultra-simple bookmarklet that avoids all potential syntax issues
+    const fillCommands = [];
     
     mappings.forEach(mapping => {
         const value = this.getDataValue(mapping.dataSource);
         if (!value) return;
         
-        const selector = this.buildSelector(mapping.selectorType, mapping.selectorValue);
-        const safeValue = value.replace(/'/g, "\\'").replace(/\n/g, ' ').replace(/\r/g, '');
+        // Strip all problematic characters completely 
+        const cleanValue = value.replace(/['"\\`\n\r\t]/g, ' ').replace(/\s+/g, ' ').trim();
+        const cleanSelector = mapping.selectorValue.replace(/['"\\`]/g, '');
         
-        if (selector.startsWith('LABEL_TEXT:')) {
-            const labelText = selector.substring(11).replace(/'/g, "\\'");
-            bookmarkletScript += `
-var labels=document.querySelectorAll('label');
-for(var i=0;i<labels.length;i++){
-    if(labels[i].textContent.toLowerCase().indexOf('${labelText.toLowerCase()}')!==-1){
-        var field=labels[i].querySelector('input,select,textarea')||document.getElementById(labels[i].getAttribute('for'));
-        if(field&&!field.value){
-            field.value='${safeValue}';
-            field.dispatchEvent(new Event('input',{bubbles:true}));
-            field.dispatchEvent(new Event('change',{bubbles:true}));
-        }
-        break;
-    }
-}`;
-        } else {
-            bookmarkletScript += `
-var el=document.querySelector('${selector}');
-if(el&&!el.value){
-    el.value='${safeValue}';
-    el.dispatchEvent(new Event('input',{bubbles:true}));
-    el.dispatchEvent(new Event('change',{bubbles:true}));
-}`;
+        if (mapping.selectorType === 'id') {
+            fillCommands.push(`var e=document.getElementById("${cleanSelector}");if(e&&!e.value)e.value="${cleanValue}";`);
+        } else if (mapping.selectorType === 'name') {
+            fillCommands.push(`var e=document.querySelector("[name=${cleanSelector}]");if(e&&!e.value)e.value="${cleanValue}";`);
+        } else if (mapping.selectorType === 'label') {
+            const cleanLabel = mapping.selectorValue.replace(/['"\\`]/g, '').toLowerCase();
+            fillCommands.push(`var ls=document.querySelectorAll("label");for(var i=0;i<ls.length;i++){if(ls[i].textContent.toLowerCase().indexOf("${cleanLabel}")>-1){var f=ls[i].querySelector("input,select,textarea")||document.getElementById(ls[i].getAttribute("for"));if(f&&!f.value){f.value="${cleanValue}";break;}}}`);
         }
     });
+    
+    const script = fillCommands.join('');
+    const bookmarkletCode = `javascript:(function(){${script}alert("Done");})();`;
     
     return bookmarkletCode;
 };
