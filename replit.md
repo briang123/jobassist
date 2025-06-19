@@ -171,6 +171,8 @@ Changelog:
 - June 19, 2025: Added paste functionality for configuration import, allowing users to directly paste JSON configurations instead of requiring file uploads for faster workflow
 - June 19, 2025: Redesigned custom bookmarklet builder layout with expanded field mapping area, organized control sections, and improved visual hierarchy for better usability
 - June 19, 2025: Fixed bookmarklet functionality by adding javascript: prefix, implementing proper label text matching without CSS :contains() pseudo-selector, and added helpful tooltips to all action buttons
+- June 19, 2025: Enhanced data source options with dynamic field detection, including all government questions, work experience entries, skills categories, custom fields, and education records from user's actual data
+- June 19, 2025: Fixed custom bookmarklet persistence by implementing automatic regeneration from localStorage on app restart, ensuring saved bookmarklets remain functional with current data
 ```
 
 ## User Preferences

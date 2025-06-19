@@ -2622,6 +2622,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
 
     // Bookmarklet Functions
     setupBookmarklets() {
+        // Setup predefined bookmarklets
         const personalBookmarklet = document.getElementById('personalInfoBookmarklet');
         const governmentBookmarklet = document.getElementById('governmentBookmarklet');
         const greenhouseBookmarklet = document.getElementById('greenhouseBookmarklet');
@@ -2647,6 +2648,30 @@ Certifications: ${this.data.skills.certifications || ''}`;
         if (formAnalyzerBookmarklet) {
             formAnalyzerBookmarklet.href = 'javascript:' + this.generateFormAnalyzerBookmarklet();
         }
+        
+        // Regenerate custom bookmarklets from localStorage
+        this.regenerateCustomBookmarklets();
+    }
+    
+    regenerateCustomBookmarklets() {
+        if (!this.customBookmarklets) return;
+        
+        // Update all saved custom bookmarklets with fresh code
+        Object.keys(this.customBookmarklets).forEach(bookmarkletId => {
+            const bookmarklet = this.customBookmarklets[bookmarkletId];
+            if (bookmarklet && bookmarklet.mappings) {
+                // Regenerate the code with current data
+                const newCode = this.generateCustomBookmarkletCode(bookmarklet.mappings);
+                bookmarklet.code = newCode;
+                bookmarklet.updatedAt = new Date().toISOString();
+            }
+        });
+        
+        // Save updated bookmarklets back to localStorage
+        this.saveCustomBookmarkletsToStorage();
+        
+        // Re-render the saved bookmarklets with updated hrefs
+        this.renderSavedBookmarklets();
     }
 
     generateBookmarkletCode(type) {
@@ -3038,6 +3063,9 @@ JobAutoFiller.prototype.addFieldMapping = function() {
     mappingDiv.className = 'card mb-3';
     mappingDiv.dataset.mappingId = mappingId;
     
+    // Generate data source options based on current data
+    const dataSourceOptions = this.generateDataSourceOptions();
+    
     mappingDiv.innerHTML = `
         <div class="card-body">
             <div class="d-flex justify-content-between align-items-start mb-3">
@@ -3076,39 +3104,7 @@ JobAutoFiller.prototype.addFieldMapping = function() {
                 <div class="col-md-3">
                     <label class="form-label">Data Source</label>
                     <select class="form-control data-source">
-                        <optgroup label="Personal Info">
-                            <option value="personal.firstName">First Name</option>
-                            <option value="personal.lastName">Last Name</option>
-                            <option value="personal.email">Email</option>
-                            <option value="personal.phone">Phone</option>
-                            <option value="personal.streetAddress">Street Address</option>
-                            <option value="personal.city">City</option>
-                            <option value="personal.state">State</option>
-                            <option value="personal.zipCode">ZIP Code</option>
-                            <option value="personal.country">Country</option>
-                            <option value="personal.linkedIn">LinkedIn URL</option>
-                            <option value="personal.website">Website</option>
-                        </optgroup>
-                        <optgroup label="Government Questions">
-                            <option value="government.workAuthorization">Work Authorization</option>
-                            <option value="government.citizenship">Citizenship</option>
-                            <option value="government.veteran">Veteran Status</option>
-                            <option value="government.disability">Disability Status</option>
-                            <option value="government.race">Race/Ethnicity</option>
-                            <option value="government.gender">Gender</option>
-                            <option value="government.salaryRange">Salary Range</option>
-                            <option value="government.currentCompany">Current Company</option>
-                            <option value="government.remoteWork">Remote Work</option>
-                        </optgroup>
-                        <optgroup label="Custom Fields">
-                            <option value="custom.professionalSummary">Professional Summary</option>
-                        </optgroup>
-                        <optgroup label="Education">
-                            <option value="education.0.degree">Latest Degree</option>
-                            <option value="education.0.field">Latest Field of Study</option>
-                            <option value="education.0.institution">Latest Institution</option>
-                            <option value="education.0.graduationYear">Latest Graduation Year</option>
-                        </optgroup>
+                        ${dataSourceOptions}
                     </select>
                 </div>
             </div>
@@ -3818,6 +3814,132 @@ JobAutoFiller.prototype.generateSampleConfiguration = function() {
     URL.revokeObjectURL(url);
     
     this.showToast('Sample configuration downloaded!', 'success');
+};
+
+JobAutoFiller.prototype.generateDataSourceOptions = function() {
+    // Collect current data to build dynamic options
+    this.collectData();
+    
+    let options = '';
+    
+    // Personal Information
+    options += `<optgroup label="Personal Information">
+        <option value="personal.firstName">First Name</option>
+        <option value="personal.lastName">Last Name</option>
+        <option value="personal.email">Email</option>
+        <option value="personal.phone">Phone</option>
+        <option value="personal.streetAddress">Street Address</option>
+        <option value="personal.city">City</option>
+        <option value="personal.state">State</option>
+        <option value="personal.zipCode">ZIP Code</option>
+        <option value="personal.country">Country</option>
+        <option value="personal.linkedIn">LinkedIn URL</option>
+        <option value="personal.website">Website</option>
+    </optgroup>`;
+    
+    // Government Questions - check all available fields
+    if (this.data.government) {
+        options += `<optgroup label="Government Questions">`;
+        const governmentFields = {
+            'workAuthorization': 'Work Authorization',
+            'citizenship': 'Citizenship',
+            'sponsorship': 'Visa Sponsorship',
+            'veteran': 'Veteran Status',
+            'disability': 'Disability Status',
+            'race': 'Race/Ethnicity',
+            'gender': 'Gender',
+            'salaryRange': 'Salary Range',
+            'currentCompany': 'Current Company',
+            'remoteWork': 'Remote Work',
+            'federalEmployee': 'Federal Employee',
+            'clearanceLevel': 'Security Clearance Level',
+            'clearanceStatus': 'Clearance Status',
+            'investigationDate': 'Investigation Date',
+            'polygraphStatus': 'Polygraph Status',
+            'educationLevel': 'Education Level',
+            'willingToRelocate': 'Willing to Relocate',
+            'preferredLocation': 'Preferred Location',
+            'availableStartDate': 'Available Start Date',
+            'travelAvailability': 'Travel Availability',
+            'backgroundInvestigation': 'Background Investigation'
+        };
+        
+        for (const [key, label] of Object.entries(governmentFields)) {
+            options += `<option value="government.${key}">${label}</option>`;
+        }
+        options += `</optgroup>`;
+    }
+    
+    // Work Experience - include all entries
+    if (this.currentProfile && this.profiles[this.currentProfile] && this.profiles[this.currentProfile].experience) {
+        const experience = this.profiles[this.currentProfile].experience;
+        if (experience.length > 0) {
+            options += `<optgroup label="Work Experience">`;
+            experience.forEach((exp, index) => {
+                const prefix = index === 0 ? 'Latest' : `${index + 1}${this.getOrdinalSuffix(index + 1)}`;
+                options += `
+                    <option value="experience.${index}.title">${prefix} Job Title</option>
+                    <option value="experience.${index}.company">${prefix} Company</option>
+                    <option value="experience.${index}.startDate">${prefix} Start Date</option>
+                    <option value="experience.${index}.endDate">${prefix} End Date</option>
+                    <option value="experience.${index}.location">${prefix} Location</option>
+                    <option value="experience.${index}.type">${prefix} Employment Type</option>
+                    <option value="experience.${index}.description">${prefix} Description</option>
+                `;
+            });
+            options += `</optgroup>`;
+        }
+    }
+    
+    // Skills - include all skill categories from current profile
+    if (this.currentProfile && this.profiles[this.currentProfile] && this.profiles[this.currentProfile].skills) {
+        const skills = this.profiles[this.currentProfile].skills;
+        if (Object.keys(skills).length > 0) {
+            options += `<optgroup label="Skills & Categories">`;
+            for (const [categoryKey, categoryData] of Object.entries(skills)) {
+                const title = categoryData.title || this.formatCategoryTitle(categoryKey);
+                options += `<option value="skills.${categoryKey}">${title}</option>`;
+            }
+            options += `</optgroup>`;
+        }
+    }
+    
+    // Custom Fields - include all custom fields
+    if (this.data.custom) {
+        options += `<optgroup label="Custom Fields">`;
+        for (const [key, value] of Object.entries(this.data.custom)) {
+            const label = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+            options += `<option value="custom.${key}">${label}</option>`;
+        }
+        options += `</optgroup>`;
+    }
+    
+    // Education - include all education entries
+    if (this.data.education && this.data.education.length > 0) {
+        options += `<optgroup label="Education">`;
+        this.data.education.forEach((edu, index) => {
+            const prefix = index === 0 ? 'Latest' : `${index + 1}${this.getOrdinalSuffix(index + 1)}`;
+            options += `
+                <option value="education.${index}.degree">${prefix} Degree</option>
+                <option value="education.${index}.field">${prefix} Field of Study</option>
+                <option value="education.${index}.institution">${prefix} Institution</option>
+                <option value="education.${index}.graduationYear">${prefix} Graduation Year</option>
+            `;
+        });
+        options += `</optgroup>`;
+    }
+    
+    return options;
+};
+
+JobAutoFiller.prototype.getOrdinalSuffix = function(num) {
+    if (num >= 11 && num <= 13) return 'th';
+    switch (num % 10) {
+        case 1: return 'st';
+        case 2: return 'nd';
+        case 3: return 'rd';
+        default: return 'th';
+    }
 };
 
 JobAutoFiller.prototype.generateFormAnalyzerBookmarklet = function() {
