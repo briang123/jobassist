@@ -3252,7 +3252,7 @@ JobAutoFiller.prototype.addFieldMapping = function() {
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Selector Type</label>
-                    <select class="form-control selector-type">
+                    <select class="form-control selector-type" onchange="app.updateBookmarkletPreview()">
                         <option value="id">ID</option>
                         <option value="name">Name</option>
                         <option value="label">Label Text</option>
@@ -3262,11 +3262,11 @@ JobAutoFiller.prototype.addFieldMapping = function() {
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Selector Value</label>
-                    <input type="text" class="form-control selector-value" placeholder="e.g., firstName, #email, [name='phone']">
+                    <input type="text" class="form-control selector-value" placeholder="e.g., firstName, #email, [name='phone']" oninput="app.updateBookmarkletPreview()">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Data Source</label>
-                    <select class="form-control data-source">
+                    <select class="form-control data-source" onchange="app.updateBookmarkletPreview()">
                         ${dataSourceOptions}
                     </select>
                 </div>
@@ -3274,12 +3274,12 @@ JobAutoFiller.prototype.addFieldMapping = function() {
             <div class="row mt-3" id="conditionalOptions_${mappingId}" style="display: none;">
                 <div class="col-md-6">
                     <label class="form-label">Options/Values</label>
-                    <textarea class="form-control field-options" rows="3" placeholder="For select/radio/checkbox fields, enter options (one per line)"></textarea>
+                    <textarea class="form-control field-options" rows="3" placeholder="For select/radio/checkbox fields, enter options (one per line)" oninput="app.updateBookmarkletPreview()"></textarea>
                     <small class="text-muted">For checkboxes/radios: value=display text</small>
                 </div>
                 <div class="col-md-6">
                     <label class="form-label">Mapping Logic</label>
-                    <textarea class="form-control mapping-logic" rows="3" placeholder="Custom logic for complex mappings"></textarea>
+                    <textarea class="form-control mapping-logic" rows="3" placeholder="Custom logic for complex mappings" oninput="app.updateBookmarkletPreview()"></textarea>
                     <small class="text-muted">Advanced: JavaScript code for complex field handling</small>
                 </div>
             </div>
@@ -3316,6 +3316,23 @@ JobAutoFiller.prototype.updateBookmarkletPreview = function() {
     const mappings = this.collectFieldMappings();
     const code = this.generateCustomBookmarkletCode(mappings);
     document.getElementById('bookmarkletPreview').value = code;
+    
+    // Also update any saved bookmarklets that need regeneration
+    this.regenerateCustomBookmarklets();
+};
+
+JobAutoFiller.prototype.regenerateCustomBookmarklets = function() {
+    if (!this.customBookmarklets) return;
+    
+    // Regenerate code for all saved bookmarklets with current data
+    Object.keys(this.customBookmarklets).forEach(bookmarkletId => {
+        const bookmarklet = this.customBookmarklets[bookmarkletId];
+        bookmarklet.code = this.generateCustomBookmarkletCode(bookmarklet.mappings);
+        bookmarklet.updatedAt = new Date().toISOString();
+    });
+    
+    this.saveCustomBookmarkletsToStorage();
+    this.renderSavedBookmarklets();
 };
 
 JobAutoFiller.prototype.collectFieldMappings = function() {
@@ -3394,9 +3411,10 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
         }
     });
     
-    // Get resume files from current profile
+    // Only include resume files if there are file upload mappings
     let resumeFiles = [];
-    if (this.currentProfile && this.profiles[this.currentProfile] && this.profiles[this.currentProfile].resumeFiles) {
+    const hasFileUploads = mappings.some(mapping => mapping.fieldType === 'file');
+    if (hasFileUploads && this.currentProfile && this.profiles[this.currentProfile] && this.profiles[this.currentProfile].resumeFiles) {
         resumeFiles = this.profiles[this.currentProfile].resumeFiles.map(resume => ({
             name: resume.name,
             type: resume.type,
