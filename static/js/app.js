@@ -42,13 +42,42 @@ class JobAutoFiller {
             this.loadCustomBookmarkletsFromStorage();
             this.renderResumeFiles();
             
-            // Add debug function to window for manual localStorage inspection
+            // Add debug and recovery functions
             window.debugBookmarklets = () => {
                 console.log('=== BOOKMARKLET DEBUG ===');
                 console.log('localStorage customBookmarklets:', localStorage.getItem('customBookmarklets'));
                 console.log('Current this.customBookmarklets:', this.customBookmarklets);
                 console.log('Keys in memory:', this.customBookmarklets ? Object.keys(this.customBookmarklets) : 'undefined');
+                
+                // Check for backups
+                const allKeys = Object.keys(localStorage);
+                const backupKeys = allKeys.filter(key => key.startsWith('customBookmarklets_backup_'));
+                console.log('Available backups:', backupKeys);
+                backupKeys.forEach(key => {
+                    const backup = localStorage.getItem(key);
+                    console.log(`${key}:`, backup ? JSON.parse(backup) : 'null');
+                });
+                
                 this.renderSavedBookmarklets();
+            };
+            
+            window.recoverBookmarklets = () => {
+                const allKeys = Object.keys(localStorage);
+                const backupKeys = allKeys.filter(key => key.startsWith('customBookmarklets_backup_')).sort().reverse();
+                
+                if (backupKeys.length > 0) {
+                    const latestBackup = backupKeys[0];
+                    const backupData = localStorage.getItem(latestBackup);
+                    if (backupData) {
+                        localStorage.setItem('customBookmarklets', backupData);
+                        this.loadCustomBookmarkletsFromStorage();
+                        console.log('Recovered bookmarklets from:', latestBackup);
+                        this.showToast('Bookmarklets recovered from backup!', 'success');
+                    }
+                } else {
+                    console.log('No backups found');
+                    this.showToast('No backup data found to recover', 'error');
+                }
             };
         }, 100);
     }
@@ -3697,10 +3726,23 @@ JobAutoFiller.prototype.clearBookmarkletBuilder = function() {
 };
 
 JobAutoFiller.prototype.saveCustomBookmarkletsToStorage = function() {
-    if (this.customBookmarklets) {
+    if (this.customBookmarklets && Object.keys(this.customBookmarklets).length > 0) {
         const dataToSave = JSON.stringify(this.customBookmarklets);
         console.log('Saving bookmarklets to localStorage:', Object.keys(this.customBookmarklets).length, 'items');
-        console.log('Data being saved:', dataToSave.substring(0, 200) + '...');
+        
+        // Create backup before saving
+        const timestamp = new Date().toISOString();
+        const backupKey = `customBookmarklets_backup_${timestamp}`;
+        localStorage.setItem(backupKey, dataToSave);
+        
+        // Keep only last 5 backups
+        const allKeys = Object.keys(localStorage);
+        const backupKeys = allKeys.filter(key => key.startsWith('customBookmarklets_backup_')).sort();
+        while (backupKeys.length > 5) {
+            const oldestBackup = backupKeys.shift();
+            localStorage.removeItem(oldestBackup);
+        }
+        
         localStorage.setItem('customBookmarklets', dataToSave);
         
         // Verify it was saved
@@ -3714,7 +3756,7 @@ JobAutoFiller.prototype.loadCustomBookmarkletsFromStorage = function() {
         const saved = localStorage.getItem('customBookmarklets');
         console.log('Raw localStorage data:', saved);
         
-        if (saved && saved !== 'null' && saved !== '{}') {
+        if (saved && saved !== 'null') {
             this.customBookmarklets = JSON.parse(saved);
             console.log('Loaded custom bookmarklets:', Object.keys(this.customBookmarklets).length);
             console.log('Bookmarklet IDs:', Object.keys(this.customBookmarklets));
