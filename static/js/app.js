@@ -2847,80 +2847,33 @@ Certifications: ${this.data.skills.certifications || ''}`;
     generateGreenhouseFillScript(personalData, governmentData) {
         if (!personalData && !governmentData) return '';
         
-        let script = `
-        // Greenhouse-specific auto-fill using exact label text matching
-        const fillByLabel = (labelText, value) => {
-            if (!value) return;
-            
-            // Find label containing the exact text
-            const labels = Array.from(document.querySelectorAll('label'));
-            const targetLabel = labels.find(label => 
-                label.textContent.trim() === labelText || 
-                label.textContent.trim() === labelText + '*'
-            );
-            
-            if (targetLabel) {
-                // Find associated input/select element
-                let input = null;
-                
-                // Try by 'for' attribute
-                if (targetLabel.getAttribute('for')) {
-                    input = document.getElementById(targetLabel.getAttribute('for'));
-                }
-                
-                // Try by proximity (next sibling or parent's next element)
-                if (!input) {
-                    input = targetLabel.nextElementSibling;
-                    if (!input || (!input.matches('input') && !input.matches('select') && !input.matches('textarea'))) {
-                        const parent = targetLabel.parentElement;
-                        if (parent) {
-                            input = parent.querySelector('input, select, textarea');
-                        }
-                    }
-                }
-                
-                if (input && !input.value) {
-                    if (input.tagName === 'SELECT') {
-                        // Handle select elements
-                        const options = Array.from(input.options);
-                        const matchingOption = options.find(option => 
-                            option.value.toLowerCase().includes(value.toLowerCase()) ||
-                            option.textContent.toLowerCase().includes(value.toLowerCase())
-                        );
-                        if (matchingOption) {
-                            input.value = matchingOption.value;
-                            input.dispatchEvent(new Event('change', { bubbles: true }));
-                        }
-                    } else {
-                        // Handle input/textarea elements
-                        input.value = value;
-                        input.dispatchEvent(new Event('input', { bubbles: true }));
-                        input.dispatchEvent(new Event('change', { bubbles: true }));
-                    }
-                }
-            }
-        };
-        `;
+        let script = 'const fillByLabel=(labelText,value)=>{if(!value)return;const labels=Array.from(document.querySelectorAll("label"));const targetLabel=labels.find(label=>label.textContent.trim()===labelText||label.textContent.trim()===labelText+"*");if(targetLabel){let input=null;if(targetLabel.getAttribute("for")){input=document.getElementById(targetLabel.getAttribute("for"));}if(!input){input=targetLabel.nextElementSibling;if(!input||(!input.matches("input")&&!input.matches("select")&&!input.matches("textarea"))){const parent=targetLabel.parentElement;if(parent){input=parent.querySelector("input, select, textarea");}}}if(input&&!input.value){if(input.tagName==="SELECT"){const options=Array.from(input.options);const matchingOption=options.find(option=>option.value.toLowerCase().includes(value.toLowerCase())||option.textContent.toLowerCase().includes(value.toLowerCase()));if(matchingOption){input.value=matchingOption.value;input.dispatchEvent(new Event("change",{bubbles:true}));}}else{input.value=value;input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));}}}};';
         
         // Fill personal information using exact Greenhouse labels
         if (personalData) {
             if (personalData.firstName) {
-                script += `fillByLabel('First Name', '${personalData.firstName}');`;
+                const safeName = (personalData.firstName || '').replace(/"/g, '\\"').replace(/'/g, "\\'");
+                script += `fillByLabel("First Name","${safeName}");`;
             }
             if (personalData.lastName) {
-                script += `fillByLabel('Last Name', '${personalData.lastName}');`;
+                const safeName = (personalData.lastName || '').replace(/"/g, '\\"').replace(/'/g, "\\'");
+                script += `fillByLabel("Last Name","${safeName}");`;
             }
             if (personalData.email) {
-                script += `fillByLabel('Email', '${personalData.email}');`;
+                const safeEmail = (personalData.email || '').replace(/"/g, '\\"').replace(/'/g, "\\'");
+                script += `fillByLabel("Email","${safeEmail}");`;
             }
             if (personalData.phone) {
-                script += `fillByLabel('Phone', '${personalData.phone}');`;
+                const safePhone = (personalData.phone || '').replace(/"/g, '\\"').replace(/'/g, "\\'");
+                script += `fillByLabel("Phone","${safePhone}");`;
             }
             if (personalData.linkedin) {
-                script += `fillByLabel('LinkedIn Profile', '${personalData.linkedin}');`;
+                const safeLinkedIn = (personalData.linkedin || '').replace(/"/g, '\\"').replace(/'/g, "\\'");
+                script += `fillByLabel("LinkedIn Profile","${safeLinkedIn}");`;
             }
             if (personalData.portfolio) {
-                script += `fillByLabel('Website', '${personalData.portfolio}');`;
+                const safePortfolio = (personalData.portfolio || '').replace(/"/g, '\\"').replace(/'/g, "\\'");
+                script += `fillByLabel("Website","${safePortfolio}");`;
             }
         }
         
@@ -2928,21 +2881,22 @@ Certifications: ${this.data.skills.certifications || ''}`;
         if (governmentData) {
             if (governmentData.workAuthorized) {
                 const workAuthValue = governmentData.workAuthorized === 'yes' ? 'Yes' : 'No';
-                script += `fillByLabel('Are you authorized to work in the United States?', '${workAuthValue}');`;
+                script += `fillByLabel("Are you authorized to work in the United States?","${workAuthValue}");`;
             }
             
             if (governmentData.visaSponsorship || governmentData.requireSponsorship) {
                 const sponsorshipValue = (governmentData.visaSponsorship === 'yes' || governmentData.requireSponsorship === 'yes') ? 'Yes' : 'No';
-                script += `fillByLabel('Will you now, or in the future, require sponsorship for employment visa status (e.g. H-1B visa status)?', '${sponsorshipValue}');`;
+                script += `fillByLabel("Will you now, or in the future, require sponsorship for employment visa status (e.g. H-1B visa status)?","${sponsorshipValue}");`;
             }
             
             if (governmentData.salaryWithinRange) {
                 const salaryValue = governmentData.salaryWithinRange === 'yes' ? 'Yes' : 'No';
-                script += `fillByLabel('Does your salary fall within our estimated range for this role? If not, please specify your salary request.', '${salaryValue}');`;
+                script += `fillByLabel("Does your salary fall within our estimated range for this role? If not, please specify your salary request.","${salaryValue}");`;
             }
             
             if (governmentData.currentCompany) {
-                script += `fillByLabel('Where have you worked most recently (current company)?', '${governmentData.currentCompany}');`;
+                const safeCompany = (governmentData.currentCompany || '').replace(/"/g, '\\"').replace(/'/g, "\\'");
+                script += `fillByLabel("Where have you worked most recently (current company)?","${safeCompany}");`;
             }
             
             if (governmentData.gender) {
@@ -2950,26 +2904,26 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 if (genderValue === 'male') genderValue = 'Male';
                 else if (genderValue === 'female') genderValue = 'Female';
                 else if (genderValue === 'decline-to-self-identify') genderValue = 'Decline to self identify';
-                script += `fillByLabel('Gender', '${genderValue}');`;
+                script += `fillByLabel("Gender","${genderValue}");`;
             }
             
             if (governmentData.hispanic) {
                 const hispanicValue = governmentData.hispanic === 'yes' ? 'Yes' : 'No';
-                script += `fillByLabel('Are you Hispanic/Latino?', '${hispanicValue}');`;
+                script += `fillByLabel("Are you Hispanic/Latino?","${hispanicValue}");`;
             }
             
             if (governmentData.veteranStatus) {
                 let veteranValue = governmentData.veteranStatus;
                 if (veteranValue === 'not-veteran') veteranValue = 'I am not a protected veteran';
                 else if (veteranValue === 'disabled-veteran') veteranValue = 'I am a disabled veteran';
-                script += `fillByLabel('Veteran Status', '${veteranValue}');`;
+                script += `fillByLabel("Veteran Status","${veteranValue}");`;
             }
             
             if (governmentData.disabilityStatus) {
                 let disabilityValue = governmentData.disabilityStatus;
                 if (disabilityValue === 'yes') disabilityValue = 'Yes, I have a disability';
                 else if (disabilityValue === 'no') disabilityValue = 'No, I don\'t have a disability';
-                script += `fillByLabel('Disability Status', '${disabilityValue}');`;
+                script += `fillByLabel("Disability Status","${disabilityValue}");`;
             }
         }
         
