@@ -3409,6 +3409,10 @@ JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
             </div>
             <div class="template-edit-area" id="edit-${templateId}" style="display: none; margin-top: 15px;">
                 <div class="mb-3">
+                    <label class="form-label">Template Name</label>
+                    <input type="text" class="form-control" id="name-${templateId}" value="${template.name}">
+                </div>
+                <div class="mb-3">
                     <label class="form-label">Template Content</label>
                     <textarea class="form-control" rows="12" id="content-${templateId}">${template.content}</textarea>
                 </div>
@@ -3458,8 +3462,17 @@ JobAutoFiller.prototype.saveTemplate = function(templateId) {
         return;
     }
     
+    const nameInput = document.getElementById(`name-${templateId}`);
     const contentTextarea = document.getElementById(`content-${templateId}`);
+    if (!nameInput || !contentTextarea) return;
+    
+    const newName = nameInput.value.trim();
     const newContent = contentTextarea.value.trim();
+    
+    if (!newName) {
+        this.showToast('Template name cannot be empty', 'error');
+        return;
+    }
     
     if (newContent === '') {
         this.showToast('Template content cannot be empty', 'error');
@@ -3467,6 +3480,7 @@ JobAutoFiller.prototype.saveTemplate = function(templateId) {
     }
     
     // Update template
+    this.coverLetterTemplates[templateId].name = newName;
     this.coverLetterTemplates[templateId].content = newContent;
     this.coverLetterTemplates[templateId].updatedAt = new Date().toISOString();
     
@@ -3476,6 +3490,10 @@ JobAutoFiller.prototype.saveTemplate = function(templateId) {
     // Hide edit area
     this.toggleTemplateEdit(templateId);
     
+    // Refresh display to show new name
+    this.loadCoverLetterTemplates();
+    this.updateTemplateDropdown();
+    
     this.showToast('Template saved successfully!', 'success');
 };
 
@@ -3484,10 +3502,13 @@ JobAutoFiller.prototype.cancelTemplateEdit = function(templateId) {
         return;
     }
     
-    // Reset textarea content to original
+    // Reset name and content to original values
+    const nameInput = document.getElementById(`name-${templateId}`);
     const contentTextarea = document.getElementById(`content-${templateId}`);
-    const originalContent = this.coverLetterTemplates[templateId].content;
-    contentTextarea.value = originalContent;
+    const template = this.coverLetterTemplates[templateId];
+    
+    if (nameInput) nameInput.value = template.name;
+    if (contentTextarea) contentTextarea.value = template.content;
     
     // Hide edit area
     this.toggleTemplateEdit(templateId);

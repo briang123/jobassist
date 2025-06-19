@@ -156,6 +156,7 @@ Changelog:
 - June 19, 2025: Modified template system to preserve placeholder patterns ([Date], [Your Name], [your phone number], [your email]) in templates and only replace them when creating new cover letters from templates, ensuring templates remain reusable with dynamic placeholders
 - June 19, 2025: Added default template functionality allowing templates to be marked as default with star button, auto-selecting default template when creating new cover letters
 - June 19, 2025: Enhanced cover letter export font consistency using Times New Roman throughout PDF and Word documents for professional appearance
+- June 19, 2025: Added template name editing functionality allowing users to rename cover letter templates after creation through inline editing interface
 ```
 
 ## User Preferences
