@@ -41,6 +41,15 @@ class JobAutoFiller {
         setTimeout(() => {
             this.loadCustomBookmarkletsFromStorage();
             this.renderResumeFiles();
+            
+            // Add debug function to window for manual localStorage inspection
+            window.debugBookmarklets = () => {
+                console.log('=== BOOKMARKLET DEBUG ===');
+                console.log('localStorage customBookmarklets:', localStorage.getItem('customBookmarklets'));
+                console.log('Current this.customBookmarklets:', this.customBookmarklets);
+                console.log('Keys in memory:', this.customBookmarklets ? Object.keys(this.customBookmarklets) : 'undefined');
+                this.renderSavedBookmarklets();
+            };
         }, 100);
     }
 
@@ -3689,17 +3698,28 @@ JobAutoFiller.prototype.clearBookmarkletBuilder = function() {
 
 JobAutoFiller.prototype.saveCustomBookmarkletsToStorage = function() {
     if (this.customBookmarklets) {
-        localStorage.setItem('customBookmarklets', JSON.stringify(this.customBookmarklets));
+        const dataToSave = JSON.stringify(this.customBookmarklets);
+        console.log('Saving bookmarklets to localStorage:', Object.keys(this.customBookmarklets).length, 'items');
+        console.log('Data being saved:', dataToSave.substring(0, 200) + '...');
+        localStorage.setItem('customBookmarklets', dataToSave);
+        
+        // Verify it was saved
+        const verification = localStorage.getItem('customBookmarklets');
+        console.log('Verification - data retrieved immediately after save:', verification ? 'Success' : 'Failed');
     }
 };
 
 JobAutoFiller.prototype.loadCustomBookmarkletsFromStorage = function() {
     try {
         const saved = localStorage.getItem('customBookmarklets');
-        if (saved) {
+        console.log('Raw localStorage data:', saved);
+        
+        if (saved && saved !== 'null' && saved !== '{}') {
             this.customBookmarklets = JSON.parse(saved);
             console.log('Loaded custom bookmarklets:', Object.keys(this.customBookmarklets).length);
+            console.log('Bookmarklet IDs:', Object.keys(this.customBookmarklets));
         } else {
+            console.log('No bookmarklets found in localStorage');
             this.customBookmarklets = {};
         }
         
