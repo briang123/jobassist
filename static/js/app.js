@@ -33,6 +33,7 @@ class JobAutoFiller {
         this.updateProfileDisplay();
         this.loadCustomFields();
         this.loadCoverLetters();
+        this.loadCoverLetterTemplates();
         this.addCopyButtonsToTextareas();
         this.setupBookmarklets();
     }
@@ -89,6 +90,12 @@ class JobAutoFiller {
         const addCoverLetterBtn = document.getElementById('addCoverLetter');
         if (addCoverLetterBtn) {
             addCoverLetterBtn.addEventListener('click', () => this.addCoverLetter());
+        }
+        
+        // Cover letter templates events
+        const addTemplateBtn = document.getElementById('addTemplate');
+        if (addTemplateBtn) {
+            addTemplateBtn.addEventListener('click', () => this.addCoverLetterTemplate());
         }
         
         // Profile import event
@@ -1876,6 +1883,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         this.updateProfileDisplay();
         this.updateProfileStats();
         this.loadCoverLetters();
+        this.loadCoverLetterTemplates();
         this.saveProfiles();
         
         this.showToast(`Switched to profile: ${this.profiles[profileId].name}`, 'success');
@@ -3102,6 +3110,9 @@ JobAutoFiller.prototype.renderCoverLetter = function(letterId, coverLetter) {
                         <span class="cover-letter-name">${coverLetter.name}</span>
                     </h6>
                     <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-warning" onclick="app.saveAsTemplate('${letterId}')" title="Save as Template">
+                            <i class="fas fa-bookmark"></i>
+                        </button>
                         <button class="btn btn-outline-primary" onclick="app.duplicateCoverLetter('${letterId}')" title="Duplicate">
                             <i class="fas fa-copy"></i>
                         </button>
@@ -3284,6 +3295,202 @@ Sincerely,
 ${personal.firstName && personal.lastName ? `${personal.firstName} ${personal.lastName}` : '[Your Name]'}`;
 
     return template;
+};
+
+// Template Management Functions
+JobAutoFiller.prototype.addCoverLetterTemplate = function() {
+    const nameInput = document.getElementById('newTemplateName');
+    const name = nameInput.value.trim();
+    
+    if (!name) {
+        this.showToast('Please enter a template name', 'error');
+        return;
+    }
+    
+    // Generate unique ID
+    const templateId = 'template_' + Date.now();
+    
+    // Create template with sample content
+    const template = {
+        id: templateId,
+        name: name,
+        content: this.getSampleCoverLetterTemplate(),
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+    
+    // Initialize templates if needed
+    if (!this.coverLetterTemplates) {
+        this.coverLetterTemplates = {};
+    }
+    
+    this.coverLetterTemplates[templateId] = template;
+    
+    // Clear input and refresh display
+    nameInput.value = '';
+    this.renderTemplate(templateId, template);
+    this.updateTemplateDropdown();
+    this.saveTemplatesToLocalStorage();
+    
+    this.showToast('Template created successfully!', 'success');
+};
+
+JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
+    const container = document.getElementById('templatesContainer');
+    const div = document.createElement('div');
+    div.className = 'card mb-2';
+    div.dataset.templateId = templateId;
+    
+    div.innerHTML = `
+        <div class="card-body p-3">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h6 class="mb-1">
+                        <i class="fas fa-bookmark text-success"></i>
+                        <span class="template-name">${template.name}</span>
+                    </h6>
+                    <small class="text-muted">Created: ${new Date(template.createdAt).toLocaleDateString()}</small>
+                </div>
+                <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-primary" onclick="app.editTemplate('${templateId}')" title="Edit Template">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-outline-danger" onclick="app.removeTemplate('${templateId}')" title="Delete Template">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    container.appendChild(div);
+};
+
+JobAutoFiller.prototype.editTemplate = function(templateId) {
+    if (!this.coverLetterTemplates || !this.coverLetterTemplates[templateId]) {
+        return;
+    }
+    
+    const template = this.coverLetterTemplates[templateId];
+    const newContent = prompt('Edit template content:', template.content);
+    
+    if (newContent !== null && newContent.trim() !== '') {
+        template.content = newContent.trim();
+        template.updatedAt = new Date().toISOString();
+        this.saveTemplatesToLocalStorage();
+        this.showToast('Template updated successfully!', 'success');
+    }
+};
+
+JobAutoFiller.prototype.removeTemplate = function(templateId) {
+    if (!this.coverLetterTemplates || !this.coverLetterTemplates[templateId]) {
+        return;
+    }
+    
+    const template = this.coverLetterTemplates[templateId];
+    if (confirm(`Delete template "${template.name}"?`)) {
+        delete this.coverLetterTemplates[templateId];
+        
+        const element = document.querySelector(`[data-template-id="${templateId}"]`);
+        if (element) {
+            element.remove();
+        }
+        
+        this.updateTemplateDropdown();
+        this.saveTemplatesToLocalStorage();
+        this.showToast('Template deleted', 'success');
+    }
+};
+
+JobAutoFiller.prototype.updateTemplateDropdown = function() {
+    const select = document.getElementById('templateSelect');
+    if (!select) return;
+    
+    // Clear existing options except default
+    select.innerHTML = '<option value="">Default Template</option>';
+    
+    if (this.coverLetterTemplates) {
+        Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
+            const option = document.createElement('option');
+            option.value = id;
+            option.textContent = template.name;
+            select.appendChild(option);
+        });
+    }
+};
+
+JobAutoFiller.prototype.loadCoverLetterTemplates = function() {
+    const container = document.getElementById('templatesContainer');
+    if (!container) return;
+    
+    container.innerHTML = '';
+    
+    // Load templates from localStorage
+    this.loadTemplatesFromLocalStorage();
+    
+    if (this.coverLetterTemplates) {
+        Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
+            this.renderTemplate(id, template);
+        });
+    }
+    
+    this.updateTemplateDropdown();
+};
+
+JobAutoFiller.prototype.saveTemplatesToLocalStorage = function() {
+    if (this.coverLetterTemplates) {
+        localStorage.setItem('coverLetterTemplates', JSON.stringify(this.coverLetterTemplates));
+    }
+};
+
+JobAutoFiller.prototype.loadTemplatesFromLocalStorage = function() {
+    try {
+        const saved = localStorage.getItem('coverLetterTemplates');
+        if (saved) {
+            this.coverLetterTemplates = JSON.parse(saved);
+        }
+    } catch (error) {
+        console.error('Error loading templates from localStorage:', error);
+        this.coverLetterTemplates = {};
+    }
+};
+
+JobAutoFiller.prototype.saveAsTemplate = function(letterId) {
+    if (!this.currentProfile || !this.profiles[this.currentProfile].coverLetters) {
+        return;
+    }
+    
+    const coverLetter = this.profiles[this.currentProfile].coverLetters[letterId];
+    if (!coverLetter) return;
+    
+    const templateName = prompt('Enter template name:', coverLetter.name + ' Template');
+    if (!templateName) return;
+    
+    // Generate unique ID
+    const templateId = 'template_' + Date.now();
+    
+    // Create template from cover letter
+    const template = {
+        id: templateId,
+        name: templateName,
+        content: coverLetter.content,
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+    
+    // Initialize templates if needed
+    if (!this.coverLetterTemplates) {
+        this.coverLetterTemplates = {};
+    }
+    
+    this.coverLetterTemplates[templateId] = template;
+    
+    // Refresh display
+    this.renderTemplate(templateId, template);
+    this.updateTemplateDropdown();
+    this.saveTemplatesToLocalStorage();
+    
+    this.showToast('Cover letter saved as template!', 'success');
 };
 
 JobAutoFiller.prototype.loadCoverLetters = function() {
