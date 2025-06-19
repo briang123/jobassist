@@ -3422,19 +3422,22 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
         
         if (selector.startsWith('LABEL_TEXT:')) {
             const labelText = selector.substring(11);
-            fillScript += `fillFieldByLabel('${labelText.replace(/'/g, "\\'")}', '${value.replace(/'/g, "\\'")}', '${mapping.fieldType}');\n`;
+            const escapedLabel = labelText.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+            const escapedValue = value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+            fillScript += `fillFieldByLabel('${escapedLabel}', '${escapedValue}', '${mapping.fieldType}');\n`;
         } else {
+            const escapedValue = value.replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
             switch (mapping.fieldType) {
                 case 'input':
                 case 'textarea':
-                    fillScript += `fillField(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
+                    fillScript += `fillField(['${selector}'], '${escapedValue}');\n`;
                     break;
                 case 'select':
-                    fillScript += `selectOption(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
+                    fillScript += `selectOption(['${selector}'], '${escapedValue}');\n`;
                     break;
                 case 'checkbox':
                 case 'radio':
-                    fillScript += `checkField(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
+                    fillScript += `checkField(['${selector}'], '${escapedValue}');\n`;
                     break;
                 case 'file':
                     if (mapping.dataSource.startsWith('resume.')) {
@@ -3464,22 +3467,20 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
         }));
     }
 
-    // Create safe bookmarklet code with proper escaping
-    let resumeFilesStr = '[]';
+    // Create safe bookmarklet code using base64 encoding to avoid JSON injection
+    let resumeFilesData = 'W10='; // base64 for "[]"
     try {
-        resumeFilesStr = JSON.stringify(resumeFiles, (key, value) => {
-            if (typeof value === 'string') {
-                return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
-            }
-            return value;
-        });
+        if (resumeFiles.length > 0) {
+            resumeFilesData = btoa(JSON.stringify(resumeFiles));
+        }
     } catch (e) {
-        console.error('Error serializing resume files:', e);
+        console.error('Error encoding resume files:', e);
     }
     
     const bookmarkletCode = `javascript:(function(){
         try {
-            const resumeFiles = ${resumeFilesStr};
+            const resumeFilesData = '${resumeFilesData}';
+            const resumeFiles = JSON.parse(atob(resumeFilesData));
             
             const fillField = (selectors, value) => {
                 if (!value) return;

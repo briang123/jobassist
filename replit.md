@@ -178,6 +178,7 @@ Changelog:
 - June 19, 2025: Fixed bookmarklet querySelector errors and improved file upload handling with proper resume attachment functions including fillFileField and fillFileByLabel for reliable form automation
 - June 19, 2025: Enhanced bookmarklet generation to only include resume files when file upload mappings exist, preventing unnecessary data in generated code
 - June 19, 2025: Added real-time bookmarklet code regeneration with automatic event listeners on all field mapping inputs for immediate updates when configurations change
+- June 19, 2025: Fixed "Unexpected end of input" JavaScript syntax errors in custom bookmarklets by implementing base64 encoding for data serialization and enhanced string escaping for all user values to prevent code injection and malformed JavaScript generation
 ```
 
 ## User Preferences
