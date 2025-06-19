@@ -3850,6 +3850,9 @@ JobAutoFiller.prototype.renderSavedBookmarklet = function(id, bookmarklet) {
                     <button class="btn btn-outline-secondary" onclick="app.copyCustomBookmarkletCodeById('${id}')" title="Copy bookmarklet code to clipboard">
                         <i class="fas fa-copy"></i>
                     </button>
+                    <button class="btn btn-outline-primary" onclick="app.viewBookmarkletCode('${id}')" title="View generated JavaScript code">
+                        <i class="fas fa-code"></i>
+                    </button>
                     <button class="btn btn-outline-info" onclick="app.editCustomBookmarklet('${id}')" title="Edit this bookmarklet configuration">
                         <i class="fas fa-edit"></i>
                     </button>
@@ -3880,6 +3883,43 @@ JobAutoFiller.prototype.copyCustomBookmarkletCodeById = function(bookmarkletId) 
     }).catch(err => {
         this.showToast('Failed to copy bookmarklet code', 'error');
     });
+};
+
+JobAutoFiller.prototype.viewBookmarkletCode = function(bookmarkletId) {
+    if (!this.customBookmarklets || !this.customBookmarklets[bookmarkletId]) return;
+    
+    const bookmarklet = this.customBookmarklets[bookmarkletId];
+    const code = bookmarklet.code;
+    
+    // Create a modal to display the code
+    const modal = document.createElement('div');
+    modal.style.cssText = `
+        position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+        background: rgba(0,0,0,0.5); z-index: 10000; display: flex; 
+        align-items: center; justify-content: center;
+    `;
+    
+    modal.innerHTML = `
+        <div style="background: white; padding: 20px; border-radius: 8px; max-width: 90%; max-height: 90%; overflow: auto;">
+            <h5>Generated Code for: ${bookmarklet.name}</h5>
+            <textarea readonly style="width: 100%; height: 400px; font-family: monospace; font-size: 12px;">${code}</textarea>
+            <div style="margin-top: 10px;">
+                <button onclick="this.parentElement.parentElement.parentElement.remove()" style="padding: 8px 16px; background: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer;">Close</button>
+                <button onclick="navigator.clipboard.writeText('${code.replace(/'/g, "\\'")}').then(() => alert('Code copied!'))" style="padding: 8px 16px; background: #28a745; color: white; border: none; border-radius: 4px; cursor: pointer; margin-left: 10px;">Copy Code</button>
+            </div>
+        </div>
+    `;
+    
+    document.body.appendChild(modal);
+    
+    // Also test the syntax
+    try {
+        new Function(code.replace('javascript:', ''));
+        console.log('✓ JavaScript syntax is valid for', bookmarklet.name);
+    } catch (e) {
+        console.error('✗ JavaScript syntax error in', bookmarklet.name, ':', e.message);
+        this.showToast('Syntax error detected: ' + e.message, 'error');
+    }
 };
 
 JobAutoFiller.prototype.editCustomBookmarklet = function(bookmarkletId) {
