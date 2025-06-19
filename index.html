@@ -916,6 +916,64 @@
                                 </div>
                             </div>
 
+                            <!-- Security Clearance -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-shield-alt"></i> Security Clearance</h5>
+                                    <small class="text-muted">Required for government and defense contractor positions</small>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="securityClearance" class="form-label">Do you currently hold or have you ever held a security clearance?</label>
+                                                <select class="form-control" id="securityClearance" name="securityClearance">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes-current">Yes, currently active</option>
+                                                    <option value="yes-expired">Yes, but expired</option>
+                                                    <option value="no">No</option>
+                                                    <option value="in-process">Application in process</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="clearanceLevel" class="form-label">What is your clearance level?</label>
+                                                <select class="form-control" id="clearanceLevel" name="clearanceLevel">
+                                                    <option value="">Select...</option>
+                                                    <option value="confidential">Confidential</option>
+                                                    <option value="secret">Secret</option>
+                                                    <option value="top-secret">Top Secret</option>
+                                                    <option value="top-secret-sci">Top Secret/SCI</option>
+                                                    <option value="public-trust">Public Trust</option>
+                                                    <option value="other">Other</option>
+                                                    <option value="na">N/A</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="clearanceDate" class="form-label">When was your clearance last investigated/renewed?</label>
+                                                <input type="month" class="form-control" id="clearanceDate" name="clearanceDate">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="polygraphStatus" class="form-label">Polygraph status</label>
+                                                <select class="form-control" id="polygraphStatus" name="polygraphStatus">
+                                                    <option value="">Select...</option>
+                                                    <option value="lifestyle">Lifestyle polygraph</option>
+                                                    <option value="counterintelligence">Counterintelligence polygraph</option>
+                                                    <option value="none">No polygraph</option>
+                                                    <option value="willing">Willing to take polygraph</option>
+                                                    <option value="na">N/A</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Additional Questions -->
                             <div class="card mb-4">
                                 <div class="card-header">

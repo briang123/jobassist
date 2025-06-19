@@ -536,6 +536,9 @@ class JobAutoFiller {
             // Disability Status
             'disabilityStatus',
             
+            // Security Clearance
+            'securityClearance', 'clearanceLevel', 'clearanceDate', 'polygraphStatus',
+            
             // Legacy fields for backward compatibility
             'requireSponsorship', 'federalEmployee', 'federalEmployeePeriod', 'federalGrade',
             'relocationWilling', 'travelWilling', 'overtime', 'shiftWork', 'temporaryAssignments',
@@ -2771,6 +2774,26 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 'select[name*="gender"]',
                 'select[id*="gender"]'
             ], '${governmentData.gender}');
+            `;
+        }
+
+        if (governmentData.securityClearance) {
+            script += `
+            selectOption([
+                'select[name*="clearance"]',
+                'select[name*="security"]',
+                'select[id*="clearance"]',
+                'select[id*="security"]'
+            ], '${governmentData.securityClearance}');
+            `;
+        }
+
+        if (governmentData.clearanceLevel) {
+            script += `
+            selectOption([
+                'select[name*="level"]',
+                'select[id*="level"]'
+            ], '${governmentData.clearanceLevel}');
             `;
         }
 

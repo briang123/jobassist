@@ -145,6 +145,7 @@ Changelog:
 - June 19, 2025: Updated gender options to include "Decline To Self Identify" and simplified salary range question to match standard job application forms
 - June 19, 2025: Fixed bookmarklet code generation with compressed JavaScript for reliable auto-fill functionality on external job sites
 - June 19, 2025: Removed debug logging and optimized data collection performance for all government questions export/import
+- June 19, 2025: Added comprehensive security clearance section with SECRET clearance support including clearance status, level (Confidential, Secret, Top Secret, Top Secret/SCI), investigation dates, and polygraph status for government and defense contractor positions
 ```
 
 ## User Preferences
