@@ -3416,6 +3416,7 @@ JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
                 <div class="btn-group btn-group-sm">
                     <button class="btn ${template.isDefault ? 'btn-warning' : 'btn-outline-warning'}" onclick="app.setDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Default Template' : 'Set as Default'}">
                         <i class="fas fa-star${template.isDefault ? '' : '-o'}"></i>
+                        ${template.isDefault ? ' Default' : ' Set Default'}
                     </button>
                     <button class="btn btn-outline-primary" onclick="app.toggleTemplateEdit('${templateId}')" title="Edit Template">
                         <i class="fas fa-edit"></i>
@@ -3750,13 +3751,13 @@ JobAutoFiller.prototype.updateAllStarButtons = function() {
                 starButton.className = 'btn btn-warning btn-sm';
                 starIcon.className = 'fas fa-star';
                 starButton.title = 'Default Template';
+                starButton.innerHTML = '<i class="fas fa-star"></i> Default';
             } else {
                 starButton.className = 'btn btn-outline-warning btn-sm';
                 starIcon.className = 'fas fa-star-o';
                 starButton.title = 'Set as Default';
+                starButton.innerHTML = '<i class="fas fa-star-o"></i> Set Default';
             }
-            // Remove inline styles
-            starIcon.style.color = '';
         }
     });
 };
