@@ -34,6 +34,7 @@ class JobAutoFiller {
         this.loadCustomFields();
         this.loadCoverLetters();
         this.loadCoverLetterTemplates();
+        this.loadCustomBookmarkletsFromStorage();
         this.addCopyButtonsToTextareas();
         this.setupBookmarklets();
     }
@@ -2654,7 +2655,15 @@ Certifications: ${this.data.skills.certifications || ''}`;
     }
     
     regenerateCustomBookmarklets() {
-        if (!this.customBookmarklets) return;
+        // Load from storage first if not already loaded
+        if (!this.customBookmarklets) {
+            this.loadCustomBookmarkletsFromStorage();
+        }
+        
+        if (!this.customBookmarklets || Object.keys(this.customBookmarklets).length === 0) {
+            this.renderSavedBookmarklets();
+            return;
+        }
         
         // Update all saved custom bookmarklets with fresh code
         Object.keys(this.customBookmarklets).forEach(bookmarkletId => {
@@ -3412,8 +3421,10 @@ JobAutoFiller.prototype.loadCustomBookmarkletsFromStorage = function() {
         const saved = localStorage.getItem('customBookmarklets');
         if (saved) {
             this.customBookmarklets = JSON.parse(saved);
+            console.log('Loaded custom bookmarklets:', this.customBookmarklets);
         } else {
             this.customBookmarklets = {};
+            console.log('No custom bookmarklets found in localStorage');
         }
     } catch (error) {
         console.error('Error loading custom bookmarklets:', error);
@@ -3423,9 +3434,14 @@ JobAutoFiller.prototype.loadCustomBookmarkletsFromStorage = function() {
 
 JobAutoFiller.prototype.renderSavedBookmarklets = function() {
     const container = document.getElementById('savedBookmarkletsContainer');
-    if (!container) return;
+    if (!container) {
+        console.log('savedBookmarkletsContainer not found');
+        return;
+    }
     
     container.innerHTML = '';
+    
+    console.log('Rendering saved bookmarklets, count:', this.customBookmarklets ? Object.keys(this.customBookmarklets).length : 0);
     
     if (!this.customBookmarklets || Object.keys(this.customBookmarklets).length === 0) {
         container.innerHTML = '<p class="text-muted">No custom bookmarklets saved yet. Create your first one above!</p>';
@@ -3433,6 +3449,7 @@ JobAutoFiller.prototype.renderSavedBookmarklets = function() {
     }
     
     Object.entries(this.customBookmarklets).forEach(([id, bookmarklet]) => {
+        console.log('Rendering bookmarklet:', bookmarklet.name);
         this.renderSavedBookmarklet(id, bookmarklet);
     });
 };
