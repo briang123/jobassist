@@ -1632,6 +1632,9 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 // Store extracted data separately - DO NOT merge with current data yet
                 this.extractedResumeData = data.data;
                 
+                // Store the resume file for bookmarklet attachment
+                this.storeResumeFile(file, data.data);
+                
                 // Clear any existing preview content
                 const existingPreviews = document.querySelectorAll('.extracted-data-preview');
                 existingPreviews.forEach(preview => preview.remove());
@@ -1651,7 +1654,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 // Show detailed preview (preview only, not applied to forms)
                 this.displayExtractedDataPreview(data.data);
                 
-                this.showToast('Document processed successfully! Review the extracted data and click "Apply" to use it.', 'success');
+                this.showToast('Document processed successfully! Resume stored for bookmarklet use.', 'success');
             } else {
                 // Show error message
                 successDiv.style.display = 'none';
@@ -1675,6 +1678,152 @@ Certifications: ${this.data.skills.certifications || ''}`;
         });
 
         // Reset file input
+        event.target.value = '';
+    }
+
+    storeResumeFile(file, extractedData = null) {
+        if (!this.currentProfile || !this.profiles[this.currentProfile]) {
+            this.showToast('Please create a profile first', 'error');
+            return;
+        }
+
+        // Initialize resumeFiles array if it doesn't exist
+        if (!this.profiles[this.currentProfile].resumeFiles) {
+            this.profiles[this.currentProfile].resumeFiles = [];
+        }
+
+        // Convert file to base64 for storage
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            const resumeFile = {
+                name: file.name,
+                type: file.type,
+                size: file.size,
+                content: e.target.result, // base64 data
+                uploadDate: new Date().toISOString(),
+                extractedData: extractedData
+            };
+
+            // Check if file already exists and replace it
+            const existingIndex = this.profiles[this.currentProfile].resumeFiles.findIndex(r => r.name === file.name);
+            if (existingIndex >= 0) {
+                this.profiles[this.currentProfile].resumeFiles[existingIndex] = resumeFile;
+            } else {
+                this.profiles[this.currentProfile].resumeFiles.push(resumeFile);
+            }
+
+            this.saveProfiles();
+            this.renderResumeFiles();
+        };
+        reader.readAsDataURL(file);
+    }
+
+    renderResumeFiles() {
+        const container = document.getElementById('resumeFilesContainer');
+        if (!container) return;
+
+        if (!this.currentProfile || !this.profiles[this.currentProfile] || !this.profiles[this.currentProfile].resumeFiles || this.profiles[this.currentProfile].resumeFiles.length === 0) {
+            container.innerHTML = '<p class="text-muted">No resume files stored for this profile.</p>';
+            return;
+        }
+
+        const resumeFiles = this.profiles[this.currentProfile].resumeFiles;
+        let html = '';
+
+        resumeFiles.forEach((resume, index) => {
+            const fileSize = (resume.size / 1024).toFixed(1) + ' KB';
+            const uploadDate = new Date(resume.uploadDate).toLocaleDateString();
+
+            html += `
+                <div class="card mb-3" data-resume-index="${index}">
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div class="flex-grow-1">
+                                <h6 class="mb-1">
+                                    <i class="fas fa-file-${resume.type.includes('pdf') ? 'pdf' : 'word'} text-primary"></i>
+                                    ${resume.name}
+                                </h6>
+                                <small class="text-muted">
+                                    ${fileSize} • Uploaded: ${uploadDate}
+                                </small>
+                            </div>
+                            <div class="btn-group btn-group-sm">
+                                <button class="btn btn-outline-secondary" onclick="app.downloadResumeFile(${index})" title="Download file">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                                <button class="btn btn-outline-info" onclick="app.reimportResumeFile(${index})" title="Re-import data from this resume">
+                                    <i class="fas fa-upload"></i>
+                                </button>
+                                <button class="btn btn-outline-danger" onclick="app.deleteResumeFile(${index})" title="Delete this resume file">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+
+        container.innerHTML = html;
+    }
+
+    downloadResumeFile(index) {
+        if (!this.currentProfile || !this.profiles[this.currentProfile] || !this.profiles[this.currentProfile].resumeFiles || !this.profiles[this.currentProfile].resumeFiles[index]) {
+            this.showToast('Resume file not found', 'error');
+            return;
+        }
+
+        const resumeFile = this.profiles[this.currentProfile].resumeFiles[index];
+        const link = document.createElement('a');
+        link.href = resumeFile.content;
+        link.download = resumeFile.name;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        this.showToast('Resume file downloaded', 'success');
+    }
+
+    reimportResumeFile(index) {
+        if (!this.currentProfile || !this.profiles[this.currentProfile] || !this.profiles[this.currentProfile].resumeFiles || !this.profiles[this.currentProfile].resumeFiles[index]) {
+            this.showToast('Resume file not found', 'error');
+            return;
+        }
+
+        const resumeFile = this.profiles[this.currentProfile].resumeFiles[index];
+        
+        if (resumeFile.extractedData) {
+            this.extractedResumeData = resumeFile.extractedData;
+            this.displayExtractedDataPreview(resumeFile.extractedData);
+            this.showToast('Resume data loaded for import', 'success');
+        } else {
+            this.showToast('No extracted data available for this resume. Please re-upload to extract data.', 'warning');
+        }
+    }
+
+    deleteResumeFile(index) {
+        if (!this.currentProfile || !this.profiles[this.currentProfile] || !this.profiles[this.currentProfile].resumeFiles || !this.profiles[this.currentProfile].resumeFiles[index]) {
+            this.showToast('Resume file not found', 'error');
+            return;
+        }
+
+        const resumeFile = this.profiles[this.currentProfile].resumeFiles[index];
+        if (confirm(`Delete "${resumeFile.name}"?`)) {
+            this.profiles[this.currentProfile].resumeFiles.splice(index, 1);
+            this.saveProfiles();
+            this.renderResumeFiles();
+            this.showToast('Resume file deleted', 'success');
+        }
+    }
+
+    attachResumeFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        this.storeResumeFile(file);
+        this.showToast('Resume file attached to profile', 'success');
+
+        // Clear the file input
         event.target.value = '';
     }
 
@@ -3911,6 +4060,15 @@ JobAutoFiller.prototype.generateDataSourceOptions = function() {
             }
             options += `</optgroup>`;
         }
+    }
+    
+    // Resume Files - include stored resume files for current profile
+    if (this.currentProfile && this.profiles[this.currentProfile] && this.profiles[this.currentProfile].resumeFiles && this.profiles[this.currentProfile].resumeFiles.length > 0) {
+        options += `<optgroup label="Resume Files">`;
+        this.profiles[this.currentProfile].resumeFiles.forEach((resume, index) => {
+            options += `<option value="resume.${index}">Resume: ${resume.name}</option>`;
+        });
+        options += `</optgroup>`;
     }
     
     // Custom Fields - include all custom fields
