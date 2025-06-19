@@ -615,14 +615,14 @@ def generate_cover_letter_pdf(name, content, personal_data):
         
         styles = getSampleStyleSheet()
         
-        # Custom styles
+        # Custom styles with consistent font family
         header_style = ParagraphStyle(
             'HeaderStyle',
             parent=styles['Normal'],
             fontSize=12,
             spaceAfter=20,
             alignment=0,
-            fontName='Helvetica-Bold'
+            fontName='Times-Bold'
         )
         
         content_style = ParagraphStyle(
@@ -631,7 +631,7 @@ def generate_cover_letter_pdf(name, content, personal_data):
             fontSize=11,
             spaceAfter=12,
             alignment=0,
-            fontName='Helvetica',
+            fontName='Times-Roman',
             leading=14
         )
         
@@ -703,12 +703,20 @@ def generate_cover_letter_docx(name, content, personal_data):
             run = header.add_run(f"{personal_data.get('firstName', '')} {personal_data.get('lastName', '')}")
             run.bold = True
             run.font.size = Pt(12)
+            run.font.name = 'Times New Roman'
             
-            header.add_run(f"\n{personal_data.get('email', '')}")
-            header.add_run(f"\n{personal_data.get('phone', '')}")
+            email_run = header.add_run(f"\n{personal_data.get('email', '')}")
+            email_run.font.name = 'Times New Roman'
+            email_run.font.size = Pt(11)
+            
+            phone_run = header.add_run(f"\n{personal_data.get('phone', '')}")
+            phone_run.font.name = 'Times New Roman'
+            phone_run.font.size = Pt(11)
             
             if personal_data.get('city') or personal_data.get('state'):
-                header.add_run(f"\n{personal_data.get('city', '')}, {personal_data.get('state', '')} {personal_data.get('zipCode', '')}")
+                location_run = header.add_run(f"\n{personal_data.get('city', '')}, {personal_data.get('state', '')} {personal_data.get('zipCode', '')}")
+                location_run.font.name = 'Times New Roman'
+                location_run.font.size = Pt(11)
             
             doc.add_paragraph()  # Add space
         
@@ -721,8 +729,11 @@ def generate_cover_letter_docx(name, content, personal_data):
             paragraphs = processed_content.split('\n\n')
             for para in paragraphs:
                 if para.strip():
-                    p = doc.add_paragraph(para.strip())
+                    p = doc.add_paragraph()
                     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                    run = p.add_run(para.strip())
+                    run.font.name = 'Times New Roman'
+                    run.font.size = Pt(11)
         
         # Save to buffer
         buffer = io.BytesIO()

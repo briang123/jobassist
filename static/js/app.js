@@ -3396,6 +3396,9 @@ JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
                     <small class="text-muted">Created: ${new Date(template.createdAt).toLocaleDateString()}</small>
                 </div>
                 <div class="btn-group btn-group-sm">
+                    <button class="btn ${template.isDefault ? 'btn-warning' : 'btn-outline-warning'}" onclick="app.setDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Default Template' : 'Set as Default'}">
+                        <i class="fas fa-star${template.isDefault ? '' : '-o'}"></i>
+                    </button>
                     <button class="btn btn-outline-primary" onclick="app.toggleTemplateEdit('${templateId}')" title="Edit Template">
                         <i class="fas fa-edit"></i>
                     </button>
@@ -3542,13 +3545,24 @@ JobAutoFiller.prototype.updateTemplateDropdown = function() {
     // Clear existing options and provide clear choices
     select.innerHTML = `<option value="">No Template (Blank)</option>`;
     
+    let defaultTemplateId = null;
+    
     if (this.coverLetterTemplates) {
         Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
             const option = document.createElement('option');
             option.value = id;
-            option.textContent = template.name;
+            option.textContent = template.name + (template.isDefault ? ' (Default)' : '');
             select.appendChild(option);
+            
+            if (template.isDefault) {
+                defaultTemplateId = id;
+            }
         });
+    }
+    
+    // Set default template as selected
+    if (defaultTemplateId) {
+        select.value = defaultTemplateId;
     }
 };
 
@@ -3651,6 +3665,34 @@ JobAutoFiller.prototype.saveAsTemplate = function(letterId) {
     this.saveTemplatesToLocalStorage();
     
     this.showToast('Cover letter saved as template!', 'success');
+};
+
+JobAutoFiller.prototype.setDefaultTemplate = function(templateId) {
+    if (!this.coverLetterTemplates || !this.coverLetterTemplates[templateId]) {
+        return;
+    }
+    
+    // Remove default flag from all templates
+    Object.values(this.coverLetterTemplates).forEach(template => {
+        template.isDefault = false;
+    });
+    
+    // Set this template as default
+    this.coverLetterTemplates[templateId].isDefault = true;
+    
+    // Save and refresh
+    this.saveTemplatesToLocalStorage();
+    this.loadCoverLetterTemplates();
+    this.updateTemplateDropdown();
+    
+    this.showToast(`"${this.coverLetterTemplates[templateId].name}" set as default template!`, 'success');
+};
+
+JobAutoFiller.prototype.getDefaultTemplateId = function() {
+    if (!this.coverLetterTemplates) return null;
+    
+    const defaultTemplate = Object.entries(this.coverLetterTemplates).find(([id, template]) => template.isDefault);
+    return defaultTemplate ? defaultTemplate[0] : null;
 };
 
 JobAutoFiller.prototype.loadCoverLetters = function() {
