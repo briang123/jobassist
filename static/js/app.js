@@ -3619,10 +3619,7 @@ JobAutoFiller.prototype.loadCoverLetterTemplates = function() {
     // Load templates from localStorage
     this.loadTemplatesFromLocalStorage();
     
-    // Ensure default sample template exists
-    this.ensureDefaultTemplate();
-    
-    if (this.coverLetterTemplates) {
+    if (this.coverLetterTemplates && Object.keys(this.coverLetterTemplates).length > 0) {
         Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
             this.renderTemplate(id, template);
         });
@@ -3631,6 +3628,8 @@ JobAutoFiller.prototype.loadCoverLetterTemplates = function() {
         setTimeout(() => {
             this.updateAllStarButtons();
         }, 100);
+    } else {
+        container.innerHTML = '<p class="text-muted">No templates saved yet. Create your first template by clicking "Save as Template" on any cover letter.</p>';
     }
     
     this.updateTemplateDropdown();
