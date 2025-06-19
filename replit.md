@@ -141,6 +141,10 @@ Changelog:
 - June 18, 2025: Implemented comprehensive bookmarklet system for auto-filling job applications with personal information, government compliance questions, and custom fields directly from browser bookmarks
 - June 18, 2025: Fixed profile export functionality to include all necessary data: personal information, education, government questions, custom fields, and profile-specific experience/skills
 - June 18, 2025: Fixed profile import functionality to properly populate personal information, education, government questions, and custom fields into form fields with enhanced UI refresh and legacy format support
+- June 19, 2025: Enhanced government questions collection to capture ALL 25+ fields including citizenship, work authorization, federal employment history, education qualifications, location preferences, salary information, voluntary self-identification, veteran status, and disability status for complete export/import functionality
+- June 19, 2025: Updated gender options to include "Decline To Self Identify" and simplified salary range question to match standard job application forms
+- June 19, 2025: Fixed bookmarklet code generation with compressed JavaScript for reliable auto-fill functionality on external job sites
+- June 19, 2025: Removed debug logging and optimized data collection performance for all government questions export/import
 ```
 
 ## User Preferences

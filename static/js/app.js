@@ -508,34 +508,41 @@ class JobAutoFiller {
         if (languagesEl) this.data.skills.languages = languagesEl.value;
         if (certificationsEl) this.data.skills.certifications = certificationsEl.value;
 
-        // Collect government/compliance data - comprehensive list from all sections
+        // Collect government/compliance data - ALL government questions from the form
         const governmentFields = [
-            // Work Authorization
-            'workAuthorized', 'requireSponsorship',
+            // Citizenship & Work Authorization
+            'usCitizen', 'workAuthorized', 'selectiveService', 'dualCitizenship', 
+            'renouncedCitizenship', 'visaSponsorship',
             
             // Federal Employment History
-            'federalEmployee', 'federalEmployeePeriod', 'federalGrade',
+            'previousFederalWork', 'militaryService', 'reinstatementEligibility', 
+            'activeDuty', 'veteransPreference', 'specialAuthority', 'serviceAlumni',
             
-            // Position Preferences
+            // Education & Qualifications
+            'highestEducation', 'meetsQualifications', 'englishProficiency',
+            
+            // Location & Availability
+            'willingToRelocate', 'travelRequirements', 'workSchedule',
+            
+            // Salary Information
+            'salaryExpectation', 'salaryWithinRange',
+            
+            // Voluntary Self-Identification
+            'gender', 'hispanic', 'race',
+            
+            // Veteran Status
+            'veteranStatus',
+            
+            // Disability Status
+            'disabilityStatus',
+            
+            // Legacy fields for backward compatibility
+            'requireSponsorship', 'federalEmployee', 'federalEmployeePeriod', 'federalGrade',
             'relocationWilling', 'travelWilling', 'overtime', 'shiftWork', 'temporaryAssignments',
-            
-            // Personal Information
-            'gender', 'salaryExpectation', 'salaryWithinRange',
-            
-            // Security Clearance
             'securityClearance', 'clearanceLevel', 'investigationDate', 'polygraphRequired',
-            
-            // Education Qualifications
             'degreeSubstitution', 'transcriptsAvailable', 'educationLevel',
-            
-            // Availability
             'startDate', 'currentlyEmployed', 'noticePeriod', 'immediateStart',
-            
-            // Demographics (EEO)
-            'veteranStatus', 'disabilityStatus', 'ethnicity', 'race',
-            
-            // Additional Government Fields
-            'citizenship', 'backgroundCheck', 'drugTest', 'conviction',
+            'ethnicity', 'citizenship', 'backgroundCheck', 'drugTest', 'conviction',
             'relocation', 'travel', 'publicTrust', 'financialDisclosure'
         ];
         this.data.government = {};
@@ -868,20 +875,11 @@ Portfolio: ${data.portfolio || ''}`;
     }
 
     populateFields() {
-        console.log('DEBUG: populateFields called with data:', {
-            personal: this.data.personal,
-            education: this.data.education,
-            government: this.data.government,
-            custom: this.data.custom
-        });
-        
         // Populate personal information
         Object.keys(this.data.personal || {}).forEach(key => {
             const element = document.getElementById(key);
-            console.log(`DEBUG: Looking for personal field ${key}:`, element ? 'found' : 'not found', element?.value);
             if (element) {
                 element.value = this.data.personal[key] || '';
-                console.log(`DEBUG: Set ${key} to:`, element.value);
             }
         });
 
