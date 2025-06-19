@@ -170,6 +170,7 @@ Changelog:
 - June 19, 2025: Implemented form analyzer bookmarklet to extract metadata from job application pages, automatically identifying form fields, selectors, and labels to generate configuration files for custom bookmarklets
 - June 19, 2025: Added paste functionality for configuration import, allowing users to directly paste JSON configurations instead of requiring file uploads for faster workflow
 - June 19, 2025: Redesigned custom bookmarklet builder layout with expanded field mapping area, organized control sections, and improved visual hierarchy for better usability
+- June 19, 2025: Fixed bookmarklet functionality by adding javascript: prefix, implementing proper label text matching without CSS :contains() pseudo-selector, and added helpful tooltips to all action buttons
 ```
 
 ## User Preferences

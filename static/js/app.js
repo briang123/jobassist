@@ -3483,9 +3483,9 @@ JobAutoFiller.prototype.renderSavedBookmarklet = function(id, bookmarklet) {
         </div>
     `;
     
-    // Set the bookmarklet href
+    // Set the bookmarklet href with javascript: prefix
     const bookmarkletLink = div.querySelector('a[draggable="true"]');
-    bookmarkletLink.href = bookmarklet.code;
+    bookmarkletLink.href = bookmarklet.code.startsWith('javascript:') ? bookmarklet.code : 'javascript:' + bookmarklet.code;
     
     container.appendChild(div);
 };
