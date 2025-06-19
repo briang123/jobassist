@@ -55,6 +55,11 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link" href="#coverletters" data-tab="coverletters">
+                                <i class="fas fa-file-alt"></i> Cover Letters
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" href="#import" data-tab="import">
                                 <i class="fas fa-file-upload"></i> Import Resume
                             </a>
@@ -1215,6 +1220,48 @@
                                         </div>
                                     </div>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cover Letters Tab -->
+                <div id="coverletters-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-file-alt"></i> Cover Letters</h4>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Create and manage multiple cover letters for different positions and companies. Each cover letter can be exported as PDF or Word document.</p>
+                            
+                            <!-- Add New Cover Letter -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-plus"></i> Add New Cover Letter</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-8">
+                                            <div class="mb-3">
+                                                <label for="newCoverLetterName" class="form-label">Cover Letter Name</label>
+                                                <input type="text" class="form-control" id="newCoverLetterName" placeholder="e.g., Software Engineer - Tech Company, Marketing Manager - Startup">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label class="form-label">&nbsp;</label>
+                                                <button class="btn btn-primary d-block w-100" id="addCoverLetter">
+                                                    <i class="fas fa-plus"></i> Create Cover Letter
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Cover Letters Container -->
+                            <div id="coverLettersContainer">
+                                <!-- Cover letters will be dynamically added here -->
                             </div>
                         </div>
                     </div>

@@ -12,6 +12,7 @@ class JobAutoFiller {
         this.profiles = {};
         this.currentProfile = null;
         this.customFields = {};
+        this.coverLetters = {};
         // Make instance available globally for onclick handlers
         window.app = this;
         this.init();
@@ -31,6 +32,7 @@ class JobAutoFiller {
         this.updateProfileStats();
         this.updateProfileDisplay();
         this.loadCustomFields();
+        this.loadCoverLetters();
         this.addCopyButtonsToTextareas();
         this.setupBookmarklets();
     }
@@ -81,6 +83,12 @@ class JobAutoFiller {
         const addCustomFieldBtn = document.getElementById('addCustomField');
         if (addCustomFieldBtn) {
             addCustomFieldBtn.addEventListener('click', () => this.addCustomField());
+        }
+
+        // Cover letters events
+        const addCoverLetterBtn = document.getElementById('addCoverLetter');
+        if (addCoverLetterBtn) {
+            addCoverLetterBtn.addEventListener('click', () => this.addCoverLetter());
         }
         
         // Profile import event
