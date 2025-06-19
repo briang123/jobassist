@@ -865,11 +865,20 @@ Portfolio: ${data.portfolio || ''}`;
     }
 
     populateFields() {
+        console.log('DEBUG: populateFields called with data:', {
+            personal: this.data.personal,
+            education: this.data.education,
+            government: this.data.government,
+            custom: this.data.custom
+        });
+        
         // Populate personal information
         Object.keys(this.data.personal || {}).forEach(key => {
             const element = document.getElementById(key);
+            console.log(`DEBUG: Looking for personal field ${key}:`, element ? 'found' : 'not found', element?.value);
             if (element) {
                 element.value = this.data.personal[key] || '';
+                console.log(`DEBUG: Set ${key} to:`, element.value);
             }
         });
 
@@ -2039,11 +2048,18 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 this.currentProfile = profileId;
                 
                 // Update UI completely
+                console.log('DEBUG: Starting UI update after import...');
                 this.populateProfileSelector();
                 this.populateExportProfileSelector();
                 this.loadProfileData();
                 this.updateProfileDisplay();
                 this.updateProfileStats();
+                
+                console.log('DEBUG: About to populate fields with data:', {
+                    personal: this.data.personal,
+                    education: this.data.education,
+                    custom: this.data.custom
+                });
                 this.populateFields();
                 this.loadCustomFields();
                 this.updateDataPreview();
