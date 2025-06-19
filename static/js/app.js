@@ -34,10 +34,11 @@ class JobAutoFiller {
         this.loadCustomFields();
         this.loadCoverLetters();
         this.loadCoverLetterTemplates();
-        this.loadCustomBookmarkletsFromStorage();
-        this.renderResumeFiles();
         this.addCopyButtonsToTextareas();
         this.setupBookmarklets();
+        
+        // Load custom bookmarklets after DOM is ready
+        this.ensureCustomBookmarkletsLoaded();
     }
 
     bindEvents() {
@@ -3694,18 +3695,26 @@ JobAutoFiller.prototype.loadCustomBookmarkletsFromStorage = function() {
         const saved = localStorage.getItem('customBookmarklets');
         if (saved) {
             this.customBookmarklets = JSON.parse(saved);
+            console.log('Loaded custom bookmarklets:', Object.keys(this.customBookmarklets).length);
         } else {
             this.customBookmarklets = {};
         }
+        
+        // Render the bookmarklets after loading
+        this.renderSavedBookmarklets();
     } catch (error) {
         console.error('Error loading custom bookmarklets:', error);
         this.customBookmarklets = {};
+        this.renderSavedBookmarklets();
     }
 };
 
 JobAutoFiller.prototype.renderSavedBookmarklets = function() {
     const container = document.getElementById('savedBookmarkletsContainer');
-    if (!container) return;
+    if (!container) {
+        console.warn('savedBookmarkletsContainer not found in DOM');
+        return;
+    }
     
     container.innerHTML = '';
     
@@ -3713,6 +3722,8 @@ JobAutoFiller.prototype.renderSavedBookmarklets = function() {
         container.innerHTML = '<p class="text-muted">No custom bookmarklets saved yet. Create your first one above!</p>';
         return;
     }
+    
+    console.log('Rendering', Object.keys(this.customBookmarklets).length, 'saved bookmarklets');
     
     Object.entries(this.customBookmarklets).forEach(([id, bookmarklet]) => {
         this.renderSavedBookmarklet(id, bookmarklet);
