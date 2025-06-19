@@ -393,3 +393,49 @@ main {
     margin-bottom: 0;
     font-size: 14px;
 }
+
+/* Template editing styles */
+.template-edit-area {
+    border-top: 1px solid #dee2e6;
+    background-color: #f8f9fa;
+    border-radius: 0 0 0.375rem 0.375rem;
+    padding: 15px !important;
+    margin-top: 15px !important;
+}
+
+.template-edit-area textarea {
+    font-family: 'Courier New', monospace;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    border: 2px solid #e9ecef;
+    transition: border-color 0.15s ease-in-out;
+}
+
+.template-edit-area textarea:focus {
+    border-color: #80bdff;
+    box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+.template-edit-area .btn {
+    margin-right: 10px;
+}
+
+/* Template cards styling */
+[data-template-id] .card-body {
+    transition: background-color 0.2s ease;
+}
+
+[data-template-id]:hover .card-body {
+    background-color: #f8f9fa;
+}
+
+/* Responsive design for templates */
+@media (max-width: 768px) {
+    .template-edit-area {
+        padding: 10px !important;
+    }
+    
+    .template-edit-area textarea {
+        font-size: 0.8rem;
+    }
+}

@@ -3352,11 +3352,25 @@ JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
                     <small class="text-muted">Created: ${new Date(template.createdAt).toLocaleDateString()}</small>
                 </div>
                 <div class="btn-group btn-group-sm">
-                    <button class="btn btn-outline-primary" onclick="app.editTemplate('${templateId}')" title="Edit Template">
+                    <button class="btn btn-outline-primary" onclick="app.toggleTemplateEdit('${templateId}')" title="Edit Template">
                         <i class="fas fa-edit"></i>
                     </button>
                     <button class="btn btn-outline-danger" onclick="app.removeTemplate('${templateId}')" title="Delete Template">
                         <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="template-edit-area" id="edit-${templateId}" style="display: none; margin-top: 15px;">
+                <div class="mb-3">
+                    <label class="form-label">Template Content</label>
+                    <textarea class="form-control" rows="12" id="content-${templateId}">${template.content}</textarea>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-success btn-sm" onclick="app.saveTemplate('${templateId}')">
+                        <i class="fas fa-save"></i> Save Template
+                    </button>
+                    <button class="btn btn-secondary btn-sm" onclick="app.cancelTemplateEdit('${templateId}')">
+                        <i class="fas fa-times"></i> Cancel
                     </button>
                 </div>
             </div>
@@ -3366,20 +3380,70 @@ JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
     container.appendChild(div);
 };
 
-JobAutoFiller.prototype.editTemplate = function(templateId) {
+JobAutoFiller.prototype.toggleTemplateEdit = function(templateId) {
+    const editArea = document.getElementById(`edit-${templateId}`);
+    const templateCard = document.querySelector(`[data-template-id="${templateId}"]`);
+    const editButton = templateCard.querySelector('.btn-outline-primary, .btn-outline-secondary');
+    
+    if (editArea.style.display === 'none') {
+        // Show edit area
+        editArea.style.display = 'block';
+        editButton.innerHTML = '<i class="fas fa-eye"></i>';
+        editButton.title = 'View Template';
+        editButton.classList.remove('btn-outline-primary');
+        editButton.classList.add('btn-outline-secondary');
+        
+        // Focus on textarea for immediate editing
+        const textarea = document.getElementById(`content-${templateId}`);
+        setTimeout(() => textarea.focus(), 100);
+    } else {
+        // Hide edit area
+        editArea.style.display = 'none';
+        editButton.innerHTML = '<i class="fas fa-edit"></i>';
+        editButton.title = 'Edit Template';
+        editButton.classList.remove('btn-outline-secondary');
+        editButton.classList.add('btn-outline-primary');
+    }
+};
+
+JobAutoFiller.prototype.saveTemplate = function(templateId) {
     if (!this.coverLetterTemplates || !this.coverLetterTemplates[templateId]) {
         return;
     }
     
-    const template = this.coverLetterTemplates[templateId];
-    const newContent = prompt('Edit template content:', template.content);
+    const contentTextarea = document.getElementById(`content-${templateId}`);
+    const newContent = contentTextarea.value.trim();
     
-    if (newContent !== null && newContent.trim() !== '') {
-        template.content = newContent.trim();
-        template.updatedAt = new Date().toISOString();
-        this.saveTemplatesToLocalStorage();
-        this.showToast('Template updated successfully!', 'success');
+    if (newContent === '') {
+        this.showToast('Template content cannot be empty', 'error');
+        return;
     }
+    
+    // Update template
+    this.coverLetterTemplates[templateId].content = newContent;
+    this.coverLetterTemplates[templateId].updatedAt = new Date().toISOString();
+    
+    // Save to localStorage
+    this.saveTemplatesToLocalStorage();
+    
+    // Hide edit area
+    this.toggleTemplateEdit(templateId);
+    
+    this.showToast('Template saved successfully!', 'success');
+};
+
+JobAutoFiller.prototype.cancelTemplateEdit = function(templateId) {
+    if (!this.coverLetterTemplates || !this.coverLetterTemplates[templateId]) {
+        return;
+    }
+    
+    // Reset textarea content to original
+    const contentTextarea = document.getElementById(`content-${templateId}`);
+    const originalContent = this.coverLetterTemplates[templateId].content;
+    contentTextarea.value = originalContent;
+    
+    // Hide edit area
+    this.toggleTemplateEdit(templateId);
 };
 
 JobAutoFiller.prototype.removeTemplate = function(templateId) {
