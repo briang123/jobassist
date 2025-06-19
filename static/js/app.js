@@ -3421,10 +3421,8 @@ JobAutoFiller.prototype.loadCustomBookmarkletsFromStorage = function() {
         const saved = localStorage.getItem('customBookmarklets');
         if (saved) {
             this.customBookmarklets = JSON.parse(saved);
-            console.log('Loaded custom bookmarklets:', this.customBookmarklets);
         } else {
             this.customBookmarklets = {};
-            console.log('No custom bookmarklets found in localStorage');
         }
     } catch (error) {
         console.error('Error loading custom bookmarklets:', error);
@@ -3434,14 +3432,9 @@ JobAutoFiller.prototype.loadCustomBookmarkletsFromStorage = function() {
 
 JobAutoFiller.prototype.renderSavedBookmarklets = function() {
     const container = document.getElementById('savedBookmarkletsContainer');
-    if (!container) {
-        console.log('savedBookmarkletsContainer not found');
-        return;
-    }
+    if (!container) return;
     
     container.innerHTML = '';
-    
-    console.log('Rendering saved bookmarklets, count:', this.customBookmarklets ? Object.keys(this.customBookmarklets).length : 0);
     
     if (!this.customBookmarklets || Object.keys(this.customBookmarklets).length === 0) {
         container.innerHTML = '<p class="text-muted">No custom bookmarklets saved yet. Create your first one above!</p>';
@@ -3449,7 +3442,6 @@ JobAutoFiller.prototype.renderSavedBookmarklets = function() {
     }
     
     Object.entries(this.customBookmarklets).forEach(([id, bookmarklet]) => {
-        console.log('Rendering bookmarklet:', bookmarklet.name);
         this.renderSavedBookmarklet(id, bookmarklet);
     });
 };
@@ -3475,20 +3467,20 @@ JobAutoFiller.prototype.renderSavedBookmarklet = function(id, bookmarklet) {
                 </div>
                 <div class="btn-group btn-group-sm">
                     <a href="javascript:void(0)" class="btn btn-primary" 
-                       draggable="true" title="Drag to bookmarks bar"
+                       draggable="true" title="Drag to bookmarks bar to install"
                        onclick="return false;">
                         <i class="fas fa-magic"></i> ${bookmarklet.name}
                     </a>
-                    <button class="btn btn-outline-secondary" onclick="app.copyCustomBookmarkletCodeById('${id}')">
+                    <button class="btn btn-outline-secondary" onclick="app.copyCustomBookmarkletCodeById('${id}')" title="Copy bookmarklet code to clipboard">
                         <i class="fas fa-copy"></i>
                     </button>
-                    <button class="btn btn-outline-info" onclick="app.editCustomBookmarklet('${id}')">
+                    <button class="btn btn-outline-info" onclick="app.editCustomBookmarklet('${id}')" title="Edit this bookmarklet configuration">
                         <i class="fas fa-edit"></i>
                     </button>
-                    <button class="btn btn-outline-warning" onclick="app.duplicateCustomBookmarklet('${id}')">
+                    <button class="btn btn-outline-warning" onclick="app.duplicateCustomBookmarklet('${id}')" title="Create a copy of this bookmarklet">
                         <i class="fas fa-clone"></i>
                     </button>
-                    <button class="btn btn-outline-danger" onclick="app.deleteCustomBookmarklet('${id}')">
+                    <button class="btn btn-outline-danger" onclick="app.deleteCustomBookmarklet('${id}')" title="Delete this bookmarklet permanently">
                         <i class="fas fa-trash"></i>
                     </button>
                 </div>
