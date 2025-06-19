@@ -167,6 +167,7 @@ Changelog:
 - June 19, 2025: Removed bold formatting from header information in exported cover letters for cleaner presentation
 - June 19, 2025: Created comprehensive custom bookmarklet configuration tool allowing users to build personalized auto-fill scripts for specific job application forms with field type support (text, dropdown, checkbox, radio, textarea, file), multiple selector types (ID, name, label text, placeholder, CSS), data source mapping from all user information categories, save/edit/duplicate/delete functionality, and drag-to-bookmark-bar capability for maximum flexibility
 - June 19, 2025: Added configuration import functionality to auto-generate field mappings from JSON files, with intelligent data source inference based on field labels and automatic selector type detection for rapid bookmarklet creation
+- June 19, 2025: Implemented form analyzer bookmarklet to extract metadata from job application pages, automatically identifying form fields, selectors, and labels to generate configuration files for custom bookmarklets
 ```
 
 ## User Preferences

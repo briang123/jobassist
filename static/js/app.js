@@ -2627,6 +2627,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const greenhouseBookmarklet = document.getElementById('greenhouseBookmarklet');
         const customFieldsBookmarklet = document.getElementById('customFieldsBookmarklet');
         const allFieldsBookmarklet = document.getElementById('allFieldsBookmarklet');
+        const formAnalyzerBookmarklet = document.getElementById('formAnalyzerBookmarklet');
 
         if (personalBookmarklet) {
             personalBookmarklet.href = this.generateBookmarkletCode('personal');
@@ -2642,6 +2643,9 @@ Certifications: ${this.data.skills.certifications || ''}`;
         }
         if (allFieldsBookmarklet) {
             allFieldsBookmarklet.href = this.generateBookmarkletCode('all');
+        }
+        if (formAnalyzerBookmarklet) {
+            formAnalyzerBookmarklet.href = this.generateFormAnalyzerBookmarklet();
         }
     }
 
@@ -3011,7 +3015,13 @@ function copyToClipboard(type) {
 
 // Global function for copying bookmarklet code
 function copyBookmarkletCode(type) {
-    const code = autoFiller.generateBookmarkletCode(type);
+    let code;
+    if (type === 'analyzer') {
+        code = autoFiller.generateFormAnalyzerBookmarklet();
+    } else {
+        code = autoFiller.generateBookmarkletCode(type);
+    }
+    
     navigator.clipboard.writeText(code).then(() => {
         autoFiller.showToast(`${type.charAt(0).toUpperCase() + type.slice(1)} bookmarklet code copied to clipboard!`, 'success');
     }).catch(err => {
@@ -3756,6 +3766,54 @@ JobAutoFiller.prototype.generateSampleConfiguration = function() {
     URL.revokeObjectURL(url);
     
     this.showToast('Sample configuration downloaded!', 'success');
+};
+
+JobAutoFiller.prototype.generateFormAnalyzerBookmarklet = function() {
+    const analyzerCode = `(function(){
+        try {
+            function getLabelFor(el) {
+                const id = el.id;
+                if (id) {
+                    const label = document.querySelector(\`label[for="\${id}"]\`);
+                    if (label) return label.innerText.trim();
+                }
+                const parentLabel = el.closest('label');
+                if (parentLabel) return parentLabel.innerText.trim();
+                const wrapper = el.closest('.field, .form-group, div');
+                const fallbackLabel = wrapper?.querySelector('label')?.innerText?.trim();
+                return fallbackLabel || el.placeholder || 'Unknown';
+            }
+
+            function getSelector(el) {
+                if (el.id) return \`#\${el.id}\`;
+                if (el.name) return \`[name="\${el.name}"]\`;
+                return el.tagName.toLowerCase();
+            }
+
+            const elements = Array.from(document.querySelectorAll('input, select, textarea'))
+                .filter(el => el.offsetParent !== null && el.type !== 'hidden');
+
+            const result = elements.map(el => ({
+                elementType: el.tagName.toLowerCase(),
+                selector: getSelector(el),
+                labelText: getLabelFor(el)
+            }));
+
+            const textarea = document.createElement('textarea');
+            textarea.value = JSON.stringify(result, null, 2);
+            document.body.appendChild(textarea);
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            textarea.select();
+            document.execCommand('copy');
+            document.body.removeChild(textarea);
+            alert('✅ Form field metadata copied to clipboard!');
+        } catch (err) {
+            alert('❌ Error: ' + err.message);
+        }
+    })();`;
+
+    return analyzerCode;
 };
 
 // Skills reordering functions
