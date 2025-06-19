@@ -1875,6 +1875,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         this.loadProfileData();
         this.updateProfileDisplay();
         this.updateProfileStats();
+        this.loadCoverLetters();
         this.saveProfiles();
         
         this.showToast(`Switched to profile: ${this.profiles[profileId].name}`, 'success');

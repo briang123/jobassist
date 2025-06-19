@@ -550,6 +550,163 @@ def delete_file(filename):
         app.logger.error(f"Error deleting file: {str(e)}")
         return jsonify({'error': 'Failed to delete file'}), 500
 
+@app.route('/api/export-cover-letter/<format>', methods=['POST'])
+def export_cover_letter(format):
+    """Export cover letter in specified format (pdf, docx)."""
+    try:
+        data = request.get_json()
+        if not data:
+            return jsonify({'error': 'No data provided'}), 400
+        
+        cover_letter_name = data.get('name', 'Cover Letter')
+        cover_letter_content = data.get('content', '')
+        personal_data = data.get('personal', {})
+        
+        if format.lower() == 'pdf':
+            return generate_cover_letter_pdf(cover_letter_name, cover_letter_content, personal_data)
+        elif format.lower() == 'docx':
+            return generate_cover_letter_docx(cover_letter_name, cover_letter_content, personal_data)
+        else:
+            return jsonify({'error': 'Unsupported format'}), 400
+    
+    except Exception as e:
+        app.logger.error(f"Error exporting cover letter: {str(e)}")
+        return jsonify({'error': 'Failed to export cover letter'}), 500
+
+def generate_cover_letter_pdf(name, content, personal_data):
+    """Generate PDF format cover letter."""
+    try:
+        from reportlab.lib.pagesizes import letter
+        from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer
+        from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+        from reportlab.lib.units import inch
+        import io
+        
+        buffer = io.BytesIO()
+        doc = SimpleDocTemplate(buffer, pagesize=letter, 
+                              rightMargin=inch, leftMargin=inch,
+                              topMargin=inch, bottomMargin=inch)
+        
+        styles = getSampleStyleSheet()
+        
+        # Custom styles
+        header_style = ParagraphStyle(
+            'HeaderStyle',
+            parent=styles['Normal'],
+            fontSize=12,
+            spaceAfter=20,
+            alignment=0,
+            fontName='Helvetica-Bold'
+        )
+        
+        content_style = ParagraphStyle(
+            'ContentStyle',
+            parent=styles['Normal'],
+            fontSize=11,
+            spaceAfter=12,
+            alignment=0,
+            fontName='Helvetica',
+            leading=14
+        )
+        
+        story = []
+        
+        # Header with personal information
+        if personal_data:
+            header_text = f"""
+            <b>{personal_data.get('firstName', '')} {personal_data.get('lastName', '')}</b><br/>
+            {personal_data.get('email', '')}<br/>
+            {personal_data.get('phone', '')}<br/>
+            """
+            if personal_data.get('city') or personal_data.get('state'):
+                header_text += f"{personal_data.get('city', '')}, {personal_data.get('state', '')} {personal_data.get('zipCode', '')}<br/>"
+            
+            story.append(Paragraph(header_text, header_style))
+            story.append(Spacer(1, 20))
+        
+        # Cover letter content
+        if content:
+            # Split content into paragraphs and preserve line breaks
+            paragraphs = content.split('\n\n')
+            for para in paragraphs:
+                if para.strip():
+                    # Replace single line breaks with <br/> tags for proper formatting
+                    formatted_para = para.replace('\n', '<br/>')
+                    story.append(Paragraph(formatted_para, content_style))
+                    story.append(Spacer(1, 12))
+        
+        doc.build(story)
+        buffer.seek(0)
+        
+        response = make_response(buffer.getvalue())
+        response.headers['Content-Type'] = 'application/pdf'
+        response.headers['Content-Disposition'] = f'attachment; filename="{name.replace(" ", "_")}.pdf"'
+        
+        return response
+    
+    except Exception as e:
+        app.logger.error(f"Error generating PDF cover letter: {str(e)}")
+        return jsonify({'error': 'Failed to generate PDF'}), 500
+
+def generate_cover_letter_docx(name, content, personal_data):
+    """Generate DOCX format cover letter."""
+    try:
+        from docx import Document
+        from docx.shared import Inches, Pt
+        from docx.enum.text import WD_ALIGN_PARAGRAPH
+        import io
+        
+        doc = Document()
+        
+        # Set document margins
+        sections = doc.sections
+        for section in sections:
+            section.top_margin = Inches(1)
+            section.bottom_margin = Inches(1)
+            section.left_margin = Inches(1)
+            section.right_margin = Inches(1)
+        
+        # Header with personal information
+        if personal_data:
+            header = doc.add_paragraph()
+            header.alignment = WD_ALIGN_PARAGRAPH.LEFT
+            
+            run = header.add_run(f"{personal_data.get('firstName', '')} {personal_data.get('lastName', '')}")
+            run.bold = True
+            run.font.size = Pt(12)
+            
+            header.add_run(f"\n{personal_data.get('email', '')}")
+            header.add_run(f"\n{personal_data.get('phone', '')}")
+            
+            if personal_data.get('city') or personal_data.get('state'):
+                header.add_run(f"\n{personal_data.get('city', '')}, {personal_data.get('state', '')} {personal_data.get('zipCode', '')}")
+            
+            doc.add_paragraph()  # Add space
+        
+        # Cover letter content
+        if content:
+            # Split content into paragraphs
+            paragraphs = content.split('\n\n')
+            for para in paragraphs:
+                if para.strip():
+                    p = doc.add_paragraph(para.strip())
+                    p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+        
+        # Save to buffer
+        buffer = io.BytesIO()
+        doc.save(buffer)
+        buffer.seek(0)
+        
+        response = make_response(buffer.getvalue())
+        response.headers['Content-Type'] = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        response.headers['Content-Disposition'] = f'attachment; filename="{name.replace(" ", "_")}.docx"'
+        
+        return response
+    
+    except Exception as e:
+        app.logger.error(f"Error generating DOCX cover letter: {str(e)}")
+        return jsonify({'error': 'Failed to generate DOCX'}), 500
+
 def generate_markdown_resume(data):
     """Generate ATS-optimized markdown format resume from user data."""
     md_content = []
