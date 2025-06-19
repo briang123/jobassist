@@ -147,6 +147,7 @@ Changelog:
 - June 19, 2025: Removed debug logging and optimized data collection performance for all government questions export/import
 - June 19, 2025: Added comprehensive security clearance section with SECRET clearance support including clearance status, level (Confidential, Secret, Top Secret, Top Secret/SCI), investigation dates, and polygraph status for government and defense contractor positions
 - June 19, 2025: Fixed missing government question fields in export functionality - added currentCompany, remoteWork fields and enhanced bookmarklet auto-fill support for these fields
+- June 19, 2025: Added specialized Greenhouse bookmarklet with exact label text matching for maximum accuracy on Greenhouse job applications
 ```
 
 ## User Preferences

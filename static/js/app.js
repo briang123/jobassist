@@ -2607,6 +2607,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
     setupBookmarklets() {
         const personalBookmarklet = document.getElementById('personalInfoBookmarklet');
         const governmentBookmarklet = document.getElementById('governmentBookmarklet');
+        const greenhouseBookmarklet = document.getElementById('greenhouseBookmarklet');
         const customFieldsBookmarklet = document.getElementById('customFieldsBookmarklet');
         const allFieldsBookmarklet = document.getElementById('allFieldsBookmarklet');
 
@@ -2615,6 +2616,9 @@ Certifications: ${this.data.skills.certifications || ''}`;
         }
         if (governmentBookmarklet) {
             governmentBookmarklet.href = this.generateBookmarkletCode('government');
+        }
+        if (greenhouseBookmarklet) {
+            greenhouseBookmarklet.href = this.generateBookmarkletCode('greenhouse');
         }
         if (customFieldsBookmarklet) {
             customFieldsBookmarklet.href = this.generateBookmarkletCode('custom');
@@ -2636,6 +2640,10 @@ Certifications: ${this.data.skills.certifications || ''}`;
         
         if (type === 'government' || type === 'all') {
             fillScript += this.generateGovernmentFillScript(this.data.government);
+        }
+        
+        if (type === 'greenhouse') {
+            fillScript += this.generateGreenhouseFillScript(this.data.personal, this.data.government);
         }
         
         if (type === 'custom' || type === 'all') {
@@ -2833,6 +2841,138 @@ Certifications: ${this.data.skills.certifications || ''}`;
             `;
         }
 
+        return script;
+    }
+
+    generateGreenhouseFillScript(personalData, governmentData) {
+        if (!personalData && !governmentData) return '';
+        
+        let script = `
+        // Greenhouse-specific auto-fill using exact label text matching
+        const fillByLabel = (labelText, value) => {
+            if (!value) return;
+            
+            // Find label containing the exact text
+            const labels = Array.from(document.querySelectorAll('label'));
+            const targetLabel = labels.find(label => 
+                label.textContent.trim() === labelText || 
+                label.textContent.trim() === labelText + '*'
+            );
+            
+            if (targetLabel) {
+                // Find associated input/select element
+                let input = null;
+                
+                // Try by 'for' attribute
+                if (targetLabel.getAttribute('for')) {
+                    input = document.getElementById(targetLabel.getAttribute('for'));
+                }
+                
+                // Try by proximity (next sibling or parent's next element)
+                if (!input) {
+                    input = targetLabel.nextElementSibling;
+                    if (!input || (!input.matches('input') && !input.matches('select') && !input.matches('textarea'))) {
+                        const parent = targetLabel.parentElement;
+                        if (parent) {
+                            input = parent.querySelector('input, select, textarea');
+                        }
+                    }
+                }
+                
+                if (input && !input.value) {
+                    if (input.tagName === 'SELECT') {
+                        // Handle select elements
+                        const options = Array.from(input.options);
+                        const matchingOption = options.find(option => 
+                            option.value.toLowerCase().includes(value.toLowerCase()) ||
+                            option.textContent.toLowerCase().includes(value.toLowerCase())
+                        );
+                        if (matchingOption) {
+                            input.value = matchingOption.value;
+                            input.dispatchEvent(new Event('change', { bubbles: true }));
+                        }
+                    } else {
+                        // Handle input/textarea elements
+                        input.value = value;
+                        input.dispatchEvent(new Event('input', { bubbles: true }));
+                        input.dispatchEvent(new Event('change', { bubbles: true }));
+                    }
+                }
+            }
+        };
+        `;
+        
+        // Fill personal information using exact Greenhouse labels
+        if (personalData) {
+            if (personalData.firstName) {
+                script += `fillByLabel('First Name', '${personalData.firstName}');`;
+            }
+            if (personalData.lastName) {
+                script += `fillByLabel('Last Name', '${personalData.lastName}');`;
+            }
+            if (personalData.email) {
+                script += `fillByLabel('Email', '${personalData.email}');`;
+            }
+            if (personalData.phone) {
+                script += `fillByLabel('Phone', '${personalData.phone}');`;
+            }
+            if (personalData.linkedin) {
+                script += `fillByLabel('LinkedIn Profile', '${personalData.linkedin}');`;
+            }
+            if (personalData.portfolio) {
+                script += `fillByLabel('Website', '${personalData.portfolio}');`;
+            }
+        }
+        
+        // Fill government/compliance questions using exact Greenhouse labels
+        if (governmentData) {
+            if (governmentData.workAuthorized) {
+                const workAuthValue = governmentData.workAuthorized === 'yes' ? 'Yes' : 'No';
+                script += `fillByLabel('Are you authorized to work in the United States?', '${workAuthValue}');`;
+            }
+            
+            if (governmentData.visaSponsorship || governmentData.requireSponsorship) {
+                const sponsorshipValue = (governmentData.visaSponsorship === 'yes' || governmentData.requireSponsorship === 'yes') ? 'Yes' : 'No';
+                script += `fillByLabel('Will you now, or in the future, require sponsorship for employment visa status (e.g. H-1B visa status)?', '${sponsorshipValue}');`;
+            }
+            
+            if (governmentData.salaryWithinRange) {
+                const salaryValue = governmentData.salaryWithinRange === 'yes' ? 'Yes' : 'No';
+                script += `fillByLabel('Does your salary fall within our estimated range for this role? If not, please specify your salary request.', '${salaryValue}');`;
+            }
+            
+            if (governmentData.currentCompany) {
+                script += `fillByLabel('Where have you worked most recently (current company)?', '${governmentData.currentCompany}');`;
+            }
+            
+            if (governmentData.gender) {
+                let genderValue = governmentData.gender;
+                if (genderValue === 'male') genderValue = 'Male';
+                else if (genderValue === 'female') genderValue = 'Female';
+                else if (genderValue === 'decline-to-self-identify') genderValue = 'Decline to self identify';
+                script += `fillByLabel('Gender', '${genderValue}');`;
+            }
+            
+            if (governmentData.hispanic) {
+                const hispanicValue = governmentData.hispanic === 'yes' ? 'Yes' : 'No';
+                script += `fillByLabel('Are you Hispanic/Latino?', '${hispanicValue}');`;
+            }
+            
+            if (governmentData.veteranStatus) {
+                let veteranValue = governmentData.veteranStatus;
+                if (veteranValue === 'not-veteran') veteranValue = 'I am not a protected veteran';
+                else if (veteranValue === 'disabled-veteran') veteranValue = 'I am a disabled veteran';
+                script += `fillByLabel('Veteran Status', '${veteranValue}');`;
+            }
+            
+            if (governmentData.disabilityStatus) {
+                let disabilityValue = governmentData.disabilityStatus;
+                if (disabilityValue === 'yes') disabilityValue = 'Yes, I have a disability';
+                else if (disabilityValue === 'no') disabilityValue = 'No, I don\\'t have a disability';
+                script += `fillByLabel('Disability Status', '${disabilityValue}');`;
+            }
+        }
+        
         return script;
     }
 
