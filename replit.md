@@ -163,6 +163,8 @@ Changelog:
 - June 19, 2025: Improved default template button visibility using warning colors (yellow/orange) for better visual distinction when templates are not selected as default
 - June 19, 2025: Added inline cover letter name editing functionality allowing users to rename cover letters after creation by clicking the name
 - June 19, 2025: Improved default template button clarity by adding text labels - buttons now show "Set Default" when not selected and "Default" when active, making their purpose immediately clear
+- June 19, 2025: Updated cover letter export formatting to use Calibri font, 11pt size, and 1.15 line spacing for professional document appearance
+- June 19, 2025: Removed bold formatting from header information in exported cover letters for cleaner presentation
 ```
 
 ## User Preferences

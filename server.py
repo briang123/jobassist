@@ -615,14 +615,15 @@ def generate_cover_letter_pdf(name, content, personal_data):
         
         styles = getSampleStyleSheet()
         
-        # Custom styles with consistent font family
+        # Custom styles with Calibri font family
         header_style = ParagraphStyle(
             'HeaderStyle',
             parent=styles['Normal'],
             fontSize=12,
             spaceAfter=20,
             alignment=0,
-            fontName='Times-Bold'
+            fontName='Helvetica',  # Calibri not available in ReportLab, using closest alternative
+            leading=14
         )
         
         content_style = ParagraphStyle(
@@ -631,8 +632,8 @@ def generate_cover_letter_pdf(name, content, personal_data):
             fontSize=11,
             spaceAfter=12,
             alignment=0,
-            fontName='Times-Roman',
-            leading=14
+            fontName='Helvetica',  # Calibri not available in ReportLab, using closest alternative
+            leading=12.65  # 11pt * 1.15 line spacing
         )
         
         story = []
@@ -701,21 +702,20 @@ def generate_cover_letter_docx(name, content, personal_data):
             header.alignment = WD_ALIGN_PARAGRAPH.LEFT
             
             run = header.add_run(f"{personal_data.get('firstName', '')} {personal_data.get('lastName', '')}")
-            run.bold = True
             run.font.size = Pt(12)
-            run.font.name = 'Times New Roman'
+            run.font.name = 'Calibri'
             
             email_run = header.add_run(f"\n{personal_data.get('email', '')}")
-            email_run.font.name = 'Times New Roman'
+            email_run.font.name = 'Calibri'
             email_run.font.size = Pt(11)
             
             phone_run = header.add_run(f"\n{personal_data.get('phone', '')}")
-            phone_run.font.name = 'Times New Roman'
+            phone_run.font.name = 'Calibri'
             phone_run.font.size = Pt(11)
             
             if personal_data.get('city') or personal_data.get('state'):
                 location_run = header.add_run(f"\n{personal_data.get('city', '')}, {personal_data.get('state', '')} {personal_data.get('zipCode', '')}")
-                location_run.font.name = 'Times New Roman'
+                location_run.font.name = 'Calibri'
                 location_run.font.size = Pt(11)
             
             doc.add_paragraph()  # Add space
@@ -731,8 +731,9 @@ def generate_cover_letter_docx(name, content, personal_data):
                 if para.strip():
                     p = doc.add_paragraph()
                     p.alignment = WD_ALIGN_PARAGRAPH.LEFT
+                    p.paragraph_format.line_spacing = 1.15
                     run = p.add_run(para.strip())
-                    run.font.name = 'Times New Roman'
+                    run.font.name = 'Calibri'
                     run.font.size = Pt(11)
         
         # Save to buffer
