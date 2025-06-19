@@ -38,7 +38,10 @@ class JobAutoFiller {
         this.setupBookmarklets();
         
         // Load custom bookmarklets after DOM is ready
-        this.ensureCustomBookmarkletsLoaded();
+        setTimeout(() => {
+            this.loadCustomBookmarkletsFromStorage();
+            this.renderResumeFiles();
+        }, 100);
     }
 
     bindEvents() {
