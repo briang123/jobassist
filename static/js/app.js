@@ -3035,6 +3035,227 @@ JobAutoFiller.prototype.moveSkillCategoryDown = function(categoryKey) {
     }
 };
 
+JobAutoFiller.prototype.addCoverLetter = function() {
+    const nameInput = document.getElementById('newCoverLetterName');
+    const name = nameInput.value.trim();
+    
+    if (!name) {
+        this.showToast('Please enter a cover letter name', 'error');
+        return;
+    }
+    
+    if (!this.currentProfile) {
+        this.showToast('Please create a profile first', 'error');
+        return;
+    }
+    
+    // Generate unique ID
+    const letterId = 'cl_' + Date.now();
+    
+    // Create cover letter object
+    const coverLetter = {
+        id: letterId,
+        name: name,
+        content: '',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString()
+    };
+    
+    // Store in current profile's cover letters
+    if (!this.profiles[this.currentProfile].coverLetters) {
+        this.profiles[this.currentProfile].coverLetters = {};
+    }
+    
+    this.profiles[this.currentProfile].coverLetters[letterId] = coverLetter;
+    
+    // Clear input and refresh display
+    nameInput.value = '';
+    this.renderCoverLetter(letterId, coverLetter);
+    this.saveToLocalStorage();
+    
+    this.showToast('Cover letter created successfully!', 'success');
+};
+
+JobAutoFiller.prototype.renderCoverLetter = function(letterId, coverLetter) {
+        const container = document.getElementById('coverLettersContainer');
+        const div = document.createElement('div');
+        div.className = 'card mb-3';
+        div.dataset.letterId = letterId;
+        
+        div.innerHTML = `
+            <div class="card-header">
+                <div class="d-flex justify-content-between align-items-center">
+                    <h6 class="mb-0">
+                        <i class="fas fa-file-alt text-primary"></i>
+                        <span class="cover-letter-name">${coverLetter.name}</span>
+                    </h6>
+                    <div class="btn-group btn-group-sm">
+                        <button class="btn btn-outline-primary" onclick="app.duplicateCoverLetter('${letterId}')" title="Duplicate">
+                            <i class="fas fa-copy"></i>
+                        </button>
+                        <button class="btn btn-outline-success" onclick="app.exportCoverLetterPDF('${letterId}')" title="Export as PDF">
+                            <i class="fas fa-file-pdf"></i>
+                        </button>
+                        <button class="btn btn-outline-info" onclick="app.exportCoverLetterDOCX('${letterId}')" title="Export as Word">
+                            <i class="fas fa-file-word"></i>
+                        </button>
+                        <button class="btn btn-outline-danger" onclick="app.removeCoverLetter('${letterId}')" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="card-body">
+                <div class="mb-3">
+                    <label class="form-label">Cover Letter Content</label>
+                    <textarea class="form-control cover-letter-content" rows="15" 
+                              placeholder="Write your cover letter here..."
+                              oninput="app.updateCoverLetterContent('${letterId}', this.value)">${coverLetter.content}</textarea>
+                    <button class="btn btn-sm btn-outline-secondary mt-2" onclick="app.copyTextareaToClipboard(this.previousElementSibling)">
+                        <i class="fas fa-copy"></i> Copy to Clipboard
+                    </button>
+                </div>
+                <small class="text-muted">
+                    Created: ${new Date(coverLetter.createdAt).toLocaleDateString()}
+                    ${coverLetter.updatedAt !== coverLetter.createdAt ? `| Updated: ${new Date(coverLetter.updatedAt).toLocaleDateString()}` : ''}
+                </small>
+            </div>
+        `;
+        
+        container.appendChild(div);
+};
+
+JobAutoFiller.prototype.updateCoverLetterContent = function(letterId, content) {
+        if (!this.currentProfile || !this.profiles[this.currentProfile].coverLetters) {
+            return;
+        }
+        
+        if (this.profiles[this.currentProfile].coverLetters[letterId]) {
+            this.profiles[this.currentProfile].coverLetters[letterId].content = content;
+            this.profiles[this.currentProfile].coverLetters[letterId].updatedAt = new Date().toISOString();
+            this.saveToLocalStorage();
+        }
+};
+
+JobAutoFiller.prototype.duplicateCoverLetter = function(letterId) {
+        if (!this.currentProfile || !this.profiles[this.currentProfile].coverLetters) {
+            return;
+        }
+        
+        const original = this.profiles[this.currentProfile].coverLetters[letterId];
+        if (!original) return;
+        
+        const newId = 'cl_' + Date.now();
+        const duplicate = {
+            id: newId,
+            name: original.name + ' (Copy)',
+            content: original.content,
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+        
+        this.profiles[this.currentProfile].coverLetters[newId] = duplicate;
+        this.renderCoverLetter(newId, duplicate);
+        this.saveToLocalStorage();
+        
+        this.showToast('Cover letter duplicated successfully!', 'success');
+    }
+    
+    removeCoverLetter(letterId) {
+        if (!this.currentProfile || !this.profiles[this.currentProfile].coverLetters) {
+            return;
+        }
+        
+        const coverLetter = this.profiles[this.currentProfile].coverLetters[letterId];
+        if (!coverLetter) return;
+        
+        if (confirm(`Delete cover letter "${coverLetter.name}"?`)) {
+            delete this.profiles[this.currentProfile].coverLetters[letterId];
+            
+            const element = document.querySelector(`[data-letter-id="${letterId}"]`);
+            if (element) {
+                element.remove();
+            }
+            
+            this.saveToLocalStorage();
+            this.showToast('Cover letter deleted', 'success');
+        }
+    }
+    
+    async exportCoverLetterPDF(letterId) {
+        await this.exportCoverLetter(letterId, 'pdf');
+    }
+    
+    async exportCoverLetterDOCX(letterId) {
+        await this.exportCoverLetter(letterId, 'docx');
+    }
+    
+    async exportCoverLetter(letterId, format) {
+        if (!this.currentProfile || !this.profiles[this.currentProfile].coverLetters) {
+            this.showToast('No cover letter found', 'error');
+            return;
+        }
+        
+        const coverLetter = this.profiles[this.currentProfile].coverLetters[letterId];
+        if (!coverLetter) {
+            this.showToast('Cover letter not found', 'error');
+            return;
+        }
+        
+        const personalData = this.data.personal;
+        const exportData = {
+            name: coverLetter.name,
+            content: coverLetter.content,
+            personal: personalData
+        };
+        
+        try {
+            const response = await fetch(`/api/export-cover-letter/${format}`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(exportData)
+            });
+            
+            if (response.ok) {
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `${coverLetter.name.replace(/[^a-z0-9]/gi, '_')}.${format}`;
+                document.body.appendChild(a);
+                a.click();
+                window.URL.revokeObjectURL(url);
+                document.body.removeChild(a);
+                
+                this.showToast(`Cover letter exported as ${format.toUpperCase()}!`, 'success');
+            } else {
+                this.showToast('Export failed. Please try again.', 'error');
+            }
+        } catch (error) {
+            console.error('Export error:', error);
+            this.showToast('Export failed. Please try again.', 'error');
+        }
+    }
+    
+    loadCoverLetters() {
+        const container = document.getElementById('coverLettersContainer');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        
+        if (!this.currentProfile || !this.profiles[this.currentProfile] || !this.profiles[this.currentProfile].coverLetters) {
+            return;
+        }
+        
+        const coverLetters = this.profiles[this.currentProfile].coverLetters;
+        Object.entries(coverLetters).forEach(([id, letter]) => {
+            this.renderCoverLetter(id, letter);
+        });
+    }
+}
+
 // Initialize the application
 const autoFiller = new JobAutoFiller();
 window.app = autoFiller;
