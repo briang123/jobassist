@@ -3575,6 +3575,25 @@ JobAutoFiller.prototype.importConfiguration = function(event) {
     reader.readAsText(file);
 };
 
+JobAutoFiller.prototype.importPastedConfiguration = function() {
+    const textarea = document.getElementById('pasteConfiguration');
+    const configText = textarea.value.trim();
+    
+    if (!configText) {
+        this.showToast('Please paste a configuration first', 'error');
+        return;
+    }
+    
+    try {
+        const configData = JSON.parse(configText);
+        this.processConfigurationData(configData);
+        textarea.value = ''; // Clear the textarea after successful import
+        this.showToast('Pasted configuration imported successfully!', 'success');
+    } catch (error) {
+        this.showToast('Error parsing pasted configuration: ' + error.message, 'error');
+    }
+};
+
 JobAutoFiller.prototype.processConfigurationData = function(configData) {
     // Clear existing mappings
     document.getElementById('fieldMappingsContainer').innerHTML = '';

@@ -1639,8 +1639,18 @@
                                             </div>
                                             <div class="mb-3">
                                                 <label class="form-label">Import Configuration</label>
-                                                <input type="file" class="form-control" id="importConfiguration" accept=".json,.txt" onchange="app.importConfiguration(event)">
-                                                <small class="text-muted">Upload a JSON configuration file to auto-generate field mappings</small>
+                                                <div class="row">
+                                                    <div class="col-md-6">
+                                                        <input type="file" class="form-control" id="importConfiguration" accept=".json,.txt" onchange="app.importConfiguration(event)">
+                                                        <small class="text-muted">Upload a JSON configuration file</small>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <textarea class="form-control" id="pasteConfiguration" rows="3" placeholder="Or paste JSON configuration here..."></textarea>
+                                                        <button type="button" class="btn btn-outline-primary btn-sm mt-2" onclick="app.importPastedConfiguration()">
+                                                            <i class="fas fa-paste"></i> Import Pasted Config
+                                                        </button>
+                                                    </div>
+                                                </div>
                                                 <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="app.generateSampleConfiguration()">
                                                     <i class="fas fa-download"></i> Download Sample Configuration
                                                 </button>
