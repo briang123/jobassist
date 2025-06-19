@@ -1234,6 +1234,37 @@
                         <div class="card-body">
                             <p class="text-muted mb-4">Create and manage multiple cover letters for different positions and companies. Each cover letter can be exported as PDF or Word document.</p>
                             
+                            <!-- Cover Letter Templates -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-bookmark"></i> Cover Letter Templates</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted mb-3">Save frequently used cover letter formats as templates for quick reuse.</p>
+                                    
+                                    <div class="row mb-3">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="newTemplateName" class="form-label">Template Name</label>
+                                                <input type="text" class="form-control" id="newTemplateName" placeholder="e.g., Professional Template, Tech Industry Standard">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label class="form-label">&nbsp;</label>
+                                                <button class="btn btn-success d-block w-100" id="addTemplate">
+                                                    <i class="fas fa-bookmark"></i> Create Template
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div id="templatesContainer" class="templates-list">
+                                        <!-- Templates will be rendered here -->
+                                    </div>
+                                </div>
+                            </div>
+
                             <!-- Add New Cover Letter -->
                             <div class="card mb-4">
                                 <div class="card-header">
@@ -1241,10 +1272,19 @@
                                 </div>
                                 <div class="card-body">
                                     <div class="row">
-                                        <div class="col-md-8">
+                                        <div class="col-md-4">
                                             <div class="mb-3">
                                                 <label for="newCoverLetterName" class="form-label">Cover Letter Name</label>
-                                                <input type="text" class="form-control" id="newCoverLetterName" placeholder="e.g., Software Engineer - Tech Company, Marketing Manager - Startup">
+                                                <input type="text" class="form-control" id="newCoverLetterName" placeholder="e.g., Software Engineer - Tech Company">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-4">
+                                            <div class="mb-3">
+                                                <label for="templateSelect" class="form-label">Choose Template (Optional)</label>
+                                                <select class="form-control" id="templateSelect">
+                                                    <option value="">Default Template</option>
+                                                    <!-- Template options will be populated here -->
+                                                </select>
                                             </div>
                                         </div>
                                         <div class="col-md-4">

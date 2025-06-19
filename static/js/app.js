@@ -3038,7 +3038,9 @@ JobAutoFiller.prototype.moveSkillCategoryDown = function(categoryKey) {
 
 JobAutoFiller.prototype.addCoverLetter = function() {
     const nameInput = document.getElementById('newCoverLetterName');
+    const templateSelect = document.getElementById('templateSelect');
     const name = nameInput.value.trim();
+    const selectedTemplate = templateSelect.value;
     
     if (!name) {
         this.showToast('Please enter a cover letter name', 'error');
@@ -3053,11 +3055,19 @@ JobAutoFiller.prototype.addCoverLetter = function() {
     // Generate unique ID
     const letterId = 'cl_' + Date.now();
     
+    // Get content from selected template or default
+    let content = '';
+    if (selectedTemplate && this.coverLetterTemplates && this.coverLetterTemplates[selectedTemplate]) {
+        content = this.coverLetterTemplates[selectedTemplate].content;
+    } else {
+        content = this.getSampleCoverLetterTemplate();
+    }
+    
     // Create cover letter object
     const coverLetter = {
         id: letterId,
         name: name,
-        content: '',
+        content: content,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     };
@@ -3069,8 +3079,9 @@ JobAutoFiller.prototype.addCoverLetter = function() {
     
     this.profiles[this.currentProfile].coverLetters[letterId] = coverLetter;
     
-    // Clear input and refresh display
+    // Clear inputs and refresh display
     nameInput.value = '';
+    templateSelect.value = '';
     this.renderCoverLetter(letterId, coverLetter);
     this.saveToLocalStorage();
     
@@ -3240,6 +3251,39 @@ JobAutoFiller.prototype.exportCoverLetter = function(letterId, format) {
         console.error('Export error:', error);
         this.showToast('Export failed. Please try again.', 'error');
     });
+};
+
+JobAutoFiller.prototype.getSampleCoverLetterTemplate = function() {
+    const personal = this.data.personal || {};
+    const today = new Date();
+    const formattedDate = today.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+    });
+    
+    // Replace placeholders with actual personal information
+    const template = `${formattedDate}
+
+[Hiring Manager's Name]
+[Company Name]
+[Company Address]
+[City, State ZIP]
+
+Dear [Hiring Manager's Name or Hiring Team],
+
+I am writing to express my interest in the [Job Title] position at [Company Name] as advertised. With my background in [your key relevant experience or skill], I am confident in my ability to contribute effectively to your team and support [Company Name]'s goals.
+
+In my previous role at [Most Recent Employer or Relevant Experience], I [briefly highlight a relevant achievement, responsibility, or skill]. This experience has equipped me with strong [mention key skills or qualifications] that align well with the requirements of this position.
+
+I am particularly excited about this opportunity because [mention something specific about the company or role that attracts you]. I am eager to bring my expertise in [your field or skill area] to help [Company Name] continue to [achieve a specific company goal or mission].
+
+Thank you for considering my application. I look forward to the opportunity to discuss how my skills and experience can contribute to your team. Please feel free to contact me at ${personal.phone || '[your phone number]'} or via email at ${personal.email || '[your email]'}.
+
+Sincerely,
+${personal.firstName && personal.lastName ? `${personal.firstName} ${personal.lastName}` : '[Your Name]'}`;
+
+    return template;
 };
 
 JobAutoFiller.prototype.loadCoverLetters = function() {

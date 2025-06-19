@@ -573,6 +573,32 @@ def export_cover_letter(format):
         app.logger.error(f"Error exporting cover letter: {str(e)}")
         return jsonify({'error': 'Failed to export cover letter'}), 500
 
+def replace_placeholders_in_content(content, personal_data):
+    """Replace common placeholders in cover letter content with personal data."""
+    import re
+    from datetime import datetime
+    
+    if not content:
+        return content
+    
+    # Get current date in a nice format
+    current_date = datetime.now().strftime('%B %d, %Y')
+    
+    # Create replacement dictionary
+    replacements = {
+        '[Date]': current_date,
+        '[your phone number]': personal_data.get('phone', '[your phone number]'),
+        '[your email]': personal_data.get('email', '[your email]'),
+        '[Your Name]': f"{personal_data.get('firstName', '')} {personal_data.get('lastName', '')}".strip() or '[Your Name]'
+    }
+    
+    # Apply replacements
+    processed_content = content
+    for placeholder, replacement in replacements.items():
+        processed_content = processed_content.replace(placeholder, replacement)
+    
+    return processed_content
+
 def generate_cover_letter_pdf(name, content, personal_data):
     """Generate PDF format cover letter."""
     try:
@@ -624,10 +650,13 @@ def generate_cover_letter_pdf(name, content, personal_data):
             story.append(Paragraph(header_text, header_style))
             story.append(Spacer(1, 20))
         
+        # Process content with automatic placeholder replacement
+        processed_content = replace_placeholders_in_content(content, personal_data)
+        
         # Cover letter content
-        if content:
+        if processed_content:
             # Split content into paragraphs and preserve line breaks
-            paragraphs = content.split('\n\n')
+            paragraphs = processed_content.split('\n\n')
             for para in paragraphs:
                 if para.strip():
                     # Replace single line breaks with <br/> tags for proper formatting
@@ -683,10 +712,13 @@ def generate_cover_letter_docx(name, content, personal_data):
             
             doc.add_paragraph()  # Add space
         
+        # Process content with automatic placeholder replacement
+        processed_content = replace_placeholders_in_content(content, personal_data)
+        
         # Cover letter content
-        if content:
+        if processed_content:
             # Split content into paragraphs
-            paragraphs = content.split('\n\n')
+            paragraphs = processed_content.split('\n\n')
             for para in paragraphs:
                 if para.strip():
                     p = doc.add_paragraph(para.strip())
