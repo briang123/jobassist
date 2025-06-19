@@ -3498,168 +3498,41 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
         console.error('Error encoding resume files:', e);
     }
     
-    const bookmarkletCode = `javascript:(function(){
-        try {
-            const resumeFilesData = '${resumeFilesData}';
-            let resumeFiles = [];
-            try {
-                resumeFiles = JSON.parse(atob(resumeFilesData));
-            } catch(e) {
-                console.warn('Could not parse resume files:', e);
-            }
-            
-            const fillField = (selectors, value) => {
-                if (!value) return;
-                selectors.forEach(selector => {
-                    const elements = document.querySelectorAll(selector);
-                    elements.forEach(el => {
-                        if (el && !el.value && el.type !== 'file') {
-                            el.value = value;
-                            el.dispatchEvent(new Event('input', {bubbles: true}));
-                            el.dispatchEvent(new Event('change', {bubbles: true}));
-                            el.dispatchEvent(new Event('blur', {bubbles: true}));
-                        }
-                    });
-                });
-            };
-            
-            const selectOption = (selectors, value) => {
-                if (!value) return;
-                selectors.forEach(selector => {
-                    const elements = document.querySelectorAll(selector);
-                    elements.forEach(el => {
-                        if (el.tagName === 'SELECT') {
-                            const options = el.querySelectorAll('option');
-                            options.forEach(option => {
-                                if (option.value.toLowerCase().includes(value.toLowerCase()) || 
-                                    option.textContent.toLowerCase().includes(value.toLowerCase())) {
-                                    el.value = option.value;
-                                    el.dispatchEvent(new Event('change', {bubbles: true}));
-                                    el.dispatchEvent(new Event('blur', {bubbles: true}));
-                                    return;
-                                }
-                            });
-                        }
-                    });
-                });
-            };
-            
-            const checkField = (selectors, value) => {
-                if (!value) return;
-                selectors.forEach(selector => {
-                    const elements = document.querySelectorAll(selector);
-                    elements.forEach(el => {
-                        if ((el.type === 'checkbox' || el.type === 'radio') && 
-                            (el.value.toLowerCase() === value.toLowerCase() || 
-                             el.nextElementSibling?.textContent.toLowerCase().includes(value.toLowerCase()))) {
-                            el.checked = true;
-                            el.dispatchEvent(new Event('change', {bubbles: true}));
-                        }
-                    });
-                });
-            };
-            
-            const fillFileField = (selectors, resumeIndex) => {
-                if (!resumeFiles[resumeIndex]) return;
-                const resumeFile = resumeFiles[resumeIndex];
-                
-                selectors.forEach(selector => {
-                    const elements = document.querySelectorAll(selector);
-                    elements.forEach(el => {
-                        if (el && el.type === 'file') {
-                            attachResumeToField(el, resumeFile);
-                        }
-                    });
-                });
-            };
-            
-            const fillFileByLabel = (labelText, resumeIndex) => {
-                if (!labelText || !resumeFiles[resumeIndex]) return;
-                const resumeFile = resumeFiles[resumeIndex];
-                
-                const labels = Array.from(document.querySelectorAll('label'));
-                const matchingLabel = labels.find(label => 
-                    label.textContent.trim().toLowerCase().includes(labelText.toLowerCase())
-                );
-                if (matchingLabel) {
-                    let targetElement = null;
-                    if (matchingLabel.getAttribute('for')) {
-                        targetElement = document.getElementById(matchingLabel.getAttribute('for'));
-                    } else {
-                        targetElement = matchingLabel.querySelector('input[type="file"]') ||
-                                     matchingLabel.parentElement.querySelector('input[type="file"]');
-                    }
-                    if (targetElement && targetElement.type === 'file') {
-                        attachResumeToField(targetElement, resumeFile);
-                    }
-                }
-            };
-            
-            const attachResumeToField = (fileField, resumeFile) => {
-                try {
-                    // Convert base64 to blob
-                    const byteCharacters = atob(resumeFile.content.split(',')[1]);
-                    const byteNumbers = new Array(byteCharacters.length);
-                    for (let i = 0; i < byteCharacters.length; i++) {
-                        byteNumbers[i] = byteCharacters.charCodeAt(i);
-                    }
-                    const byteArray = new Uint8Array(byteNumbers);
-                    const blob = new Blob([byteArray], { type: resumeFile.type });
-                    
-                    // Create a File object
-                    const file = new File([blob], resumeFile.name, { type: resumeFile.type });
-                    
-                    // Create a DataTransfer object to set files
-                    const dt = new DataTransfer();
-                    dt.items.add(file);
-                    fileField.files = dt.files;
-                    
-                    // Trigger change event
-                    fileField.dispatchEvent(new Event('change', { bubbles: true }));
-                    
-                    console.log('Resume attached:', resumeFile.name);
-                } catch (error) {
-                    console.error('Error attaching resume:', error);
-                }
-            };
-
-            const fillFieldByLabel = (labelText, value, fieldType) => {
-                if (!value || !labelText) return;
-                const labels = Array.from(document.querySelectorAll('label'));
-                const matchingLabel = labels.find(label => 
-                    label.textContent.trim().toLowerCase().includes(labelText.toLowerCase()) ||
-                    labelText.toLowerCase().includes(label.textContent.trim().toLowerCase())
-                );
-                if (matchingLabel) {
-                    let targetElement = null;
-                    if (matchingLabel.getAttribute('for')) {
-                        targetElement = document.getElementById(matchingLabel.getAttribute('for'));
-                    } else {
-                        targetElement = matchingLabel.querySelector('input, select, textarea') ||
-                                     matchingLabel.nextElementSibling ||
-                                     matchingLabel.parentElement.querySelector('input, select, textarea');
-                    }
-                    if (targetElement && !targetElement.value && targetElement.type !== 'file') {
-                        if (fieldType === 'select') {
-                            selectOption([targetElement], value);
-                        } else if (fieldType === 'checkbox' || fieldType === 'radio') {
-                            checkField([targetElement], value);
-                        } else {
-                            fillField([targetElement], value);
-                        }
-                    }
-                }
-            };
-            
-            ${fillScript}
-            
-            console.log('Custom auto-fill completed');
-            alert('Auto-fill completed! Please review the filled information.');
-        } catch(e) {
-            console.error('Auto-fill error:', e);
-            alert('Auto-fill error: ' + e.message);
+    // Create a minimal bookmarklet with proper escaping
+    let bookmarkletScript = '';
+    
+    mappings.forEach(mapping => {
+        const value = this.getDataValue(mapping.dataSource);
+        if (!value) return;
+        
+        const selector = this.buildSelector(mapping.selectorType, mapping.selectorValue);
+        const safeValue = value.replace(/'/g, "\\'").replace(/\n/g, ' ').replace(/\r/g, '');
+        
+        if (selector.startsWith('LABEL_TEXT:')) {
+            const labelText = selector.substring(11).replace(/'/g, "\\'");
+            bookmarkletScript += `
+var labels=document.querySelectorAll('label');
+for(var i=0;i<labels.length;i++){
+    if(labels[i].textContent.toLowerCase().indexOf('${labelText.toLowerCase()}')!==-1){
+        var field=labels[i].querySelector('input,select,textarea')||document.getElementById(labels[i].getAttribute('for'));
+        if(field&&!field.value){
+            field.value='${safeValue}';
+            field.dispatchEvent(new Event('input',{bubbles:true}));
+            field.dispatchEvent(new Event('change',{bubbles:true}));
         }
-    })();`;
+        break;
+    }
+}`;
+        } else {
+            bookmarkletScript += `
+var el=document.querySelector('${selector}');
+if(el&&!el.value){
+    el.value='${safeValue}';
+    el.dispatchEvent(new Event('input',{bubbles:true}));
+    el.dispatchEvent(new Event('change',{bubbles:true}));
+}`;
+        }
+    });
     
     return bookmarkletCode;
 };
