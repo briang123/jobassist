@@ -3068,9 +3068,6 @@ JobAutoFiller.prototype.addCoverLetter = function() {
     if (selectedTemplate && this.coverLetterTemplates && this.coverLetterTemplates[selectedTemplate]) {
         // Use saved template and replace placeholders
         content = this.replaceTemplatePlaceholders(this.coverLetterTemplates[selectedTemplate].content);
-    } else if (selectedTemplate === 'default') {
-        // Use sample template with placeholders already replaced
-        content = this.getSampleCoverLetterTemplate();
     }
     // If no template selected, content remains empty
     
@@ -3513,15 +3510,37 @@ JobAutoFiller.prototype.removeTemplate = function(templateId) {
     }
 };
 
+JobAutoFiller.prototype.ensureDefaultTemplate = function() {
+    // Initialize templates if needed
+    if (!this.coverLetterTemplates) {
+        this.coverLetterTemplates = {};
+    }
+    
+    // Check if sample template already exists
+    const hasDefaultTemplate = Object.values(this.coverLetterTemplates).some(template => 
+        template.name === 'Sample Template'
+    );
+    
+    // Create default sample template if it doesn't exist
+    if (!hasDefaultTemplate) {
+        const defaultTemplateId = 'default_sample_template';
+        this.coverLetterTemplates[defaultTemplateId] = {
+            id: defaultTemplateId,
+            name: 'Sample Template',
+            content: this.getSampleCoverLetterTemplateWithPlaceholders(),
+            createdAt: new Date().toISOString(),
+            updatedAt: new Date().toISOString()
+        };
+        this.saveTemplatesToLocalStorage();
+    }
+};
+
 JobAutoFiller.prototype.updateTemplateDropdown = function() {
     const select = document.getElementById('templateSelect');
     if (!select) return;
     
     // Clear existing options and provide clear choices
-    select.innerHTML = `
-        <option value="">No Template (Blank)</option>
-        <option value="default">Sample Template</option>
-    `;
+    select.innerHTML = `<option value="">No Template (Blank)</option>`;
     
     if (this.coverLetterTemplates) {
         Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
@@ -3541,6 +3560,9 @@ JobAutoFiller.prototype.loadCoverLetterTemplates = function() {
     
     // Load templates from localStorage
     this.loadTemplatesFromLocalStorage();
+    
+    // Ensure default sample template exists
+    this.ensureDefaultTemplate();
     
     if (this.coverLetterTemplates) {
         Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
