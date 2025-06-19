@@ -2968,7 +2968,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
             if (governmentData.disabilityStatus) {
                 let disabilityValue = governmentData.disabilityStatus;
                 if (disabilityValue === 'yes') disabilityValue = 'Yes, I have a disability';
-                else if (disabilityValue === 'no') disabilityValue = 'No, I don\\'t have a disability';
+                else if (disabilityValue === 'no') disabilityValue = 'No, I don\'t have a disability';
                 script += `fillByLabel('Disability Status', '${disabilityValue}');`;
             }
         }
