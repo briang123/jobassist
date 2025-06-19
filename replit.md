@@ -150,6 +150,8 @@ Changelog:
 - June 19, 2025: Added specialized Greenhouse bookmarklet with exact label text matching for maximum accuracy on Greenhouse job applications
 - June 19, 2025: Enhanced Greenhouse bookmarklet dropdown handling with comprehensive event triggering including focus, change, blur, mouse events, and option selection to ensure proper form submission compatibility
 - June 19, 2025: Added comprehensive cover letters management system with creation, duplication, editing, and PDF/Word export functionality integrated with profile system
+- June 19, 2025: Implemented cover letter templates system allowing users to save frequently used formats as reusable templates with "Save as Template" functionality for existing cover letters
+- June 19, 2025: Enhanced cover letter exports with automatic placeholder replacement for personal information (name, phone, email, date) ensuring professional formatting in PDF and Word documents
 ```
 
 ## User Preferences
