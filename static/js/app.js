@@ -519,17 +519,24 @@ class JobAutoFiller {
             // Position Preferences
             'relocationWilling', 'travelWilling', 'overtime', 'shiftWork', 'temporaryAssignments',
             
+            // Personal Information
+            'gender', 'salaryExpectation', 'salaryWithinRange',
+            
             // Security Clearance
-            'securityClearance', 'clearanceLevel', 'investigationDate',
+            'securityClearance', 'clearanceLevel', 'investigationDate', 'polygraphRequired',
             
             // Education Qualifications
-            'degreeSubstitution', 'transcriptsAvailable',
+            'degreeSubstitution', 'transcriptsAvailable', 'educationLevel',
             
             // Availability
-            'startDate', 'currentlyEmployed', 'noticePeriod',
+            'startDate', 'currentlyEmployed', 'noticePeriod', 'immediateStart',
             
             // Demographics (EEO)
-            'veteranStatus', 'disabilityStatus', 'gender', 'ethnicity', 'race'
+            'veteranStatus', 'disabilityStatus', 'ethnicity', 'race',
+            
+            // Additional Government Fields
+            'citizenship', 'backgroundCheck', 'drugTest', 'conviction',
+            'relocation', 'travel', 'publicTrust', 'financialDisclosure'
         ];
         this.data.government = {};
         governmentFields.forEach(field => {
