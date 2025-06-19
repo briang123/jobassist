@@ -35,6 +35,7 @@ class JobAutoFiller {
         this.loadCoverLetters();
         this.loadCoverLetterTemplates();
         this.loadCustomBookmarkletsFromStorage();
+        this.renderResumeFiles();
         this.addCopyButtonsToTextareas();
         this.setupBookmarklets();
     }
@@ -2032,6 +2033,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         this.loadProfileData();
         this.updateProfileDisplay();
         this.updateProfileStats();
+        this.renderResumeFiles();
         this.loadCoverLetters();
         this.loadCoverLetterTemplates();
         this.saveProfiles();
@@ -2335,6 +2337,7 @@ Certifications: ${this.data.skills.certifications || ''}`;
         if (!this.currentProfile || !this.profiles[this.currentProfile]) {
             document.getElementById('profileExperienceCount').textContent = '0';
             document.getElementById('profileSkillsCount').textContent = '0';
+            document.getElementById('profileResumeCount').textContent = '0';
             document.getElementById('profileLastModified').textContent = 'No profile selected';
             return;
         }
@@ -2342,10 +2345,12 @@ Certifications: ${this.data.skills.certifications || ''}`;
         const profile = this.profiles[this.currentProfile];
         const expCount = profile.experience ? profile.experience.length : 0;
         const skillsCount = profile.skills ? Object.keys(profile.skills).filter(k => profile.skills[k]).length : 0;
+        const resumeCount = profile.resumeFiles ? profile.resumeFiles.length : 0;
         const lastModified = profile.lastModified ? new Date(profile.lastModified).toLocaleDateString() : 'Never';
         
         document.getElementById('profileExperienceCount').textContent = expCount;
         document.getElementById('profileSkillsCount').textContent = skillsCount;
+        document.getElementById('profileResumeCount').textContent = resumeCount;
         document.getElementById('profileLastModified').textContent = lastModified;
     }
 

@@ -173,6 +173,8 @@ Changelog:
 - June 19, 2025: Fixed bookmarklet functionality by adding javascript: prefix, implementing proper label text matching without CSS :contains() pseudo-selector, and added helpful tooltips to all action buttons
 - June 19, 2025: Enhanced data source options with dynamic field detection, including all government questions, work experience entries, skills categories, custom fields, and education records from user's actual data
 - June 19, 2025: Fixed custom bookmarklet persistence by implementing automatic regeneration from localStorage on app restart, ensuring saved bookmarklets remain functional with current data
+- June 19, 2025: Added comprehensive resume file attachment system allowing users to store PDF/Word documents with profiles for bookmarklet auto-fill, including download, re-import, and delete functionality with profile-specific resume management
+- June 19, 2025: Enhanced bookmarklet system to support file upload fields with automatic resume attachment using base64 conversion and File API for seamless job application form completion
 ```
 
 ## User Preferences
