@@ -3404,9 +3404,22 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
         }));
     }
 
-    const bookmarkletCode = `(function(){
+    // Create safe bookmarklet code with proper escaping
+    let resumeFilesStr = '[]';
+    try {
+        resumeFilesStr = JSON.stringify(resumeFiles, (key, value) => {
+            if (typeof value === 'string') {
+                return value.replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/\n/g, '\\n').replace(/\r/g, '\\r');
+            }
+            return value;
+        });
+    } catch (e) {
+        console.error('Error serializing resume files:', e);
+    }
+    
+    const bookmarkletCode = `javascript:(function(){
         try {
-            const resumeFiles = ${JSON.stringify(resumeFiles)};
+            const resumeFiles = ${resumeFilesStr};
             
             const fillField = (selectors, value) => {
                 if (!value) return;
