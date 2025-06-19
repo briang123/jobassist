@@ -3410,7 +3410,7 @@ JobAutoFiller.prototype.renderTemplate = function(templateId, template) {
             <div class="template-edit-area" id="edit-${templateId}" style="display: none; margin-top: 15px;">
                 <div class="mb-3">
                     <label class="form-label">Template Name</label>
-                    <input type="text" class="form-control" id="name-${templateId}" value="${template.name.replace(/"/g, '&quot;')}">`
+                    <input type="text" class="form-control" id="name-${templateId}" value="${template.name.replace(/"/g, '&quot;')}">
                 </div>
                 <div class="mb-3">
                     <label class="form-label">Template Content</label>

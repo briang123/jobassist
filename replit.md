@@ -157,6 +157,8 @@ Changelog:
 - June 19, 2025: Added default template functionality allowing templates to be marked as default with star button, auto-selecting default template when creating new cover letters
 - June 19, 2025: Enhanced cover letter export font consistency using Times New Roman throughout PDF and Word documents for professional appearance
 - June 19, 2025: Added template name editing functionality allowing users to rename cover letter templates after creation through inline editing interface
+- June 19, 2025: Fixed template name saving issue and improved default template persistence with better visual feedback using blue button and yellow star for default templates
+- June 19, 2025: Enhanced template management with immediate UI updates for name changes and proper star button state management across all templates
 ```
 
 ## User Preferences
