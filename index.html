@@ -1528,6 +1528,22 @@
                                            draggable="true" title="Drag this to your bookmarks bar to analyze form fields and extract metadata">
                                             <i class="fas fa-search"></i> Analyze Form Fields
                                         </a>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Test Bookmarklet -->
+                            <div class="card mb-4 border-warning">
+                                <div class="card-header bg-warning bg-opacity-10">
+                                    <h5><i class="fas fa-bug"></i> Debug Test</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted">Simple test bookmarklet to verify basic functionality works.</p>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <a href="javascript:(function(){alert('Bookmarklet works!');var name=prompt('Enter your first name:');if(name){var el=document.querySelector('input[id*=first],input[name*=first],input[placeholder*=first]');if(el){el.value=name;el.focus();alert('Found and filled first name field!');}else{alert('No first name field found on this page');}}})();" 
+                                           class="btn btn-warning" draggable="true" title="Drag to test basic bookmarklet functionality">
+                                            <i class="fas fa-bug"></i> Test Fill
+                                        </a>
                                         <button class="btn btn-outline-secondary" onclick="copyBookmarkletCode('analyzer')" 
                                                 title="Copy the form analyzer bookmarklet code">
                                             <i class="fas fa-copy"></i> Copy Code
