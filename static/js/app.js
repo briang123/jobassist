@@ -3063,13 +3063,14 @@ JobAutoFiller.prototype.addCoverLetter = function() {
     // Generate unique ID
     const letterId = 'cl_' + Date.now();
     
-    // Get content from selected template or default
+    // Get content from selected template or leave blank
     let content = '';
     if (selectedTemplate && this.coverLetterTemplates && this.coverLetterTemplates[selectedTemplate]) {
         content = this.coverLetterTemplates[selectedTemplate].content;
-    } else {
+    } else if (selectedTemplate === 'default') {
         content = this.getSampleCoverLetterTemplate();
     }
+    // If no template selected, content remains empty
     
     // Create cover letter object
     const coverLetter = {
@@ -3470,8 +3471,11 @@ JobAutoFiller.prototype.updateTemplateDropdown = function() {
     const select = document.getElementById('templateSelect');
     if (!select) return;
     
-    // Clear existing options except default
-    select.innerHTML = '<option value="">Default Template</option>';
+    // Clear existing options and provide clear choices
+    select.innerHTML = `
+        <option value="">No Template (Blank)</option>
+        <option value="default">Sample Template</option>
+    `;
     
     if (this.coverLetterTemplates) {
         Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {

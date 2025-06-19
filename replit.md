@@ -152,6 +152,7 @@ Changelog:
 - June 19, 2025: Added comprehensive cover letters management system with creation, duplication, editing, and PDF/Word export functionality integrated with profile system
 - June 19, 2025: Implemented cover letter templates system allowing users to save frequently used formats as reusable templates with "Save as Template" functionality for existing cover letters
 - June 19, 2025: Enhanced cover letter exports with automatic placeholder replacement for personal information (name, phone, email, date) ensuring professional formatting in PDF and Word documents
+- June 19, 2025: Improved template selection system with "No Template (Blank)" option allowing users to create cover letters without any pre-filled content, plus enhanced template editing with inline textarea interface and save/cancel functionality
 ```
 
 ## User Preferences
