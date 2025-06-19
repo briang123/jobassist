@@ -3066,8 +3066,10 @@ JobAutoFiller.prototype.addCoverLetter = function() {
     // Get content from selected template or leave blank
     let content = '';
     if (selectedTemplate && this.coverLetterTemplates && this.coverLetterTemplates[selectedTemplate]) {
-        content = this.coverLetterTemplates[selectedTemplate].content;
+        // Use saved template and replace placeholders
+        content = this.replaceTemplatePlaceholders(this.coverLetterTemplates[selectedTemplate].content);
     } else if (selectedTemplate === 'default') {
+        // Use sample template with placeholders already replaced
         content = this.getSampleCoverLetterTemplate();
     }
     // If no template selected, content remains empty
@@ -3265,6 +3267,31 @@ JobAutoFiller.prototype.exportCoverLetter = function(letterId, format) {
     });
 };
 
+JobAutoFiller.prototype.getSampleCoverLetterTemplateWithPlaceholders = function() {
+    // Template with placeholders intact for template storage
+    const template = `[Date]
+
+[Hiring Manager's Name]
+[Company Name]
+[Company Address]
+[City, State ZIP]
+
+Dear [Hiring Manager's Name or Hiring Team],
+
+I am writing to express my interest in the [Job Title] position at [Company Name] as advertised. With my background in [your key relevant experience or skill], I am confident in my ability to contribute effectively to your team and support [Company Name]'s goals.
+
+In my previous role at [Most Recent Employer or Relevant Experience], I [briefly highlight a relevant achievement, responsibility, or skill]. This experience has equipped me with strong [mention key skills or qualifications] that align well with the requirements of this position.
+
+I am particularly excited about this opportunity because [mention something specific about the company or role that attracts you]. I am eager to bring my expertise in [your field or skill area] to help [Company Name] continue to [achieve a specific company goal or mission].
+
+Thank you for considering my application. I look forward to the opportunity to discuss how my skills and experience can contribute to your team. Please feel free to contact me at [your phone number] or via email at [your email].
+
+Sincerely,
+[Your Name]`;
+
+    return template;
+};
+
 JobAutoFiller.prototype.getSampleCoverLetterTemplate = function() {
     const personal = this.data.personal || {};
     const today = new Date();
@@ -3274,7 +3301,7 @@ JobAutoFiller.prototype.getSampleCoverLetterTemplate = function() {
         day: 'numeric' 
     });
     
-    // Replace placeholders with actual personal information
+    // Replace placeholders with actual personal information for immediate use
     const template = `${formattedDate}
 
 [Hiring Manager's Name]
@@ -3298,6 +3325,25 @@ ${personal.firstName && personal.lastName ? `${personal.firstName} ${personal.la
     return template;
 };
 
+JobAutoFiller.prototype.replaceTemplatePlaceholders = function(content) {
+    const personal = this.data.personal || {};
+    const today = new Date();
+    const formattedDate = today.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+    });
+    
+    // Replace placeholders with actual personal information
+    let processedContent = content
+        .replace(/\[Date\]/g, formattedDate)
+        .replace(/\[your phone number\]/g, personal.phone || '[your phone number]')
+        .replace(/\[your email\]/g, personal.email || '[your email]')
+        .replace(/\[Your Name\]/g, personal.firstName && personal.lastName ? `${personal.firstName} ${personal.lastName}` : '[Your Name]');
+    
+    return processedContent;
+};
+
 // Template Management Functions
 JobAutoFiller.prototype.addCoverLetterTemplate = function() {
     const nameInput = document.getElementById('newTemplateName');
@@ -3311,11 +3357,11 @@ JobAutoFiller.prototype.addCoverLetterTemplate = function() {
     // Generate unique ID
     const templateId = 'template_' + Date.now();
     
-    // Create template with sample content
+    // Create template with sample content (keeping placeholders)
     const template = {
         id: templateId,
         name: name,
-        content: this.getSampleCoverLetterTemplate(),
+        content: this.getSampleCoverLetterTemplateWithPlaceholders(),
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     };
@@ -3537,11 +3583,35 @@ JobAutoFiller.prototype.saveAsTemplate = function(letterId) {
     // Generate unique ID
     const templateId = 'template_' + Date.now();
     
-    // Create template from cover letter
+    // Create template from cover letter (convert personal info back to placeholders)
+    let templateContent = coverLetter.content;
+    
+    // Convert personal information back to placeholders for template storage
+    const personal = this.data.personal || {};
+    if (personal.firstName && personal.lastName) {
+        const fullName = `${personal.firstName} ${personal.lastName}`;
+        templateContent = templateContent.replace(new RegExp(fullName, 'g'), '[Your Name]');
+    }
+    if (personal.phone) {
+        templateContent = templateContent.replace(new RegExp(personal.phone, 'g'), '[your phone number]');
+    }
+    if (personal.email) {
+        templateContent = templateContent.replace(new RegExp(personal.email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'g'), '[your email]');
+    }
+    
+    // Convert current date back to placeholder
+    const today = new Date();
+    const formattedDate = today.toLocaleDateString('en-US', { 
+        year: 'numeric', 
+        month: 'long', 
+        day: 'numeric' 
+    });
+    templateContent = templateContent.replace(formattedDate, '[Date]');
+    
     const template = {
         id: templateId,
         name: templateName,
-        content: coverLetter.content,
+        content: templateContent,
         createdAt: new Date().toISOString(),
         updatedAt: new Date().toISOString()
     };

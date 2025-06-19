@@ -153,6 +153,7 @@ Changelog:
 - June 19, 2025: Implemented cover letter templates system allowing users to save frequently used formats as reusable templates with "Save as Template" functionality for existing cover letters
 - June 19, 2025: Enhanced cover letter exports with automatic placeholder replacement for personal information (name, phone, email, date) ensuring professional formatting in PDF and Word documents
 - June 19, 2025: Improved template selection system with "No Template (Blank)" option allowing users to create cover letters without any pre-filled content, plus enhanced template editing with inline textarea interface and save/cancel functionality
+- June 19, 2025: Modified template system to preserve placeholder patterns ([Date], [Your Name], [your phone number], [your email]) in templates and only replace them when creating new cover letters from templates, ensuring templates remain reusable with dynamic placeholders
 ```
 
 ## User Preferences
