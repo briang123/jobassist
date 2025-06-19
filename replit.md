@@ -175,6 +175,7 @@ Changelog:
 - June 19, 2025: Fixed custom bookmarklet persistence by implementing automatic regeneration from localStorage on app restart, ensuring saved bookmarklets remain functional with current data
 - June 19, 2025: Added comprehensive resume file attachment system allowing users to store PDF/Word documents with profiles for bookmarklet auto-fill, including download, re-import, and delete functionality with profile-specific resume management
 - June 19, 2025: Enhanced bookmarklet system to support file upload fields with automatic resume attachment using base64 conversion and File API for seamless job application form completion
+- June 19, 2025: Fixed bookmarklet querySelector errors and improved file upload handling with proper resume attachment functions including fillFileField and fillFileByLabel for reliable form automation
 ```
 
 ## User Preferences

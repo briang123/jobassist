@@ -3378,14 +3378,36 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
                     fillScript += `checkField(['${selector}'], '${value.replace(/'/g, "\\'")}');\n`;
                     break;
                 case 'file':
-                    fillScript += `// File upload: ${selector} - Cannot be automated for security reasons\n`;
+                    if (mapping.dataSource.startsWith('resume.')) {
+                        const resumeIndex = mapping.dataSource.split('.')[1];
+                        if (selector.startsWith('LABEL_TEXT:')) {
+                            const labelText = selector.substring(11);
+                            fillScript += `fillFileByLabel('${labelText.replace(/'/g, "\\'")}', ${resumeIndex});\n`;
+                        } else {
+                            fillScript += `fillFileField(['${selector}'], ${resumeIndex});\n`;
+                        }
+                    } else {
+                        fillScript += `// File upload: ${selector} - Resume not selected\n`;
+                    }
                     break;
             }
         }
     });
     
+    // Get resume files from current profile
+    let resumeFiles = [];
+    if (this.currentProfile && this.profiles[this.currentProfile] && this.profiles[this.currentProfile].resumeFiles) {
+        resumeFiles = this.profiles[this.currentProfile].resumeFiles.map(resume => ({
+            name: resume.name,
+            type: resume.type,
+            content: resume.content
+        }));
+    }
+
     const bookmarkletCode = `(function(){
         try {
+            const resumeFiles = ${JSON.stringify(resumeFiles)};
+            
             const fillField = (selectors, value) => {
                 if (!value) return;
                 selectors.forEach(selector => {
@@ -3437,6 +3459,70 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
                 });
             };
             
+            const fillFileField = (selectors, resumeIndex) => {
+                if (!resumeFiles[resumeIndex]) return;
+                const resumeFile = resumeFiles[resumeIndex];
+                
+                selectors.forEach(selector => {
+                    const elements = document.querySelectorAll(selector);
+                    elements.forEach(el => {
+                        if (el && el.type === 'file') {
+                            attachResumeToField(el, resumeFile);
+                        }
+                    });
+                });
+            };
+            
+            const fillFileByLabel = (labelText, resumeIndex) => {
+                if (!labelText || !resumeFiles[resumeIndex]) return;
+                const resumeFile = resumeFiles[resumeIndex];
+                
+                const labels = Array.from(document.querySelectorAll('label'));
+                const matchingLabel = labels.find(label => 
+                    label.textContent.trim().toLowerCase().includes(labelText.toLowerCase())
+                );
+                if (matchingLabel) {
+                    let targetElement = null;
+                    if (matchingLabel.getAttribute('for')) {
+                        targetElement = document.getElementById(matchingLabel.getAttribute('for'));
+                    } else {
+                        targetElement = matchingLabel.querySelector('input[type="file"]') ||
+                                     matchingLabel.parentElement.querySelector('input[type="file"]');
+                    }
+                    if (targetElement && targetElement.type === 'file') {
+                        attachResumeToField(targetElement, resumeFile);
+                    }
+                }
+            };
+            
+            const attachResumeToField = (fileField, resumeFile) => {
+                try {
+                    // Convert base64 to blob
+                    const byteCharacters = atob(resumeFile.content.split(',')[1]);
+                    const byteNumbers = new Array(byteCharacters.length);
+                    for (let i = 0; i < byteCharacters.length; i++) {
+                        byteNumbers[i] = byteCharacters.charCodeAt(i);
+                    }
+                    const byteArray = new Uint8Array(byteNumbers);
+                    const blob = new Blob([byteArray], { type: resumeFile.type });
+                    
+                    // Create a File object
+                    const file = new File([blob], resumeFile.name, { type: resumeFile.type });
+                    
+                    // Create a DataTransfer object to set files
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    fileField.files = dt.files;
+                    
+                    // Trigger change event
+                    fileField.dispatchEvent(new Event('change', { bubbles: true }));
+                    
+                    console.log('Resume attached:', resumeFile.name);
+                } catch (error) {
+                    console.error('Error attaching resume:', error);
+                }
+            };
+
             const fillFieldByLabel = (labelText, value, fieldType) => {
                 if (!value || !labelText) return;
                 const labels = Array.from(document.querySelectorAll('label'));
@@ -3467,8 +3553,10 @@ JobAutoFiller.prototype.generateCustomBookmarkletCode = function(mappings) {
             
             ${fillScript}
             
-            alert('Custom auto-fill completed! Please review the filled information.');
+            console.log('Custom auto-fill completed');
+            alert('Auto-fill completed! Please review the filled information.');
         } catch(e) {
+            console.error('Auto-fill error:', e);
             alert('Auto-fill error: ' + e.message);
         }
     })();`;
