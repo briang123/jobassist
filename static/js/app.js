@@ -449,6 +449,7 @@ class JobAutoFiller {
                 this.data.personal[field] = element.value;
             }
         });
+        console.log('DEBUG: Collected personal data:', this.data.personal);
 
         // Collect experience data
         this.data.experience = [];
@@ -486,6 +487,7 @@ class JobAutoFiller {
             };
             this.data.education.push(edu);
         });
+        console.log('DEBUG: Collected education data:', this.data.education);
 
         // Collect skills data - handle dynamic skill categories
         this.data.skills = {};
@@ -539,23 +541,27 @@ class JobAutoFiller {
 
         // Collect custom fields data (excluding professional summary which is now profile-specific)
         this.data.custom = {};
-        const customTextareas = document.querySelectorAll('textarea[id^="custom_"]');
-        customTextareas.forEach(textarea => {
-            const fieldId = textarea.id.replace('custom_', '');
-            // Skip professional summary as it's now profile-specific in experience section
-            if (fieldId !== 'professionalSummary') {
-                // Get the field name from the associated label or use the fieldId
-                const fieldContainer = textarea.closest('.custom-field');
-                const nameInput = fieldContainer?.querySelector('input[id*="name"]');
-                const descInput = fieldContainer?.querySelector('input[id*="description"]');
+        const customFieldContainers = document.querySelectorAll('.custom-field');
+        console.log('DEBUG: Found custom field containers:', customFieldContainers.length);
+        
+        customFieldContainers.forEach((container, index) => {
+            const textarea = container.querySelector('textarea');
+            const nameInput = container.querySelector('input[id$="_name"]');
+            const descInput = container.querySelector('input[id$="_description"]');
+            
+            if (textarea && nameInput) {
+                const fieldId = textarea.id.replace('custom_', '');
+                console.log('DEBUG: Processing custom field:', fieldId, nameInput.value, textarea.value);
                 
                 this.data.custom[fieldId] = {
-                    name: nameInput?.value || fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                    name: nameInput.value || fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
                     description: descInput?.value || '',
                     value: textarea.value
                 };
             }
         });
+        
+        console.log('DEBUG: Collected custom fields:', this.data.custom);
     }
 
     getFieldValue(name) {
@@ -1940,6 +1946,13 @@ Certifications: ${this.data.skills.certifications || ''}`;
         this.collectData();
         this.saveCurrentProfileData(); // Ensure profile-specific data is up to date
         
+        console.log('DEBUG: Export data collected:', {
+            personal: this.data.personal,
+            education: this.data.education,
+            government: this.data.government,
+            custom: this.data.custom
+        });
+        
         const profile = this.profiles[this.currentProfile];
         const data = {
             profile: profile,
@@ -1993,21 +2006,33 @@ Certifications: ${this.data.skills.certifications || ''}`;
                 };
                 
                 // Import shared data (always update with imported data)
+                console.log('DEBUG: Importing data:', {
+                    personal: importData.personal,
+                    education: importData.education,
+                    government: importData.government,
+                    custom: importData.custom
+                });
+                
                 if (importData.personal) {
                     this.data.personal = importData.personal;
+                    console.log('DEBUG: Imported personal data:', this.data.personal);
                 }
                 if (importData.education) {
                     this.data.education = importData.education;
+                    console.log('DEBUG: Imported education data:', this.data.education);
                 }
                 if (importData.government) {
                     this.data.government = importData.government;
+                    console.log('DEBUG: Imported government data:', this.data.government);
                 }
                 if (importData.custom) {
                     this.data.custom = importData.custom;
+                    console.log('DEBUG: Imported custom data:', this.data.custom);
                 }
                 // Support legacy compliance field name
                 if (importData.compliance && !importData.government) {
                     this.data.government = importData.compliance;
+                    console.log('DEBUG: Imported legacy compliance data:', this.data.government);
                 }
                 
                 // Switch to the imported profile
