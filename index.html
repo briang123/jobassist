@@ -1618,6 +1618,14 @@
                                                 </button>
                                             </div>
                                             <div class="mb-3">
+                                                <label class="form-label">Import Configuration</label>
+                                                <input type="file" class="form-control" id="importConfiguration" accept=".json,.txt" onchange="app.importConfiguration(event)">
+                                                <small class="text-muted">Upload a JSON configuration file to auto-generate field mappings</small>
+                                                <button type="button" class="btn btn-outline-info btn-sm mt-2" onclick="app.generateSampleConfiguration()">
+                                                    <i class="fas fa-download"></i> Download Sample Configuration
+                                                </button>
+                                            </div>
+                                            <div class="mb-3">
                                                 <label class="form-label">Preview Generated Code</label>
                                                 <textarea id="bookmarkletPreview" class="form-control" rows="4" readonly placeholder="Generated bookmarklet code will appear here..."></textarea>
                                                 <button type="button" class="btn btn-outline-secondary btn-sm mt-2" onclick="app.copyCustomBookmarkletCode()">

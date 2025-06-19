@@ -166,6 +166,7 @@ Changelog:
 - June 19, 2025: Updated cover letter export formatting to use Calibri font, 11pt size, and 1.15 line spacing for professional document appearance
 - June 19, 2025: Removed bold formatting from header information in exported cover letters for cleaner presentation
 - June 19, 2025: Created comprehensive custom bookmarklet configuration tool allowing users to build personalized auto-fill scripts for specific job application forms with field type support (text, dropdown, checkbox, radio, textarea, file), multiple selector types (ID, name, label text, placeholder, CSS), data source mapping from all user information categories, save/edit/duplicate/delete functionality, and drag-to-bookmark-bar capability for maximum flexibility
+- June 19, 2025: Added configuration import functionality to auto-generate field mappings from JSON files, with intelligent data source inference based on field labels and automatic selector type detection for rapid bookmarklet creation
 ```
 
 ## User Preferences

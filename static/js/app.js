@@ -3548,6 +3548,216 @@ JobAutoFiller.prototype.initializeCustomBookmarklets = function() {
     }
 };
 
+JobAutoFiller.prototype.importConfiguration = function(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const configData = JSON.parse(e.target.result);
+            this.processConfigurationData(configData);
+            this.showToast('Configuration imported successfully!', 'success');
+        } catch (error) {
+            this.showToast('Error parsing configuration file: ' + error.message, 'error');
+        }
+    };
+    reader.readAsText(file);
+};
+
+JobAutoFiller.prototype.processConfigurationData = function(configData) {
+    // Clear existing mappings
+    document.getElementById('fieldMappingsContainer').innerHTML = '';
+    
+    // Auto-generate bookmarklet name from filename or use default
+    const nameInput = document.getElementById('customBookmarkletName');
+    if (!nameInput.value.trim()) {
+        nameInput.value = 'Auto-Generated Bookmarklet';
+    }
+    
+    // Process each configuration item
+    configData.forEach(config => {
+        this.addFieldMappingFromConfig(config);
+    });
+    
+    this.updateBookmarkletPreview();
+};
+
+JobAutoFiller.prototype.addFieldMappingFromConfig = function(config) {
+    // Add a new field mapping
+    this.addFieldMapping();
+    
+    // Get the last added mapping element
+    const container = document.getElementById('fieldMappingsContainer');
+    const lastMapping = container.querySelector('[data-mapping-id]:last-child');
+    
+    if (!lastMapping) return;
+    
+    // Map elementType to our field types
+    const fieldTypeMapping = {
+        'input': 'input',
+        'select': 'select',
+        'textarea': 'textarea',
+        'checkbox': 'checkbox',
+        'radio': 'radio',
+        'file': 'file'
+    };
+    
+    // Set field type
+    const fieldType = fieldTypeMapping[config.elementType] || 'input';
+    lastMapping.querySelector('.field-type').value = fieldType;
+    
+    // Determine selector type and value
+    let selectorType = 'css';
+    let selectorValue = config.selector;
+    
+    if (config.selector.startsWith('#')) {
+        selectorType = 'id';
+        selectorValue = config.selector.substring(1);
+    } else if (config.selector.startsWith('[name=')) {
+        selectorType = 'name';
+        const nameMatch = config.selector.match(/\[name=['"]([^'"]+)['"]\]/);
+        if (nameMatch) {
+            selectorValue = nameMatch[1];
+        }
+    }
+    
+    lastMapping.querySelector('.selector-type').value = selectorType;
+    lastMapping.querySelector('.selector-value').value = selectorValue;
+    
+    // Auto-map data source based on label text
+    const dataSource = this.inferDataSourceFromLabel(config.labelText);
+    if (dataSource) {
+        lastMapping.querySelector('.data-source').value = dataSource;
+    }
+    
+    // Update conditional options if needed
+    this.updateFieldTypeOptions(lastMapping.dataset.mappingId);
+};
+
+JobAutoFiller.prototype.inferDataSourceFromLabel = function(labelText) {
+    if (!labelText) return '';
+    
+    const label = labelText.toLowerCase().replace(/[*\s]/g, '');
+    
+    // Personal information mappings
+    const personalMappings = {
+        'firstname': 'personal.firstName',
+        'fname': 'personal.firstName',
+        'lastname': 'personal.lastName',
+        'lname': 'personal.lastName',
+        'email': 'personal.email',
+        'emailaddress': 'personal.email',
+        'phone': 'personal.phone',
+        'phonenumber': 'personal.phone',
+        'mobile': 'personal.phone',
+        'address': 'personal.streetAddress',
+        'streetaddress': 'personal.streetAddress',
+        'city': 'personal.city',
+        'state': 'personal.state',
+        'zipcode': 'personal.zipCode',
+        'zip': 'personal.zipCode',
+        'postalcode': 'personal.zipCode',
+        'country': 'personal.country',
+        'linkedin': 'personal.linkedIn',
+        'linkedinprofile': 'personal.linkedIn',
+        'website': 'personal.website',
+        'portfolio': 'personal.website'
+    };
+    
+    // Government/compliance mappings
+    const governmentMappings = {
+        'workauthorization': 'government.workAuthorization',
+        'authorizedtowork': 'government.workAuthorization',
+        'workeligibility': 'government.workAuthorization',
+        'sponsorship': 'government.sponsorship',
+        'visasponsorship': 'government.sponsorship',
+        'requiresponsorship': 'government.sponsorship',
+        'citizenship': 'government.citizenship',
+        'veteran': 'government.veteran',
+        'veteranstatus': 'government.veteran',
+        'disability': 'government.disability',
+        'disabilitystatus': 'government.disability',
+        'race': 'government.race',
+        'ethnicity': 'government.race',
+        'hispanic': 'government.race',
+        'latino': 'government.race',
+        'gender': 'government.gender',
+        'salary': 'government.salaryRange',
+        'salaryrange': 'government.salaryRange',
+        'salaryexpectation': 'government.salaryRange',
+        'currentcompany': 'government.currentCompany',
+        'mostrecent': 'government.currentCompany',
+        'recentemployer': 'government.currentCompany',
+        'remote': 'government.remoteWork',
+        'remotework': 'government.remoteWork'
+    };
+    
+    // Custom fields mappings
+    const customMappings = {
+        'summary': 'custom.professionalSummary',
+        'professionalsummary': 'custom.professionalSummary',
+        'objective': 'custom.professionalSummary',
+        'coveretter': 'custom.professionalSummary'
+    };
+    
+    // Check all mappings
+    if (personalMappings[label]) return personalMappings[label];
+    if (governmentMappings[label]) return governmentMappings[label];
+    if (customMappings[label]) return customMappings[label];
+    
+    // Special case mappings for common variations
+    if (label.includes('work') && label.includes('author')) return 'government.workAuthorization';
+    if (label.includes('sponsor') && label.includes('visa')) return 'government.sponsorship';
+    if (label.includes('salary') || label.includes('compensation')) return 'government.salaryRange';
+    if (label.includes('company') || label.includes('employer')) return 'government.currentCompany';
+    
+    return '';
+};
+
+JobAutoFiller.prototype.generateSampleConfiguration = function() {
+    const sampleConfig = [
+        {
+            "elementType": "input",
+            "selector": "#first_name",
+            "labelText": "First Name*"
+        },
+        {
+            "elementType": "input", 
+            "selector": "#last_name",
+            "labelText": "Last Name*"
+        },
+        {
+            "elementType": "input",
+            "selector": "#email",
+            "labelText": "Email*"
+        },
+        {
+            "elementType": "input",
+            "selector": "#phone",
+            "labelText": "Phone*"
+        },
+        {
+            "elementType": "select",
+            "selector": "#work_authorization",
+            "labelText": "Work Authorization*"
+        }
+    ];
+    
+    // Download sample configuration
+    const blob = new Blob([JSON.stringify(sampleConfig, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'sample-bookmarklet-config.json';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    
+    this.showToast('Sample configuration downloaded!', 'success');
+};
+
 // Skills reordering functions
 JobAutoFiller.prototype.moveSkillCategoryUp = function(categoryKey) {
     const container = document.getElementById('skillsContainer');
