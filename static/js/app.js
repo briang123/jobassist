@@ -777,32 +777,45 @@ class JobAutoFiller {
         }
         previewContent += '</div>';
 
-        // Individual sections with copy buttons
-        if (includePersonal && sharedData.personal) {
-            previewContent += this.createSectionPreview('Personal Information', sharedData.personal, 'personal');
+        // Individual sections with copy buttons - show section if checkbox is selected, even if no data
+        if (includePersonal) {
+            const personalData = sharedData.personal || {};
+            previewContent += this.createSectionPreview('Personal Information', personalData, 'personal');
         }
         
-        if (includeExperience && exportData.profile?.experience) {
-            previewContent += this.createSectionPreview('Work Experience', exportData.profile.experience, 'experience');
+        if (includeExperience) {
+            const experienceData = exportData.profile?.experience || [];
+            previewContent += this.createSectionPreview('Work Experience', experienceData, 'experience');
+            
+            // Add professional summary section if experience is included
+            if (exportData.profile?.professionalSummary) {
+                previewContent += this.createSectionPreview('Professional Summary', exportData.profile.professionalSummary, 'professionalSummary');
+            }
         }
         
-        // Add professional summary section if experience is included
-        if (includeExperience && exportData.profile?.professionalSummary) {
-            previewContent += this.createSectionPreview('Professional Summary', exportData.profile.professionalSummary, 'professionalSummary');
+        if (includeEducation) {
+            const educationData = sharedData.education || [];
+            previewContent += this.createSectionPreview('Education', educationData, 'education');
         }
         
-        if (includeEducation && sharedData.education) {
-            previewContent += this.createSectionPreview('Education', sharedData.education, 'education');
+        if (includeSkills) {
+            const skillsData = exportData.profile?.skills || {};
+            previewContent += this.createSectionPreview('Skills', skillsData, 'skills');
         }
         
-        if (includeSkills && exportData.profile?.skills) {
-            previewContent += this.createSectionPreview('Skills', exportData.profile.skills, 'skills');
+        if (includeCustom) {
+            const customData = sharedData.custom || {};
+            previewContent += this.createSectionPreview('Custom Fields', customData, 'custom');
         }
         
-        // Custom fields section removed per user request
+        if (includeGovernment) {
+            const governmentData = sharedData.government || {};
+            previewContent += this.createSectionPreview('Government Questions', governmentData, 'government');
+        }
         
-        if (includeGovernment && sharedData.government) {
-            previewContent += this.createSectionPreview('Government Questions', sharedData.government, 'government');
+        if (includeUnemployment) {
+            const unemploymentData = sharedData.unemployment || {};
+            previewContent += this.createSectionPreview('Unemployment Benefits', unemploymentData, 'unemployment');
         }
 
         previewContent += '</div>';
@@ -890,14 +903,55 @@ Portfolio: ${data.portfolio || ''}`;
                     return `${label}: ${value || ''}`;
                 }).join('\n');
             
+            case 'unemployment':
+                const unemploymentLabels = {
+                    activelySearchedWork: 'Actively Searched for Work',
+                    ableAndAvailable: 'Able and Available for Work',
+                    refusedWork: 'Refused Work',
+                    registeredWithEmploymentService: 'Registered with Employment Service',
+                    workedOrEarnedMoney: 'Worked or Earned Money',
+                    grossEarnings: 'Gross Earnings',
+                    attendingSchoolTraining: 'Attending School/Training',
+                    receivedOtherBenefits: 'Received Other Benefits',
+                    movedOrChangedAddress: 'Moved or Changed Address',
+                    stillUnemployedSameReason: 'Still Unemployed for Same Reason',
+                    startedNewJob: 'Started New Job',
+                    sickorInjured: 'Sick or Injured',
+                    numberOfJobContacts: 'Number of Job Contacts',
+                    appliedForJobs: 'Applied for Jobs',
+                    attendedJobInterviews: 'Attended Job Interviews',
+                    participatedInReemploymentActivities: 'Participated in Reemployment Activities',
+                    receivedSeverancePay: 'Received Severance Pay',
+                    startedSelfEmployment: 'Started Self Employment',
+                    filedWorkerCompClaim: 'Filed Worker Compensation Claim',
+                    leftStateOrCountry: 'Left State or Country'
+                };
+                
+                if (!data || Object.keys(data).length === 0) {
+                    return 'No unemployment benefits data available';
+                }
+                
+                return Object.entries(data).map(([key, value]) => {
+                    const label = unemploymentLabels[key] || key.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+                    return `${label}: ${value || ''}`;
+                }).join('\n');
+            
             case 'custom':
                 if (!data || Object.keys(data).length === 0) {
                     return 'No custom fields available';
                 }
                 
-                return 'Custom fields section has been removed';
+                return Object.entries(data).map(([key, field]) => {
+                    if (typeof field === 'object' && field.name) {
+                        return `${field.name}: ${field.value || ''}`;
+                    }
+                    return `${key}: ${field}`;
+                }).join('\n');
             
             default:
+                if (!data || (Array.isArray(data) && data.length === 0) || (typeof data === 'object' && Object.keys(data).length === 0)) {
+                    return 'No data available for this section';
+                }
                 return JSON.stringify(data, null, 2);
         }
     }

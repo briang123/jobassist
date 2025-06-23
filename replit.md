@@ -186,6 +186,7 @@ Changelog:
 - June 23, 2025: Enhanced data collection and Chrome Extension export to include unemployment benefits data with all certification questions and responses for seamless integration with unemployment claim systems
 - June 23, 2025: Added unemployment benefits data to profile export functionality with dedicated checkbox option - users can now include/exclude unemployment data when exporting individual profiles or all profiles, ensuring unemployment certification responses are preserved in JSON exports
 - June 23, 2025: Redesigned export page layout for better space utilization - removed unnecessary Quick Copy section and reorganized into streamlined 4/8 column layout with export options on left and live preview on right, improving user experience and reducing visual clutter
+- June 23, 2025: Fixed export preview to display all selected sections including unemployment benefits - preview now shows corresponding section for every checked checkbox with proper data formatting and "No data available" messages for empty sections
 ```
 
 ## User Preferences
