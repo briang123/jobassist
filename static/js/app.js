@@ -1498,7 +1498,8 @@ Portfolio: ${data.portfolio || ''}`;
                     ${description ? `<p class="text-muted small mb-2">${description}</p>` : ''}
                     <div class="position-relative">
                         <textarea class="form-control" id="custom_${fieldId}" name="custom_${fieldId}" 
-                                  rows="3" placeholder="Enter your ${name.toLowerCase()}...">${value}</textarea>
+                                  rows="3" placeholder="Enter your ${name.toLowerCase()}..." 
+                                  oninput="window.app.saveCustomFieldValue('${fieldId}', this.value)">${value}</textarea>
                         <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
                                 onclick="window.app.copyTextareaToClipboard('custom_${fieldId}')" 
                                 title="Copy to clipboard">
@@ -1510,6 +1511,26 @@ Portfolio: ${data.portfolio || ''}`;
         `;
         
         container.insertAdjacentHTML('beforeend', fieldHtml);
+    }
+
+    saveCustomFieldValue(fieldId, value) {
+        if (!this.data.custom) this.data.custom = {};
+        
+        // Update the value in the data structure
+        if (this.data.custom[fieldId] && typeof this.data.custom[fieldId] === 'object') {
+            this.data.custom[fieldId].value = value;
+        } else {
+            // Handle legacy format or create new field structure
+            const fieldElement = document.querySelector(`[data-field-id="${fieldId}"]`);
+            const name = fieldElement ? fieldElement.querySelector('h6').textContent : fieldId.replace(/_/g, ' ');
+            this.data.custom[fieldId] = {
+                name: name,
+                description: '',
+                value: value
+            };
+        }
+        
+        this.saveToLocalStorage();
     }
 
     removeCustomField(fieldId) {
