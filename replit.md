@@ -189,6 +189,7 @@ Changelog:
 - June 23, 2025: Fixed export preview to display all selected sections including unemployment benefits - preview now shows corresponding section for every checked checkbox with proper data formatting and "No data available" messages for empty sections
 - June 23, 2025: Fixed custom fields functionality with automatic save-on-input feature - custom field values now save automatically as users type, and custom fields section properly appears in export preview with checkbox control for inclusion/exclusion
 - June 23, 2025: Fixed custom fields "Add Field" button with direct onclick handler and proper data structure initialization - users can now successfully create custom fields with name, description, and auto-saving values
+- June 23, 2025: Fixed export preview functionality by adding unemployment benefits checkbox to event listeners and initializing export preview on page load - export preview now updates automatically when checkboxes change and displays all selected sections properly
 ```
 
 ## User Preferences
