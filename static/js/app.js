@@ -1505,61 +1505,7 @@ Portfolio: ${data.portfolio || ''}`;
         }
     }
 
-    cleanTextareaFormatting() {
-        // Find all textareas in experience and skills sections
-        const textareas = document.querySelectorAll('textarea[name*="exp_description"], textarea[name*="edu_details"], .skill-textarea');
-        let changedCount = 0;
-        
-        textareas.forEach(textarea => {
-            let content = textarea.value;
-            if (!content) return;
-            
-            const originalContent = content;
-            
-            // Step 1: Normalize whitespace and remove excessive line breaks
-            content = content
-                .replace(/\r\n/g, '\n')  // Normalize line endings
-                .replace(/[ \t]+$/gm, '') // Remove trailing spaces
-                .replace(/\n{3,}/g, '\n\n'); // Limit consecutive line breaks
-            
-            // Step 2: Fix bullet point formatting - only line breaks BEFORE bullets
-            content = content
-                // Ensure single space after bullet symbols
-                .replace(/●\s+/g, '● ')
-                .replace(/•\s+/g, '• ')
-                .replace(/\*\s+/g, '• ') // Convert asterisks to bullets
-                // Ensure bullets start on new lines when preceded by text
-                .replace(/([a-zA-Z0-9.,!?)\]}])\s*●/g, '$1\n● ')
-                .replace(/([a-zA-Z0-9.,!?)\]}])\s*•/g, '$1\n• ')
-                // Remove unwanted line breaks within bullet content
-                .replace(/●\s*\n\s*([a-zA-Z])/g, '● $1')
-                .replace(/•\s*\n\s*([a-zA-Z])/g, '• $1')
-                // Ensure bullets are on consecutive lines (no empty lines between)
-                .replace(/●([^\n]*)\n\n+●/g, '●$1\n●')
-                .replace(/•([^\n]*)\n\n+•/g, '•$1\n•');
-            
-            // Step 3: Clean up paragraph spacing
-            content = content
-                .replace(/([.!?])\n([A-Z])/g, '$1\n\n$2') // Add paragraph breaks after sentences
-                .replace(/\n{4,}/g, '\n\n') // Limit paragraph spacing
-                .trim(); // Clean start and end
-            
-            // Only update if content actually changed
-            if (content !== originalContent) {
-                textarea.value = content;
-                changedCount++;
-            }
-        });
-        
-        if (changedCount > 0) {
-            this.showToast(`Cleaned formatting in ${changedCount} text field${changedCount > 1 ? 's' : ''}`, 'success');
-            // Save changes to local storage
-            this.collectData();
-            this.saveToLocalStorage();
-        } else {
-            this.showToast('No formatting issues found to clean up', 'info');
-        }
-    }
+
 
     loadCustomFields() {
         if (!this.data.custom) return;
@@ -1652,42 +1598,7 @@ Portfolio: ${data.portfolio || ''}`;
         });
     }
 
-    copyToClipboard(type) {
-        this.collectData();
-        let textToCopy = '';
 
-        switch (type) {
-            case 'basic':
-                textToCopy = `${this.data.personal.firstName || ''} ${this.data.personal.lastName || ''}`;
-                break;
-            case 'contact':
-                textToCopy = `Email: ${this.data.personal.email || ''}
-Phone: ${this.data.personal.phone || ''}
-Address: ${this.data.personal.address || ''}, ${this.data.personal.city || ''}, ${this.data.personal.state || ''} ${this.data.personal.zipCode || ''}
-LinkedIn: ${this.data.personal.linkedin || ''}
-Portfolio: ${this.data.personal.portfolio || ''}`;
-                break;
-            case 'skills':
-                textToCopy = `Technical Skills: ${this.data.skills.technicalSkills || ''}
-Soft Skills: ${this.data.skills.softSkills || ''}
-Languages: ${this.data.skills.languages || ''}
-Certifications: ${this.data.skills.certifications || ''}`;
-                break;
-            case 'all':
-                textToCopy = JSON.stringify(this.data, null, 2);
-                break;
-        }
-
-        if (navigator.clipboard && window.isSecureContext) {
-            navigator.clipboard.writeText(textToCopy).then(() => {
-                this.showToast('Copied to clipboard!', 'success');
-            }).catch(() => {
-                this.fallbackCopyToClipboard(textToCopy);
-            });
-        } else {
-            this.fallbackCopyToClipboard(textToCopy);
-        }
-    }
 
     fallbackCopyToClipboard(text) {
         const textArea = document.createElement('textarea');

@@ -1349,102 +1349,77 @@
                         </div>
                         <div class="card-body">
                             <div class="row">
-                                <div class="col-md-6">
-                                    <div class="card h-100">
-                                        <div class="card-body">
-                                            <h5 class="card-title">
-                                                <i class="fas fa-copy text-primary"></i> Quick Copy
-                                            </h5>
-                                            <p class="card-text">Copy specific information to clipboard for quick pasting into job applications.</p>
-                                            <div class="d-grid gap-2">
-                                                <button class="btn btn-outline-primary" onclick="copyToClipboard('basic')">
-                                                    Copy Basic Info
-                                                </button>
-                                                <button class="btn btn-outline-primary" onclick="copyToClipboard('contact')">
-                                                    Copy Contact Info
-                                                </button>
-                                                <button class="btn btn-outline-primary" onclick="copyToClipboard('skills')">
-                                                    Copy Skills
-                                                </button>
-                                                <button class="btn btn-outline-warning" onclick="window.app.cleanTextareaFormatting()">
-                                                    <i class="fas fa-magic"></i> Clean Text Formatting
-                                                </button>
+                                <div class="col-md-4">
+                                    <h5 class="card-title mb-3">
+                                        <i class="fas fa-file-export text-success"></i> Profile Export Options
+                                    </h5>
+                                    
+                                    <!-- Profile Selection for Export -->
+                                    <div class="mb-3">
+                                        <label for="exportProfileSelector" class="form-label">Select Profile to Export</label>
+                                        <select class="form-select" id="exportProfileSelector">
+                                            <option value="current">Current Profile</option>
+                                            <option value="all">All Profiles & Data</option>
+                                        </select>
+                                    </div>
+                                    
+                                    <!-- Data Selection for Export -->
+                                    <div class="mb-3">
+                                        <label class="form-label">Select Information to Include</label>
+                                        <div class="row">
+                                            <div class="col-md-12">
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="exportPersonal" checked>
+                                                    <label class="form-check-label" for="exportPersonal">Personal Information</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="exportExperience" checked>
+                                                    <label class="form-check-label" for="exportExperience">Work Experience</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="exportEducation" checked>
+                                                    <label class="form-check-label" for="exportEducation">Education</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="exportSkills" checked>
+                                                    <label class="form-check-label" for="exportSkills">Skills</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="exportCustom" checked>
+                                                    <label class="form-check-label" for="exportCustom">Custom Fields</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="exportGovernment" checked>
+                                                    <label class="form-check-label" for="exportGovernment">Government Questions</label>
+                                                </div>
+                                                <div class="form-check">
+                                                    <input class="form-check-input" type="checkbox" id="exportUnemployment" checked>
+                                                    <label class="form-check-label" for="exportUnemployment">Unemployment Benefits</label>
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
+                                    
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-success" id="exportJSON">
+                                            <i class="fas fa-download"></i> Export as JSON
+                                        </button>
+                                        <input type="file" id="importJSON" accept=".json" style="display: none;">
+                                        <button class="btn btn-outline-success" onclick="document.getElementById('importJSON').click()">
+                                            <i class="fas fa-upload"></i> Import Complete Backup
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="col-md-6">
-                                    <div class="card h-100">
-                                        <div class="card-body">
-                                            <h5 class="card-title">
-                                                <i class="fas fa-file-export text-success"></i> Export Data
-                                            </h5>
-                                            <p class="card-text">Export your job application data as JSON for backup or transfer.</p>
-                                            
-                                            <!-- Profile Selection for Export -->
-                                            <div class="mb-3">
-                                                <label for="exportProfileSelector" class="form-label">Select Profile to Export</label>
-                                                <select class="form-select" id="exportProfileSelector">
-                                                    <option value="current">Current Profile</option>
-                                                    <option value="all">All Profiles & Data</option>
-                                                </select>
-                                            </div>
-                                            
-                                            <!-- Data Selection for Export -->
-                                            <div class="mb-3">
-                                                <label class="form-label">Select Information to Include</label>
-                                                <div class="row">
-                                                    <div class="col-md-6">
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="checkbox" id="exportPersonal" checked>
-                                                            <label class="form-check-label" for="exportPersonal">Personal Information</label>
-                                                        </div>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="checkbox" id="exportExperience" checked>
-                                                            <label class="form-check-label" for="exportExperience">Work Experience</label>
-                                                        </div>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="checkbox" id="exportEducation" checked>
-                                                            <label class="form-check-label" for="exportEducation">Education</label>
-                                                        </div>
-                                                    </div>
-                                                    <div class="col-md-6">
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="checkbox" id="exportSkills" checked>
-                                                            <label class="form-check-label" for="exportSkills">Skills</label>
-                                                        </div>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="checkbox" id="exportCustom" checked>
-                                                            <label class="form-check-label" for="exportCustom">Custom Fields</label>
-                                                        </div>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="checkbox" id="exportGovernment" checked>
-                                                            <label class="form-check-label" for="exportGovernment">Government Questions</label>
-                                                        </div>
-                                                        <div class="form-check">
-                                                            <input class="form-check-input" type="checkbox" id="exportUnemployment" checked>
-                                                            <label class="form-check-label" for="exportUnemployment">Unemployment Benefits</label>
-                                                        </div>
-                                                    </div>
-                                                </div>
-                                            </div>
-                                            
-                                            <!-- Export Preview -->
-                                            <div class="mb-3">
-                                                <div id="exportDataPreview" class="alert alert-info">
-                                                    <p class="text-muted">Select options above to see export preview</p>
-                                                </div>
-                                            </div>
-                                            
-                                            <div class="d-grid gap-2">
-                                                <button class="btn btn-success" id="exportJSON">
-                                                    <i class="fas fa-download"></i> Export as JSON
-                                                </button>
-                                                <input type="file" id="importJSON" accept=".json" style="display: none;">
-                                                <button class="btn btn-outline-success" onclick="document.getElementById('importJSON').click()">
-                                                    <i class="fas fa-upload"></i> Import Complete Backup
-                                                </button>
-                                            </div>
+                                <div class="col-md-8">
+                                    <h5 class="card-title mb-3">
+                                        <i class="fas fa-eye text-info"></i> Export Preview
+                                    </h5>
+                                    <p class="text-muted mb-3">Preview of the data that will be exported based on your selections above.</p>
+                                    
+                                    <!-- Export Preview -->
+                                    <div class="mb-3">
+                                        <div id="exportDataPreview" class="alert alert-info" style="max-height: 500px; overflow-y: auto;">
+                                            <p class="text-muted">Select options above to see export preview</p>
                                         </div>
                                     </div>
                                 </div>
