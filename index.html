@@ -50,6 +50,11 @@
                             </a>
                         </li>
                         <li class="nav-item">
+                            <a class="nav-link" href="#unemployment" data-tab="unemployment">
+                                <i class="fas fa-hand-holding-usd"></i> Unemployment Benefits
+                            </a>
+                        </li>
+                        <li class="nav-item">
                             <a class="nav-link" href="#custom" data-tab="custom">
                                 <i class="fas fa-plus-circle"></i> Custom Fields
                             </a>
@@ -1498,6 +1503,265 @@
                                 <button class="btn btn-primary mt-2" onclick="copyToClipboard('all')">
                                     <i class="fas fa-copy"></i> Copy All Data
                                 </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Unemployment Benefits Tab -->
+                <div id="unemployment-tab" class="tab-content">
+                    <div class="card">
+                        <div class="card-header">
+                            <h4><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits Questions</h4>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-4">Weekly or bi-weekly certification questions for unemployment benefit claims. Save your standard responses for quick reference when filing continued claims.</p>
+                            
+                            <!-- Work Search & Availability -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-search"></i> Work Search & Availability</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="activelySearchedWork" class="form-label">Did you actively search for work during this week?</label>
+                                                <select class="form-control" id="activelySearchedWork" name="activelySearchedWork">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="ableAndAvailable" class="form-label">Were you able and available to work all days this week?</label>
+                                                <select class="form-control" id="ableAndAvailable" name="ableAndAvailable">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="refusedWork" class="form-label">Did you refuse any job offers or work referrals?</label>
+                                                <select class="form-control" id="refusedWork" name="refusedWork">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="registeredWithEmploymentService" class="form-label">Are you registered with the state employment service?</label>
+                                                <select class="form-control" id="registeredWithEmploymentService" name="registeredWithEmploymentService">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Work & Income -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-dollar-sign"></i> Work & Income</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="workedOrEarnedMoney" class="form-label">Did you work or earn any money this week?</label>
+                                                <select class="form-control" id="workedOrEarnedMoney" name="workedOrEarnedMoney">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="grossEarnings" class="form-label">If yes, what were your gross earnings?</label>
+                                                <input type="text" class="form-control" id="grossEarnings" name="grossEarnings" placeholder="$0.00">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="attendingSchoolTraining" class="form-label">Are you attending school or training?</label>
+                                                <select class="form-control" id="attendingSchoolTraining" name="attendingSchoolTraining">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="receivedOtherBenefits" class="form-label">Did you receive pension, retirement, or other benefits?</label>
+                                                <select class="form-control" id="receivedOtherBenefits" name="receivedOtherBenefits">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Status & Changes -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-exchange-alt"></i> Status & Changes</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="movedOrChangedAddress" class="form-label">Did you move or change your address?</label>
+                                                <select class="form-control" id="movedOrChangedAddress" name="movedOrChangedAddress">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="stillUnemployedSameReason" class="form-label">Are you still unemployed for the same reason as your original claim?</label>
+                                                <select class="form-control" id="stillUnemployedSameReason" name="stillUnemployedSameReason">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="startedNewJob" class="form-label">Have you started a new job or returned to work?</label>
+                                                <select class="form-control" id="startedNewJob" name="startedNewJob">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="sickorInjured" class="form-label">Were you sick or injured and unable to work?</label>
+                                                <select class="form-control" id="sickorInjured" name="sickorInjured">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Job Search Activities -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-list"></i> Job Search Activities</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="numberOfJobContacts" class="form-label">Number of job search contacts made this week</label>
+                                                <input type="number" class="form-control" id="numberOfJobContacts" name="numberOfJobContacts" placeholder="0" min="0">
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="appliedForJobs" class="form-label">Did you apply for any jobs this week?</label>
+                                                <select class="form-control" id="appliedForJobs" name="appliedForJobs">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="attendedJobInterviews" class="form-label">Did you attend any job interviews?</label>
+                                                <select class="form-control" id="attendedJobInterviews" name="attendedJobInterviews">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="participatedInReemploymentActivities" class="form-label">Did you participate in reemployment activities?</label>
+                                                <select class="form-control" id="participatedInReemploymentActivities" name="participatedInReemploymentActivities">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Additional Certification Questions -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-clipboard-check"></i> Additional Certification</h5>
+                                </div>
+                                <div class="card-body">
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="receivedSeverancePay" class="form-label">Did you receive severance pay, vacation pay, or holiday pay?</label>
+                                                <select class="form-control" id="receivedSeverancePay" name="receivedSeverancePay">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="startedSelfEmployment" class="form-label">Did you start any self-employment or business activities?</label>
+                                                <select class="form-control" id="startedSelfEmployment" name="startedSelfEmployment">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="filedWorkerCompClaim" class="form-label">Did you file a worker's compensation claim?</label>
+                                                <select class="form-control" id="filedWorkerCompClaim" name="filedWorkerCompClaim">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <div class="mb-3">
+                                                <label for="leftStateOrCountry" class="form-label">Did you leave the state or country?</label>
+                                                <select class="form-control" id="leftStateOrCountry" name="leftStateOrCountry">
+                                                    <option value="">Select...</option>
+                                                    <option value="yes">Yes</option>
+                                                    <option value="no">No</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
                             </div>
                         </div>
                     </div>

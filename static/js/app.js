@@ -639,6 +639,32 @@ class JobAutoFiller {
             }
         });
 
+        // Collect unemployment benefits data
+        const unemploymentFields = [
+            // Work Search & Availability
+            'activelySearchedWork', 'ableAndAvailable', 'refusedWork', 'registeredWithEmploymentService',
+            
+            // Work & Income
+            'workedOrEarnedMoney', 'grossEarnings', 'attendingSchoolTraining', 'receivedOtherBenefits',
+            
+            // Status & Changes
+            'movedOrChangedAddress', 'stillUnemployedSameReason', 'startedNewJob', 'sickorInjured',
+            
+            // Job Search Activities
+            'numberOfJobContacts', 'appliedForJobs', 'attendedJobInterviews', 'participatedInReemploymentActivities',
+            
+            // Additional Certification
+            'receivedSeverancePay', 'startedSelfEmployment', 'filedWorkerCompClaim', 'leftStateOrCountry'
+        ];
+
+        this.data.unemployment = {};
+        unemploymentFields.forEach(field => {
+            const element = document.getElementById(field);
+            if (element) {
+                this.data.unemployment[field] = element.value;
+            }
+        });
+
         // Collect custom fields data (excluding professional summary which is now profile-specific)
         this.data.custom = {};
         const customFieldContainers = document.querySelectorAll('.custom-field');

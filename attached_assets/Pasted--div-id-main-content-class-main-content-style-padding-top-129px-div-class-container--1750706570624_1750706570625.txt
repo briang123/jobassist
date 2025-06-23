@@ -1,0 +1,369 @@
+<div id="main-content" class="main-content" style="padding-top: 129px;">
+<div class="container">
+<main role="main" class="main-primary">
+<div id="pnlSkipContent">
+<div id="contentMain_pnlSkipContent" class="pnlSkipContent">
+<h1>
+<span title="" id="contentMain_contentMain_lblHeader">Review and Submit Certification</span>
+</h1>
+<div class="wizard">
+<div class="form-group">
+<ul id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_imageRow" class="processbar four-steps">
+<li id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_GroupDiv_0" class="complete"><span>
+<div id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_imgDiv_0" class="processbaritem">
+<div class="itemnumber" style="">
+<span class="glyphicon glyphicon-ok circle checked"></span>
+<span id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_stpDiv_0" class="circle" rows="0" maxlength="0" columns="0" tabordernumber="0" autocomplete="off" htmlencode="true">
+<span title="" id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_stpDiv_0_ctl00_0_lblValue_0">1</span>
+</span>
+</div>
+<div class="itemdescription">
+<div class="header3"> Week 1</div>
+<span id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_subTxtDiv_0" style="text-align:left;">
+Pending Submission
+</span>
+</div>
+</div>
+</span></li>
+<li id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_GroupDiv_1" class="complete"><span>
+<div id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_imgDiv_1" class="processbaritem">
+<div class="itemnumber" style="">
+<span class="glyphicon glyphicon-ok circle checked"></span>
+<span id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_stpDiv_1" class="circle" rows="0" maxlength="0" columns="0" tabordernumber="0" autocomplete="off" htmlencode="true">
+<span title="" id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_stpDiv_1_ctl00_1_lblValue_1">2</span>
+</span>
+</div>
+<div class="itemdescription">
+<div class="header3"> Week 2</div>
+<span id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_subTxtDiv_1" style="text-align:left;">
+Pending Submission
+</span>
+</div>
+</div>
+</span></li>
+<li id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_GroupDiv_2" class="active"><span>
+<div id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_imgDiv_2" class="processbaritem">
+<div class="itemnumber" style="">
+<span class="glyphicon glyphicon-ok circle checked"></span>
+<span id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_stpDiv_2" class="circle" rows="0" maxlength="0" columns="0" tabordernumber="0" autocomplete="off" htmlencode="true">
+<span title="" id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_stpDiv_2_ctl00_2_lblValue_2">3</span>
+</span>
+</div>
+<div class="itemdescription">
+<div class="header3"> Review and Submit</div>
+</div>
+</div>
+</span></li>
+<li id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_GroupDiv_3"><span>
+<div id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_imgDiv_3" class="processbaritem">
+<div class="itemnumber" style="">
+<span class="glyphicon glyphicon-ok circle checked"></span>
+<span id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_stpDiv_3" class="circle" rows="0" maxlength="0" columns="0" tabordernumber="0" autocomplete="off" htmlencode="true">
+<span title="" id="contentMain_contentMain_ucFormEngine_lvProcessCertificationWizard_ctrl0_stpDiv_3_ctl00_3_lblValue_3">4</span>
+</span>
+</div>
+<div class="itemdescription">
+<div class="header3"> Confirmation</div>
+</div>
+</div>
+</span></li>
+</ul>
+</div>
+</div>
+<p></p>
+<div class="wizard">
+</div>
+<p>
+<span title="" id="contentMain_contentMain_lblContentManagementSummary">Review the information below.<br><br>For changes or corrections, select the Previous button to return to the previous page.<br><br>If the information is correct, follow these steps:</span></p><ul><li>check the Acknowledgement box,</li><li>enter your mailing address ZIP Code, and</li><li>select the Submit button.</li></ul>By following these steps, this submission serves as your electronic signature that you answered the certification questions correctly and honestly.<br><br> Note: You will NOT be able to change any answers once the Submit button is selected.
+<p></p>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<h2>
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_lblClarificationQuestions">Summary of Certification Questions and Answers</span></h2>
+</div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<h3 class="mt-1 mb-1">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_lblWeek1" class="edd_label">Week 1:</span>
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_lblDateRangeWeekOne" class="edd_label">06/08/2025 - 06/14/2025</span>
+</h3>
+</div><div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<h3 class="mt-1 mb-1">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_lblWeek2" class="edd_label">Week 2:</span>
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_lblDateRangeWeekTwo" class="edd_label">06/15/2025 - 06/21/2025</span>
+</h3>
+</div></div>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion1Number" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion1Number" class="numberLabel">1.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer1Week1_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion1" class="questionLabel">Were you too sick or injured to work?</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer1Week1_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer1Week1">Week 1</label></div><div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer1Week1" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer1Week1_ctl00_lblValue">No</span>
+</span>
+</div></div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer1Week2_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer1Week2">Week 2</label></div><div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer1Week2" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer1Week2_ctl00_lblValue">No</span>
+</span>
+</div></div></div>
+<div class="gray-panel m-b">
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581NumberOfDays" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lbl1A" class="numberLabel">1a.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581NumberOfDays" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581NumberOfDays" class="questionLabel">If Yes, enter the number of days ( 1 through 7 ) you were unable to work.</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblSickDaysWeek1" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblWeek1">Week 1</label></div><div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<div><span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblSickDaysWeek1" class="line_height white-space-normal"></span></div>
+</div></div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblSickDaysWeek2" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblWeek2">Week 2</label></div><div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<div><span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblSickDaysWeek2" class="line_height white-space-normal"></span></div>
+</div></div>
+</div>
+</div>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion2Number" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion2Number" class="numberLabel">2.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion2" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion2" class="questionLabel">Was there any reason (other than sickness or injury) that you could not have accepted full-time work</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion2Extn" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion2Extn" class="questionLabel">each workday?</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer2Week1_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer2Week1">Week 1</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer2Week1" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer2Week1_ctl00_lblValue">No</span>
+</span>
+</div>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer2Week2_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer2Week2">Week 2</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer2Week2" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer2Week2_ctl00_lblValue">No</span>
+</span>
+</div>
+</div></div>
+<div class="subHeader">
+<hr class="divider bg-dark">
+</div>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion3Number" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion3Number" class="numberLabel">3.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion3" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion3" class="questionLabel">Did you look for work?</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer3Week1_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer3Week1">Week 1</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer3Week1" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer3Week1_ctl00_lblValue">Yes  </span>
+</span>
+</div>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer3Week2_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer3Week2">Week 2</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer3Week2" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer3Week2_ctl00_lblValue">Yes  </span>
+</span>
+</div>
+</div></div>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion4Number" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion4Number" class="numberLabel">4.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion4" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion4" class="questionLabel">Did you refuse any work?</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer4Week1_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer4Week1">Week 1</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer4Week1" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer4Week1_ctl00_lblValue">No</span>
+</span>
+</div>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer4Week2_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer4Week2">Week 2</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer4Week2" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer4Week2_ctl00_lblValue">No</span>
+</span>
+</div>
+</div></div>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion5Number" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion5Number" class="numberLabel">5.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion5" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion5" class="questionLabel">Did you <strong>begin</strong> attending any kind of school or training?</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer5Week1_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer5Week1">Week 1</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer5Week1" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer5Week1_ctl00_lblValue">No</span>
+</span>
+</div>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer5Week2_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer5Week2">Week 2</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer5Week2" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer5Week2_ctl00_lblValue">No</span>
+</span>
+</div>
+</div></div>
+<div class="subHeader">
+<hr class="divider bg-dark">
+</div>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion6Number" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion6Number" class="numberLabel">6.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion6" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion6" class="questionLabel">Did you work or earn any money, </label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion6Extn" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion6Extn" class="questionLabel">whether you were paid or not?</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer6Week1_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer6Week1">Week 1</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer6Week1" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer6Week1_ctl00_lblValue">No</span>
+</span>
+</div>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer6Week2_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer6Week2">Week 2</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer6Week2" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer6Week2_ctl00_lblValue">No</span>
+</span>
+</div>
+</div></div>
+<div id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_CustomPanel1">
+<div class="gray-panel m-b">
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_CustomLabel53" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_CustomLabel53" class="numberLabel">6a.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_ObjectPropertyTemplate4_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_CustomLabel54" class="questionLabel">Did you receive any other income this week based on work performed?</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_ObjectPropertyTemplate4_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion6BClarificationSummaryWeek1">Week 1</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_ObjectPropertyTemplate4" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_ObjectPropertyTemplate4_ctl00_lblValue">No</span>
+</span>
+</div>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_ObjectPropertyTemplate5_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion6BClarificationSummaryWeek2">Week 2</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_ObjectPropertyTemplate5" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_ObjectPropertyTemplate5_ctl00_lblValue">No</span>
+</span>
+</div>
+</div></div>
+</div>
+</div>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581DUAFTQuestion7Number" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581DUAFTQuestion7Number" class="numberLabel">7.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion7" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion7" class="questionLabel">If you want federal income tax withheld for the week(s), check the box to the left.</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer7Week1_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer7Week1">Week 1</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer7Week1" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer7Week1_ctl00_lblValue">Yes  </span>
+</span>
+</div>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer7Week2_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer7Week2">Week 2</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer7Week2" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer7Week2_ctl00_lblValue">Yes  </span>
+</span>
+</div>
+</div></div>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion8Number" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblQuestion8Number" class="numberLabel">8.</label>
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion8" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblDE4581FTQuestion8" class="questionLabel">If you had a change of mailing address or phone number, check the box to the left.</label>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer8Week1_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer8Week1">Week 1</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer8Week1" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer8Week1_ctl00_lblValue">No</span>
+</span>
+</div>
+</div>
+<div class="card card-default mt-2 mr-2 card-indent wide">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer8Week2_ctl00_lblValue" title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_lblAnswer8Week2">Week 2</label></div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer8Week2" class="control-indent" repeatlayout="Flow" autopostback="false" truelistitemtext="Yes  " falselistitemtext="No" tabordernumber="0" displayorder="TrueFalse">
+<span title="" id="contentMain_contentMain_ucFormCCA4581RegularDUAClarificationQuestionsSummary_frmFormCCA4581RegularDUAClarificationQuestionsSummary_prtAnswer8Week2_ctl00_lblValue">No</span>
+</span>
+</div>
+</div></div>
+<div class="subHeader">
+<hr class="divider bg-dark">
+</div>
+<h2>
+<span title="" id="contentMain_contentMain_lblAcknowledgement">Acknowledgement</span>
+</h2>
+<div id="contentMain_contentMain_pnlContentManagementAcknowledgement" class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<span title="" id="contentMain_contentMain_lblContentManagementAcknowledgement">I have read and understand each of the questions, and I have reviewed and agree with the answers to each of the questions I am submitting through this automated system. I certify that each of the answers is true and correct for this certification period. I know the law provides penalties if I make false statements or withhold facts to receive benefits. I declare under penalty of perjury that I am a U.S. Citizen or National; or an Alien in satisfactory immigration status and permitted to work by the United States Citizenship and Immigration Service. I understand when submitting my request for benefits my submission is considered the same as my signature.</span>
+</div>
+</div>
+<p>
+<span title="" id="contentMain_contentMain_lblRequiredField"><span class="required-label"><strong>*</strong></span>Required Field</span>
+</p>
+<div id="contentMain_contentMain_pnlAcceptance" class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<div class="checkbox-accept-label">
+<label for="contentMain_contentMain_chkAcceptance" title="" id="contentMain_contentMain_lblAcceptance" class="font-weight-normal ml-4"><span class="required-label"><strong>*</strong></span>You must indicate your acceptance of the statement by checking the box before your certification can be submitted.<span onclick="javascript:DisplayHelpInNewWindow('https://UIO.edd.ca.gov/UIO/Pages/Public/help/index.htm#t=en-US/ExternalUser/Certification/FormCCA4581RegularDUAClarificationQuestionsSummary.htm#Acceptance', this);__doPostBack('ctl00$ctl00$contentMain$contentMain$cshAcceptance','cshAcceptance');" id="contentMain_contentMain_cshAcceptance" class="help-icon text-nowrap" relatedlabelid="lblAcceptance" role="button" data-aria="Label_Help_Text"><span><a href="#" role="link" title="Help">&nbsp;<span title="Help" class="ca-gov-icon-question-fill"></span></a></span></span></label>
+<span class="chk-p-l" title="Select"><input id="contentMain_contentMain_chkAcceptance" type="checkbox" name="ctl00$ctl00$contentMain$contentMain$chkAcceptance" data-gtm-form-interact-field-id="0"></span>
+</div>
+</div>
+</div>
+<div class="row form-group">
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-12 col-lg-12">
+<label for="contentMain_contentMain_txtMailingZipCode" title="" id="contentMain_contentMain_lblMailingZipCode"><span class="required-label"><strong>*</strong></span>Enter your mailing address ZIP Code.<span onclick="javascript:DisplayHelpInNewWindow('https://UIO.edd.ca.gov/UIO/Pages/Public/help/index.htm#t=en-US/ExternalUser/Certification/FormCCA4581RegularDUAClarificationQuestionsSummary.htm#MailingZipCode', this);__doPostBack('ctl00$ctl00$contentMain$contentMain$cshMailingZipCode','cshMailingZipCode');" id="contentMain_contentMain_cshMailingZipCode" class="help-icon text-nowrap" relatedlabelid="lblMailingZipCode" role="button" data-aria="Label_Help_Text"><span><a href="#" role="link" title="Help">&nbsp;<span title="Help" class="ca-gov-icon-question-fill"></span></a></span></span></label>
+
+</div>
+<div class="col-xxs-12 col-xs-12 col-sm-12 col-md-6 col-lg-4">
+<input name="ctl00$ctl00$contentMain$contentMain$txtMailingZipCode" type="text" maxlength="5" id="contentMain_contentMain_txtMailingZipCode" class="form-control width-quarter" data-gtm-form-interact-field-id="1">
+</div>
+</div>
+<div class="btn-row m-t-lg nav-btns">
+<input type="submit" name="ctl00$ctl00$contentMain$contentMain$btnPrevious" value="Previous" onclick="javascript:return DisableMulticlick();WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(&quot;ctl00$ctl00$contentMain$contentMain$btnPrevious&quot;, &quot;&quot;, true, &quot;&quot;, &quot;&quot;, false, false))" id="contentMain_contentMain_btnPrevious" class="btn btn-secondary standard-button">
+<input type="submit" name="ctl00$ctl00$contentMain$contentMain$btnSaveAs" value="Save as Draft" onclick="javascript:return DisableMulticlick();WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(&quot;ctl00$ctl00$contentMain$contentMain$btnSaveAs&quot;, &quot;&quot;, true, &quot;&quot;, &quot;&quot;, false, false))" id="contentMain_contentMain_btnSaveAs" class="btn btn-secondary standard-button">
+<input type="submit" name="ctl00$ctl00$contentMain$contentMain$btnCancel" value="Cancel" onclick="javascript:return DisableMulticlick();WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(&quot;ctl00$ctl00$contentMain$contentMain$btnCancel&quot;, &quot;&quot;, true, &quot;&quot;, &quot;&quot;, false, false))" id="contentMain_contentMain_btnCancel" class="btn btn-secondary standard-button">
+<input type="submit" name="ctl00$ctl00$contentMain$contentMain$btnSubmit" value="Submit" onclick="javascript:return DisableMulticlick();WebForm_DoPostBackWithOptions(new WebForm_PostBackOptions(&quot;ctl00$ctl00$contentMain$contentMain$btnSubmit&quot;, &quot;&quot;, true, &quot;&quot;, &quot;&quot;, false, false))" id="contentMain_contentMain_btnSubmit" class="btn btn-primary standard-button">
+</div>
+</div>
+</div>
+</main>
+</div>
+<span class="return-top"></span></div>
