@@ -182,6 +182,8 @@ Changelog:
 - June 23, 2025: Replaced Auto-Fill Tools (bookmarklets) tab with Chrome Extension Integration tab due to browser security limitations with bookmarklets - now focuses on data export functionality for companion Chrome Extension
 - June 23, 2025: Added comprehensive Chrome Extension export functionality that formats all user data (profiles, personal info, education, government questions, cover letters, templates) in Chrome Extension compatible JSON format for seamless import
 - June 23, 2025: Updated government questions section with comprehensive 25+ field collection covering all federal employment requirements including eligibility, citizenship, work authorization, federal employment history, preferences, security clearance, education qualifications, location preferences, salary information, voluntary self-identification, veteran status, and disability status per user requirements
+- June 23, 2025: Added dedicated Unemployment Benefits Questions section with comprehensive weekly/bi-weekly certification questions covering work search activities, availability, income reporting, status changes, job search activities, and additional certification requirements for unemployment benefit claims
+- June 23, 2025: Enhanced data collection and Chrome Extension export to include unemployment benefits data with all certification questions and responses for seamless integration with unemployment claim systems
 ```
 
 ## User Preferences

@@ -1159,6 +1159,7 @@ Portfolio: ${data.portfolio || ''}`;
             personal: data.personal || {},
             education: data.education || [],
             government: data.government || {},
+            unemployment: data.unemployment || {},
             coverLetters: data.coverLetters || {},
             coverLetterTemplates: data.coverLetterTemplates || {}
         };
