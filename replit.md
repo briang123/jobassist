@@ -179,6 +179,9 @@ Changelog:
 - June 19, 2025: Enhanced bookmarklet generation to only include resume files when file upload mappings exist, preventing unnecessary data in generated code
 - June 19, 2025: Added real-time bookmarklet code regeneration with automatic event listeners on all field mapping inputs for immediate updates when configurations change
 - June 19, 2025: Fixed "Unexpected end of input" JavaScript syntax errors in custom bookmarklets by implementing base64 encoding for data serialization and enhanced string escaping for all user values to prevent code injection and malformed JavaScript generation
+- June 23, 2025: Replaced Auto-Fill Tools (bookmarklets) tab with Chrome Extension Integration tab due to browser security limitations with bookmarklets - now focuses on data export functionality for companion Chrome Extension
+- June 23, 2025: Added comprehensive Chrome Extension export functionality that formats all user data (profiles, personal info, education, government questions, cover letters, templates) in Chrome Extension compatible JSON format for seamless import
+- June 23, 2025: Updated government questions section with comprehensive 25+ field collection covering all federal employment requirements including eligibility, citizenship, work authorization, federal employment history, preferences, security clearance, education qualifications, location preferences, salary information, voluntary self-identification, veteran status, and disability status per user requirements
 ```
 
 ## User Preferences
