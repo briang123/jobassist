@@ -1470,7 +1470,11 @@ Portfolio: ${data.portfolio || ''}`;
         
         // Add to custom fields data structure
         if (!this.data.custom) this.data.custom = {};
-        this.data.custom[fieldId] = '';
+        this.data.custom[fieldId] = {
+            name: name,
+            description: description,
+            value: ''
+        };
         
         // Create the field HTML
         this.renderCustomField(fieldId, name, description, '');
