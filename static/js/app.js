@@ -1122,6 +1122,49 @@ Portfolio: ${data.portfolio || ''}`;
         this.showToast(`Exported ${exportTypeLabel} successfully!`, 'success');
     }
 
+    exportForExtension() {
+        const data = this.collectData();
+        
+        // Format data specifically for Chrome Extension
+        const extensionData = {
+            version: "1.0.0",
+            exportDate: new Date().toISOString(),
+            profiles: {},
+            personal: data.personal || {},
+            education: data.education || [],
+            government: data.government || {},
+            coverLetters: data.coverLetters || {},
+            coverLetterTemplates: data.coverLetterTemplates || {}
+        };
+        
+        // Include all profiles with their specific data
+        if (this.profiles) {
+            Object.keys(this.profiles).forEach(profileId => {
+                const profile = this.profiles[profileId];
+                extensionData.profiles[profileId] = {
+                    name: profile.name,
+                    experience: profile.experience || [],
+                    skills: profile.skills || {},
+                    customFields: profile.customFields || {},
+                    resumeFiles: profile.resumeFiles || [],
+                    professionalSummary: profile.professionalSummary || '',
+                    createdAt: profile.createdAt,
+                    updatedAt: profile.updatedAt
+                };
+            });
+        }
+        
+        const dataStr = JSON.stringify(extensionData, null, 2);
+        const dataBlob = new Blob([dataStr], {type: 'application/json'});
+        
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(dataBlob);
+        link.download = 'chrome-extension-data.json';
+        link.click();
+        
+        this.showToast('Data exported for Chrome Extension successfully!', 'success');
+    }
+
     async exportResume(format) {
         try {
             // Collect current data for export

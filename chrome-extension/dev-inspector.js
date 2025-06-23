@@ -1,21 +1,25 @@
 (function(){
   // ===== selector-utils.js =====
+
   function getSelector(el) {
     if (!(el instanceof Element)) return '';
+    if (el.tagName === 'HTML' || el.tagName === 'BODY' || el.closest('#dev-inspector-panel')) return '';
+
+    const tag = el.tagName.toLowerCase();
+    let text = el.textContent?.trim();
+    if (text && text.length > 0 && text.length < 200) {
+      text = text.replace(/[*?]/g, '').trim();
+      return `${tag}:contains("${text}")`; // This is not valid for querySelector, we'll handle that next
+    }
+
     let path = [];
     while (el.nodeType === Node.ELEMENT_NODE) {
       let sel = el.nodeName.toLowerCase();
-      if (el.id) {
-        sel += '#' + el.id;
-        path.unshift(sel);
-        break;
-      } else {
-        let sib = el, nth = 1;
-        while ((sib = sib.previousElementSibling)) {
-          if (sib.nodeName.toLowerCase() === sel) nth++;
-        }
-        if (nth !== 1) sel += `:nth-of-type(${nth})`;
+      let sib = el, nth = 1;
+      while ((sib = sib.previousElementSibling)) {
+        if (sib.nodeName.toLowerCase() === sel) nth++;
       }
+      if (nth !== 1) sel += `:nth-of-type(${nth})`;
       path.unshift(sel);
       el = el.parentNode;
     }
@@ -24,6 +28,8 @@
 
   // ===== panel-ui.js =====
   function createInspectorPanel() {
+    const existingPanel = document.getElementById('dev-inspector-panel');
+    if (existingPanel) existingPanel.remove();
     const panel = document.createElement('div');
     panel.id = 'dev-inspector-panel';
     panel.style.cssText = `
@@ -38,12 +44,12 @@
     `;
     panel.innerHTML = `
       <div style="padding:8px; background:#333; display:flex; flex-wrap:wrap; gap:5px; align-items:center;">
-        <strong style="flex:1;">Dev‑Inspector</strong>
-        <button id="toggle-mode">Mode: Hover</button>
-        <button id="clear-log">Clear</button>
-        <button id="export-log">Export</button>
-        <button id="import-log">Import</button>
-        <button id="close-dev">✖</button>
+        <strong style="flex:1; color:#fff;">Dev‑Inspector</strong>
+        <button id="toggle-mode" style="color:#fff; background:#555; border:none; padding:4px 8px; border-radius:3px; cursor:pointer;">Mode: Click</button>
+        <button id="clear-log" style="color:#fff; background:#555; border:none; padding:4px 8px; border-radius:3px; cursor:pointer;">Clear</button>
+        <button id="export-log" style="color:#fff; background:#555; border:none; padding:4px 8px; border-radius:3px; cursor:pointer;">Export</button>
+        <button id="import-log" style="color:#fff; background:#555; border:none; padding:4px 8px; border-radius:3px; cursor:pointer;">Import</button>
+        <button id="close-dev" style="color:#fff; background:#555; border:none; padding:4px 8px; border-radius:3px; cursor:pointer;">✖</button>
       </div>
       <div id="log-container" style="flex:1; overflow:auto; padding:8px;"></div>
     `;
@@ -54,26 +60,39 @@
   function injectInspectorStyles() {
     const style = document.createElement('style');
     style.innerHTML = `
-      .dev-inspector-highlight {
-        position: relative;
-        outline: 2px solid #00BCD4 !important;
-        background-color: rgba(0, 188, 212, 0.1) !important;
-        box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2) inset !important;
-        animation: flash-highlight 0.4s ease;
-        transition: outline 0.2s ease;
-      }
-      @keyframes flash-highlight {
-        0% { outline-color: #00BCD4; background-color: rgba(0,188,212,0.3); }
-        50% { outline-color: #4DD0E1; background-color: rgba(0,188,212,0.15); }
-        100% { outline-color: #00BCD4; background-color: rgba(0,188,212,0.1); }
-      }
+    .dev-inspector-highlight {
+      position: relative;
+      outline: 2px solid #00BCD4 !important;
+      background-color: rgba(0, 188, 212, 0.1) !important;
+      box-shadow: 0 0 0 2px rgba(0, 188, 212, 0.2) inset !important;
+      animation: flash-highlight 0.4s ease;
+      transition: outline 0.2s ease;
+    }
+    .dev-inspector-hover {
+      outline: 2px dashed #ff9800 !important;
+      cursor: pointer;
+      position: relative !important;
+      z-index: 2147483647 !important;
+    }
+    .dev-inspector-active {
+      outline: 2px solid #ffeb3b !important;
+      background-color: rgba(255, 235, 59, 0.1) !important;
+      box-shadow: 0 0 0 2px rgba(255, 235, 59, 0.2) inset !important;
+    }
       .log-entry {
         background: #2a2a2a; padding:6px;
         margin-bottom:4px; border-radius:3px;
         display:flex; flex-wrap:wrap; align-items:center; gap:6px;
+        cursor: grab;
+      }
+      .log-entry.duplicate {
+        background: #8a1f1f;
+      }
+      .log-entry.hovered {
+        border: 2px dashed #ff9800;
       }
       .log-text {
-        flex:1; min-width: 40%; word-break: break-all;
+        flex:1; min-width: 40%; word-break: break-word;
         background:#444; padding:2px 4px; border-radius:3px;
       }
       .log-btn {
@@ -90,18 +109,167 @@
     document.head.appendChild(style);
   }
 
+  function autoScanLabels(addEntry) {
+    const candidates = document.querySelectorAll('label, div, span, p, h1, h2, h3, h4, h5, h6');
+    const seen = new Set();
+    candidates.forEach(labelEl => {
+      const text = labelEl.textContent?.trim();
+      if (!text || text.length > 200 || text.length < 2) return;
+      const input = labelEl.closest('div')?.querySelector('input, select, textarea');
+      if (input && !labelEl.closest('#dev-inspector-panel')) {
+        const sel = getSelector(labelEl);
+        if (sel && !seen.has(sel)) {
+          seen.add(sel);
+          addEntry(sel, labelEl);
+        }
+      }
+    });
+  }
+
+  function setupLogEntryClicks() {
+    document.getElementById('log-container')?.addEventListener('click', e => {
+      const logEntry = e.target.closest('.log-entry');
+      if (!logEntry) return;
+      const sel = logEntry.querySelector('.log-text:nth-of-type(2)')?.textContent;
+      if (!sel) return;
+      document.querySelectorAll('.dev-inspector-active').forEach(el => el.classList.remove('dev-inspector-active'));
+      try {
+        const el = document.querySelector(sel);
+        if (el) el.classList.add('dev-inspector-active');
+      } catch (err) {
+        console.warn('Invalid selector', sel);
+      }
+    });
+  }
+
+  function setupMainPageHoverToLog() {
+    document.body.addEventListener('mouseover', e => {
+      const allEntries = document.querySelectorAll('.log-entry');
+      allEntries.forEach(entry => entry.classList.remove('hovered'));
+      const el = e.target;
+      const sel = getSelector(el);
+      if (!sel) return;
+      const matchEntry = Array.from(allEntries).find(entry => {
+        const txt = entry.querySelector('.log-text:nth-of-type(2)')?.textContent;
+        return txt === sel;
+      });
+      if (matchEntry) matchEntry.classList.add('hovered');
+    });
+    document.body.addEventListener('mouseout', e => {
+      const allEntries = document.querySelectorAll('.log-entry');
+      allEntries.forEach(entry => entry.classList.remove('hovered'));
+    });
+  }
+
+  function setupLogEntryHoverHighlight() {
+    const logContainer = document.getElementById('log-container');
+    if (!logContainer) return;
+
+    logContainer.addEventListener('mouseover', e => {
+    const logEntry = e.target.closest('.log-entry');
+    if (!logEntry) return;
+
+    // Get selector from log entry (2nd .log-text div)
+    const sel = logEntry.querySelector('.log-text:nth-of-type(2)')?.textContent;
+    if (!sel) return;
+
+    try {
+      const el = document.querySelector(sel);
+      if (el) el.classList.add('dev-inspector-hover');
+    } catch {
+      // Invalid selector; ignore
+    }
+    });
+
+    logContainer.addEventListener('mouseout', e => {
+    const logEntry = e.target.closest('.log-entry');
+    if (!logEntry) return;
+
+    const sel = logEntry.querySelector('.log-text:nth-of-type(2)')?.textContent;
+    if (!sel) return;
+
+    try {
+      const el = document.querySelector(sel);
+      if (el) el.classList.remove('dev-inspector-hover');
+    } catch {
+      // Invalid selector; ignore
+    }
+    });
+  }
+
+
+  // Highlight main page element when hovering over log-entry in side panel
+  function setupLogEntryHoverToMainPage() {
+      const logContainer = document.getElementById('log-container');
+      if (!logContainer) return;
+
+      logContainer.addEventListener('mouseover', e => {
+          const logEntry = e.target.closest('.log-entry');
+          if (!logEntry) return;
+
+          // Prevent hiding the inspector when hovering over it
+          if (document.getElementById('dev-inspector-panel').contains(e.relatedTarget)) return;
+
+          // Get the value of the second .log-text div in the log entry
+          const sel = logEntry.querySelector('.log-text:nth-of-type(2)')?.textContent;
+          if (!sel) return;
+
+          // Clear current hover from all page elements
+          document.querySelectorAll('.dev-inspector-hover').forEach(el => el.classList.remove('dev-inspector-hover'));
+
+          // Find all elements that match the `sel` text anywhere in their textContent
+          const elementsToHighlight = [...document.querySelectorAll('*')].filter(el => el.textContent.includes(sel));
+
+          // Highlight the matching elements
+          elementsToHighlight.forEach(element => {
+              element.classList.add('dev-inspector-hover');
+          });
+      });
+
+      logContainer.addEventListener('mouseout', e => {
+          const logEntry = e.target.closest('.log-entry');
+          if (!logEntry) return;
+
+          // Clear hover from highlighted elements
+          document.querySelectorAll('.dev-inspector-hover').forEach(el => el.classList.remove('dev-inspector-hover'));
+      });
+  }
+  
+
   // ===== inspector-logic.js =====
   function setupInspectorLogic(panel) {
     const logContainer = panel.querySelector('#log-container');
 
+    new Sortable(logContainer, { animation: 150 });
+
+    function cleanKey(text) {
+      return text.toLowerCase().replace(/[^a-z ]/g, '').trim().replace(/\s+/g, '_');
+    }
+
+    function getKeyCounter(baseKey) {
+      const existing = Array.from(logContainer.querySelectorAll('.log-entry'));
+      let count = 0;
+      existing.forEach(entry => {
+        const k = entry.children[0].textContent.trim();
+        if (k.startsWith(baseKey)) count++;
+      });
+      return count + 1;
+    }
+
     function addEntry(sel, el, mappedKey = null) {
+      if (!sel) return;
+
       const entry = document.createElement('div');
       entry.className = 'log-entry';
 
       const keyEl = document.createElement('div');
       keyEl.className = 'log-text';
       keyEl.contentEditable = true;
-      keyEl.textContent = mappedKey || 'new_key';
+      const autoKeyRaw = sel.split(':contains("')[1]?.split('")')[0] || '';
+      const cleaned = cleanKey(autoKeyRaw);
+      const baseKey = (cleaned.length > 0 && cleaned.length <= 25) ? cleaned : 'new_key';
+      const counter = getKeyCounter(baseKey);
+      keyEl.textContent = `${baseKey}_${counter}`;
 
       const selEl = document.createElement('div');
       selEl.className = 'log-text';
@@ -109,27 +277,21 @@
       selEl.textContent = sel;
 
       const save = () => {
-        const key = keyEl.textContent.trim();
-        const selector = selEl.textContent.trim();
-        if (!key || !selector) return;
-        const map = JSON.parse(localStorage.getItem('__selectorMap') || '{}');
-        map[key] = selector;
+        const entries = Array.from(logContainer.querySelectorAll('.log-entry'));
+        const map = {};
+        entries.forEach(entry => {
+          const key = entry.children[0].textContent.trim();
+          const selector = entry.children[1].textContent.trim();
+          if (key && selector) map[key] = selector;
+        });
         localStorage.setItem('__selectorMap', JSON.stringify(map));
-
-        const blob = new Blob([JSON.stringify(map, null, 2)], { type: 'application/json' });
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = `selector-backup-${new Date().toISOString().replace(/[:.]/g, '-')}.json`;
-        a.click();
       };
 
-      [keyEl, selEl].forEach(el => {
-        el.addEventListener('blur', save);
-        el.addEventListener('keydown', e => {
-          if (e.key === 'Enter') {
-            e.preventDefault(); el.blur();
-          }
-        });
+      selEl.addEventListener('blur', save);
+      selEl.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault(); selEl.blur();
+        }
       });
 
       const copy = document.createElement('button');
@@ -141,25 +303,21 @@
       remove.className = 'log-btn';
       remove.textContent = 'Remove';
       remove.onclick = () => {
-        const key = keyEl.textContent.trim();
-        const map = JSON.parse(localStorage.getItem('__selectorMap') || '{}');
-        delete map[key];
-        localStorage.setItem('__selectorMap', JSON.stringify(map));
         entry.remove();
+        el.classList.remove('dev-inspector-highlight');
+        save();
       };
 
       entry.append(keyEl, selEl, copy, remove);
       logContainer.appendChild(entry);
 
       el.classList.add('dev-inspector-highlight');
-
       const rect = el.getBoundingClientRect();
       const tooltip = document.createElement('div');
       tooltip.className = 'dev-inspector-tooltip';
       tooltip.style.top = `${window.scrollY + rect.top}px`;
       tooltip.style.left = `${window.scrollX + rect.left}px`;
       let label = el.tagName.toLowerCase();
-      if (el.id) label += `#${el.id}`;
       if (el.classList.length) label += '.' + [...el.classList].join('.')
       tooltip.textContent = label;
       document.body.appendChild(tooltip);
@@ -177,12 +335,16 @@
 
   injectInspectorStyles();
   const panel = createInspectorPanel();
+  setupLogEntryClicks();
+  setupMainPageHoverToLog();
+  setupLogEntryHoverToMainPage();
+  setupLogEntryHoverHighlight();
   const { addEntry, logContainer } = setupInspectorLogic(panel);
 
-  let mode = 'hover';
   const toggleBtn = panel.querySelector('#toggle-mode');
+  let mode = 'click';
   toggleBtn.onclick = () => {
-    mode = (mode === 'hover') ? 'click' : 'hover';
+    mode = (mode === 'click') ? 'focus' : 'click';
     toggleBtn.textContent = `Mode: ${mode.charAt(0).toUpperCase() + mode.slice(1)}`;
   };
 
@@ -192,8 +354,20 @@
   };
 
   panel.querySelector('#export-log').onclick = () => {
-    const mappings = localStorage.getItem('__selectorMap') || '{}';
-    const blob = new Blob([mappings], { type: 'application/json' });
+    const entries = Array.from(logContainer.querySelectorAll('.log-entry'));
+    const map = {};
+    entries.forEach(entry => {
+      const key = entry.children[0].textContent.trim();
+      const selector = entry.children[1].textContent.trim();
+      if (map[key]) {
+        let i = 1;
+        while (map[`${key}_${i}`]) i++;
+        map[`${key}_${i}`] = selector;
+      } else {
+        map[key] = selector;
+      }
+    });
+    const blob = new Blob([JSON.stringify(map, null, 2)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = 'selector-mappings.json';
@@ -223,24 +397,45 @@
 
   panel.querySelector('#close-dev').onclick = () => {
     panel.remove();
-    document.removeEventListener('mouseover', handler, true);
     document.removeEventListener('click', handler, true);
+    document.removeEventListener('focusin', handler, true);
+    document.removeEventListener('mouseover', hoverHandler, true);
+    document.removeEventListener('mouseout', hoverOutHandler, true);
     document.querySelectorAll('.dev-inspector-highlight')
       .forEach(x => x.classList.remove('dev-inspector-highlight'));
+    document.querySelectorAll('.dev-inspector-hover')
+      .forEach(x => x.classList.remove('dev-inspector-hover'));
   };
 
   function handler(ev) {
-    if (mode === 'hover' && ev.type !== 'mouseover') return;
+    if (panel.contains(ev.target)) return;
     if (mode === 'click' && ev.type !== 'click') return;
+    if (mode === 'focus' && ev.type !== 'focusin') return;
+
     ev.preventDefault();
     ev.stopPropagation();
+
     const el = ev.target;
     const sel = getSelector(el);
     addEntry(sel, el);
   }
 
-  document.addEventListener('mouseover', handler, true);
-  document.addEventListener('click', handler, true);
+  function hoverHandler(ev) {
+    if (panel.contains(ev.target)) return;
+    ev.target.classList.add('dev-inspector-hover');
+  }
 
-  alert('🎯 Dev‑Inspector active! Hover or click to inspect, based on Mode.');
+  function hoverOutHandler(ev) {
+    ev.target.classList.remove('dev-inspector-hover');
+  }
+
+  document.addEventListener('click', handler, true);
+  document.addEventListener('focusin', handler, true);
+  document.addEventListener('mouseover', hoverHandler, true);
+  document.addEventListener('mouseout', hoverOutHandler, true);
+
+  // Auto-select label/input pairs
+  autoScanLabels(addEntry);
+
+  alert('🎯 Dev‑Inspector active! Click or focus elements to inspect.');
 })();

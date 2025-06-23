@@ -1503,47 +1503,82 @@
                     </div>
                 </div>
 
-                <!-- Auto-Fill Tools (Bookmarklets) Tab -->
+                <!-- Chrome Extension Tab -->
                 <div id="bookmarklets-tab" class="tab-content">
                     <div class="card">
                         <div class="card-header">
-                            <h4><i class="fas fa-bookmark"></i> Auto-Fill Tools</h4>
+                            <h4><i class="fas fa-puzzle-piece"></i> Chrome Extension Integration</h4>
                         </div>
                         <div class="card-body">
-                            <div class="alert alert-info">
-                                <h5><i class="fas fa-magic"></i> Job Application Auto-Fill</h5>
-                                <p class="mb-2">These bookmarklets will automatically fill job application forms with your saved information. Drag the buttons below to your browser's bookmark bar, then click them while on any job application page.</p>
-                                <small><strong>How to use:</strong> Drag each button to your bookmarks bar, then click them on job application websites to auto-fill your information.</small>
+                            <div class="alert alert-success">
+                                <h5><i class="fas fa-chrome"></i> Job Application Auto-Fill Chrome Extension</h5>
+                                <p class="mb-2">Export your data from this application and import it into our Chrome Extension for seamless job application auto-filling. The extension provides enhanced security and better compatibility across job sites.</p>
+                                <small><strong>Benefits:</strong> Better security, no bookmarklet limitations, automatic form detection, and enhanced compatibility with modern job sites.</small>
                             </div>
 
-                            <!-- Form Analyzer Bookmarklet -->
-                            <div class="card mb-4 border-info">
-                                <div class="card-header bg-info bg-opacity-10">
-                                    <h5><i class="fas fa-search"></i> Form Field Analyzer</h5>
+                            <!-- Extension Features -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-star"></i> Extension Features</h5>
                                 </div>
                                 <div class="card-body">
-                                    <p class="text-muted">Extract metadata from job application forms to generate configuration files for custom bookmarklets.</p>
-                                    <div class="d-flex align-items-center gap-3">
-                                        <a href="javascript:void(0)" id="formAnalyzerBookmarklet" class="btn btn-info" 
-                                           draggable="true" title="Drag this to your bookmarks bar to analyze form fields and extract metadata">
-                                            <i class="fas fa-search"></i> Analyze Form Fields
-                                        </a>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-shield-alt text-success"></i> Enhanced Security</h6>
+                                            <ul class="list-unstyled">
+                                                <li><i class="fas fa-check text-success me-2"></i> No browser security limitations</li>
+                                                <li><i class="fas fa-check text-success me-2"></i> Secure data storage and handling</li>
+                                                <li><i class="fas fa-check text-success me-2"></i> Protected against script injection</li>
+                                            </ul>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6><i class="fas fa-cogs text-primary"></i> Advanced Functionality</h6>
+                                            <ul class="list-unstyled">
+                                                <li><i class="fas fa-check text-success me-2"></i> Automatic form field detection</li>
+                                                <li><i class="fas fa-check text-success me-2"></i> Smart field mapping algorithms</li>
+                                                <li><i class="fas fa-check text-success me-2"></i> Support for complex form structures</li>
+                                            </ul>
+                                        </div>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- Test Bookmarklet -->
-                            <div class="card mb-4 border-warning">
-                                <div class="card-header bg-warning bg-opacity-10">
-                                    <h5><i class="fas fa-bug"></i> Debug Test</h5>
+                            <!-- How to Use Extension -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-download"></i> How to Use the Chrome Extension</h5>
                                 </div>
                                 <div class="card-body">
-                                    <p class="text-muted">Simple test bookmarklet to verify basic functionality works.</p>
-                                    <div class="d-flex align-items-center gap-3">
-                                        <a href="javascript:(function(){alert('Bookmarklet works!');var name=prompt('Enter your first name:');if(name){var el=document.querySelector('input[id*=first],input[name*=first],input[placeholder*=first]');if(el){el.value=name;el.focus();alert('Found and filled first name field!');}else{alert('No first name field found on this page');}}})();" 
-                                           class="btn btn-warning" draggable="true" title="Drag to test basic bookmarklet functionality">
-                                            <i class="fas fa-bug"></i> Test Fill
-                                        </a>
+                                    <div class="row">
+                                        <div class="col-md-6">
+                                            <h6>Step 1: Export Your Data</h6>
+                                            <p class="text-muted">Go to the Export tab and download your profile data as a JSON file.</p>
+                                            
+                                            <h6>Step 2: Install Extension</h6>
+                                            <p class="text-muted">Install the Job Auto-Fill Chrome Extension from the Chrome Web Store.</p>
+                                        </div>
+                                        <div class="col-md-6">
+                                            <h6>Step 3: Import Data</h6>
+                                            <p class="text-muted">Upload your exported JSON file into the extension settings.</p>
+                                            
+                                            <h6>Step 4: Auto-Fill Applications</h6>
+                                            <p class="text-muted">Visit any job site and use the extension to automatically fill forms.</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Data Export for Extension -->
+                            <div class="card mb-4">
+                                <div class="card-header">
+                                    <h5><i class="fas fa-file-export"></i> Export Data for Extension</h5>
+                                </div>
+                                <div class="card-body">
+                                    <p class="text-muted">Export your complete profile data in a format compatible with the Chrome Extension.</p>
+                                    <div class="d-grid gap-2">
+                                        <button class="btn btn-primary btn-lg" onclick="app.exportForExtension()">
+                                            <i class="fas fa-download"></i> Export for Chrome Extension
+                                        </button>
                                         <button class="btn btn-outline-secondary" onclick="copyBookmarkletCode('analyzer')" 
                                                 title="Copy the form analyzer bookmarklet code">
                                             <i class="fas fa-copy"></i> Copy Code
