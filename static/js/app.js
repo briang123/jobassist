@@ -671,20 +671,20 @@ class JobAutoFiller {
         });
 
         // Collect custom fields data (excluding professional summary which is now profile-specific)
-        this.data.custom = {};
-        const customFieldContainers = document.querySelectorAll('.custom-field');
+        // Don't reset custom data - preserve existing data and update from UI
+        if (!this.data.custom) this.data.custom = {};
         
-        customFieldContainers.forEach((container, index) => {
-            const textarea = container.querySelector('textarea');
-            const nameInput = container.querySelector('input[id$="_name"]');
-            const descInput = container.querySelector('input[id$="_description"]');
+        const customFieldContainers = document.querySelectorAll('#customFieldsContainer [data-field-id]');
+        
+        customFieldContainers.forEach(container => {
+            const fieldId = container.getAttribute('data-field-id');
+            const textarea = container.querySelector(`#custom_${fieldId}`);
+            const nameElement = container.querySelector('h6');
             
-            if (textarea && nameInput) {
-                const fieldId = textarea.id.replace('custom_', '');
-                
+            if (textarea && nameElement) {
                 this.data.custom[fieldId] = {
-                    name: nameInput.value || fieldId.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
-                    description: descInput?.value || '',
+                    name: nameElement.textContent,
+                    description: this.data.custom[fieldId]?.description || '',
                     value: textarea.value
                 };
             }
@@ -1530,7 +1530,6 @@ Portfolio: ${data.portfolio || ''}`;
     }
 
     saveCustomFieldValue(fieldId, value) {
-        console.log('Saving custom field:', fieldId, 'with value:', value);
         if (!this.data.custom) this.data.custom = {};
         
         // Update the value in the data structure
@@ -1547,15 +1546,8 @@ Portfolio: ${data.portfolio || ''}`;
             };
         }
         
-        console.log('Custom field data after save:', this.data.custom[fieldId]);
-        console.log('Full custom data:', this.data.custom);
         this.saveToLocalStorage();
         this.updateExportPreview();
-        
-        // Force update the export preview to show changes immediately
-        setTimeout(() => {
-            this.updateExportPreview();
-        }, 100);
     }
 
     removeCustomField(fieldId) {
