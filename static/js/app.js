@@ -1049,6 +1049,7 @@ Portfolio: ${data.portfolio || ''}`;
         const includeSkills = document.getElementById('exportSkills')?.checked ?? true;
         const includeCustom = document.getElementById('exportCustom')?.checked ?? true;
         const includeGovernment = document.getElementById('exportGovernment')?.checked ?? true;
+        const includeUnemployment = document.getElementById('exportUnemployment')?.checked ?? true;
         
         let exportData;
         let filename;
@@ -1058,6 +1059,7 @@ Portfolio: ${data.portfolio || ''}`;
         if (includePersonal) sharedData.personal = this.getPersonalData();
         if (includeEducation) sharedData.education = this.getEducationData();
         if (includeGovernment) sharedData.government = this.getGovernmentData();
+        if (includeUnemployment) sharedData.unemployment = this.getUnemploymentData();
         if (includeCustom) sharedData.custom = this.getCustomData();
         
         if (exportType === 'all') {
@@ -1300,6 +1302,11 @@ Portfolio: ${data.portfolio || ''}`;
     getGovernmentData() {
         // Use the government data from the main data object which is collected properly
         return this.data.government || {};
+    }
+
+    getUnemploymentData() {
+        // Use the unemployment data from the main data object which is collected properly
+        return this.data.unemployment || {};
     }
 
     getCustomData() {
