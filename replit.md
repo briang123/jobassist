@@ -184,6 +184,7 @@ Changelog:
 - June 23, 2025: Updated government questions section with comprehensive 25+ field collection covering all federal employment requirements including eligibility, citizenship, work authorization, federal employment history, preferences, security clearance, education qualifications, location preferences, salary information, voluntary self-identification, veteran status, and disability status per user requirements
 - June 23, 2025: Added dedicated Unemployment Benefits Questions section with comprehensive weekly/bi-weekly certification questions covering work search activities, availability, income reporting, status changes, job search activities, and additional certification requirements for unemployment benefit claims
 - June 23, 2025: Enhanced data collection and Chrome Extension export to include unemployment benefits data with all certification questions and responses for seamless integration with unemployment claim systems
+- June 23, 2025: Added unemployment benefits data to profile export functionality with dedicated checkbox option - users can now include/exclude unemployment data when exporting individual profiles or all profiles, ensuring unemployment certification responses are preserved in JSON exports
 ```
 
 ## User Preferences

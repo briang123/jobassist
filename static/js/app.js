@@ -718,6 +718,7 @@ class JobAutoFiller {
         const includeSkills = document.getElementById('exportSkills')?.checked ?? true;
         const includeCustom = document.getElementById('exportCustom')?.checked ?? true;
         const includeGovernment = document.getElementById('exportGovernment')?.checked ?? true;
+        const includeUnemployment = document.getElementById('exportUnemployment')?.checked ?? true;
 
         // Build the actual preview data
         let exportData = {};
@@ -730,6 +731,7 @@ class JobAutoFiller {
         if (includePersonal) sharedData.personal = this.getPersonalData();
         if (includeEducation) sharedData.education = this.getEducationData();
         if (includeGovernment) sharedData.government = this.getGovernmentData();
+        if (includeUnemployment) sharedData.unemployment = this.getUnemploymentData();
         if (includeCustom) sharedData.custom = this.getCustomData();
 
         if (exportType === 'all') {
@@ -1082,7 +1084,8 @@ Portfolio: ${data.portfolio || ''}`;
                     education: includeEducation,
                     skills: includeSkills,
                     custom: includeCustom,
-                    government: includeGovernment
+                    government: includeGovernment,
+                    unemployment: includeUnemployment
                 }
             };
             filename = `job-auto-filler-all-profiles-${new Date().toISOString().split('T')[0]}.json`;
@@ -1104,7 +1107,8 @@ Portfolio: ${data.portfolio || ''}`;
                     education: includeEducation,
                     skills: includeSkills,
                     custom: includeCustom,
-                    government: includeGovernment
+                    government: includeGovernment,
+                    unemployment: includeUnemployment
                 }
             };
             filename = `job-auto-filler-${this.profiles[this.currentProfile].name.replace(/[^a-zA-Z0-9]/g, '-')}-${new Date().toISOString().split('T')[0]}.json`;
@@ -1126,7 +1130,8 @@ Portfolio: ${data.portfolio || ''}`;
                     education: includeEducation,
                     skills: includeSkills,
                     custom: includeCustom,
-                    government: includeGovernment
+                    government: includeGovernment,
+                    unemployment: includeUnemployment
                 }
             };
             filename = `job-auto-filler-${this.profiles[exportType].name.replace(/[^a-zA-Z0-9]/g, '-')}-${new Date().toISOString().split('T')[0]}.json`;
