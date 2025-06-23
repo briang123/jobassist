@@ -37,6 +37,11 @@ class JobAutoFiller {
         this.addCopyButtonsToTextareas();
         this.setupBookmarklets();
         
+        // Initialize export preview
+        setTimeout(() => {
+            this.updateExportPreview();
+        }, 200);
+        
         // Load custom bookmarklets after DOM is ready
         setTimeout(() => {
             this.loadCustomBookmarkletsFromStorage();
@@ -205,7 +210,7 @@ class JobAutoFiller {
 
         // Update export preview when checkboxes change
         document.addEventListener('change', (e) => {
-            if (e.target.matches('#exportPersonal, #exportExperience, #exportEducation, #exportSkills, #exportCustom, #exportGovernment, #exportProfileSelector')) {
+            if (e.target.matches('#exportPersonal, #exportExperience, #exportEducation, #exportSkills, #exportCustom, #exportGovernment, #exportUnemployment, #exportProfileSelector')) {
                 this.updateExportPreview();
             }
         });
@@ -1458,6 +1463,11 @@ Portfolio: ${data.portfolio || ''}`;
     addCustomField() {
         const nameInput = document.getElementById('newCustomFieldName');
         const descInput = document.getElementById('newCustomFieldDescription');
+        
+        if (!nameInput) {
+            this.showToast('Could not find field name input', 'error');
+            return;
+        }
         
         const name = nameInput.value.trim();
         if (!name) {
