@@ -1464,9 +1464,7 @@ Portfolio: ${data.portfolio || ''}`;
         const nameInput = document.getElementById('newCustomFieldName');
         const descInput = document.getElementById('newCustomFieldDescription');
         
-        console.log('Add field clicked - nameInput:', nameInput);
-        console.log('nameInput value:', nameInput ? nameInput.value : 'null');
-        console.log('nameInput value length:', nameInput ? nameInput.value.length : 'null');
+
         
         if (!nameInput) {
             this.showToast('Could not find field name input', 'error');
@@ -1474,9 +1472,6 @@ Portfolio: ${data.portfolio || ''}`;
         }
         
         const name = nameInput.value.trim();
-        console.log('name after trim:', name);
-        console.log('name length after trim:', name.length);
-        
         if (!name) {
             this.showToast('Please enter a field name', 'error');
             return;
@@ -1535,6 +1530,7 @@ Portfolio: ${data.portfolio || ''}`;
     }
 
     saveCustomFieldValue(fieldId, value) {
+        console.log('Saving custom field:', fieldId, 'with value:', value);
         if (!this.data.custom) this.data.custom = {};
         
         // Update the value in the data structure
@@ -1551,7 +1547,15 @@ Portfolio: ${data.portfolio || ''}`;
             };
         }
         
+        console.log('Custom field data after save:', this.data.custom[fieldId]);
+        console.log('Full custom data:', this.data.custom);
         this.saveToLocalStorage();
+        this.updateExportPreview();
+        
+        // Force update the export preview to show changes immediately
+        setTimeout(() => {
+            this.updateExportPreview();
+        }, 100);
     }
 
     removeCustomField(fieldId) {
