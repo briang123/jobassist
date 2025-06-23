@@ -1464,12 +1464,19 @@ Portfolio: ${data.portfolio || ''}`;
         const nameInput = document.getElementById('newCustomFieldName');
         const descInput = document.getElementById('newCustomFieldDescription');
         
+        console.log('Add field clicked - nameInput:', nameInput);
+        console.log('nameInput value:', nameInput ? nameInput.value : 'null');
+        console.log('nameInput value length:', nameInput ? nameInput.value.length : 'null');
+        
         if (!nameInput) {
             this.showToast('Could not find field name input', 'error');
             return;
         }
         
         const name = nameInput.value.trim();
+        console.log('name after trim:', name);
+        console.log('name length after trim:', name.length);
+        
         if (!name) {
             this.showToast('Please enter a field name', 'error');
             return;
