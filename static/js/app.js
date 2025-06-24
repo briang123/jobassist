@@ -40,6 +40,7 @@ class JobAutoFiller {
         // Initialize export preview
         setTimeout(() => {
             this.updateExportPreview();
+            this.setupCustomFieldButton();
         }, 200);
         
         // Load custom bookmarklets after DOM is ready
@@ -1517,6 +1518,20 @@ Portfolio: ${data.portfolio || ''}`;
         this.addingField = false;
     }
 
+    setupCustomFieldButton() {
+        const button = document.getElementById('addCustomField');
+        if (button) {
+            // Remove any existing listeners
+            button.removeEventListener('click', this.boundAddCustomField);
+            
+            // Create bound function to maintain 'this' context
+            this.boundAddCustomField = this.addCustomField.bind(this);
+            
+            // Add single event listener
+            button.addEventListener('click', this.boundAddCustomField, { once: false });
+        }
+    }
+
     renderCustomField(fieldId, name, description, value) {
         const container = document.getElementById('customFieldsContainer');
         
@@ -1661,7 +1676,7 @@ Portfolio: ${data.portfolio || ''}`;
             
             // Add copy button
             const copyBtn = document.createElement('button');
-            copyBtn.className = 'btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1';
+            copyBtn.className = 'btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-2 me-3';
             copyBtn.type = 'button';
             copyBtn.title = 'Copy to clipboard';
             copyBtn.innerHTML = '<i class="fas fa-copy"></i>';
