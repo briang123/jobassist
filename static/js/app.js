@@ -20,6 +20,7 @@ class JobAutoFiller {
 
     init() {
         this.initializeResponsiveNavigation();
+        this.initializeBackToTop();
         this.bindEvents();
         this.loadFromLocalStorage();
         this.cleanupDefaultProfile(); // Remove any leftover default profile data
@@ -121,19 +122,14 @@ class JobAutoFiller {
                 e.preventDefault();
                 e.stopPropagation();
                 
-                console.log('Mobile toggler clicked'); // Debug log
-                
                 const isCurrentlyShown = mobileSidebar.classList.contains('show');
-                console.log('Current state - show class:', isCurrentlyShown); // Debug log
                 
                 if (isCurrentlyShown) {
                     mobileSidebar.classList.remove('show');
                     this.setAttribute('aria-expanded', 'false');
-                    console.log('Menu closed'); // Debug log
                 } else {
                     mobileSidebar.classList.add('show');
                     this.setAttribute('aria-expanded', 'true');
-                    console.log('Menu opened'); // Debug log
                 }
             });
             
@@ -164,6 +160,32 @@ class JobAutoFiller {
                     mobileSidebar.classList.remove('show');
                     mobileToggler.setAttribute('aria-expanded', 'false');
                 }
+            });
+        }
+    }
+
+    initializeBackToTop() {
+        const backToTopBtn = document.getElementById('backToTopBtn');
+        
+        if (backToTopBtn) {
+            // Show/hide button based on scroll position
+            window.addEventListener('scroll', function() {
+                if (window.pageYOffset > 300) {
+                    backToTopBtn.classList.remove('d-none');
+                    backToTopBtn.classList.add('d-block');
+                } else {
+                    backToTopBtn.classList.remove('d-block');
+                    backToTopBtn.classList.add('d-none');
+                }
+            });
+            
+            // Smooth scroll to top when clicked
+            backToTopBtn.addEventListener('click', function(e) {
+                e.preventDefault();
+                window.scrollTo({
+                    top: 0,
+                    behavior: 'smooth'
+                });
             });
         }
     }

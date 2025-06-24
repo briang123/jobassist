@@ -714,16 +714,57 @@ main {
     }
 }
 
+/* Back to Top Button */
+#backToTopBtn {
+    transition: all 0.3s ease-in-out;
+    opacity: 0.8;
+}
+
+#backToTopBtn:hover {
+    opacity: 1;
+    transform: translateY(-2px);
+    box-shadow: 0 6px 12px rgba(0,0,0,0.4) !important;
+}
+
+#backToTopBtn:active {
+    transform: translateY(0);
+}
+
+/* Mobile adjustments for back to top button */
+@media (max-width: 767px) {
+    #backToTopBtn {
+        bottom: 15px !important;
+        right: 15px !important;
+        width: 45px !important;
+        height: 45px !important;
+    }
+}
+
+/* Tablet adjustments for back to top button */
+@media (min-width: 768px) and (max-width: 991px) {
+    #backToTopBtn {
+        bottom: 25px !important;
+        right: 25px !important;
+    }
+}
+
 /* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
     .custom-field-card,
     .card,
     .nav-link,
-    .btn {
+    .btn,
+    #backToTopBtn {
         transition: none;
     }
     
-    .custom-field-card:hover {
+    .custom-field-card:hover,
+    #backToTopBtn:hover {
         transform: none;
+    }
+    
+    /* Disable smooth scrolling for users who prefer reduced motion */
+    html {
+        scroll-behavior: auto !important;
     }
 }
