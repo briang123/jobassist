@@ -1461,8 +1461,13 @@ Portfolio: ${data.portfolio || ''}`;
     }
 
     addCustomField(event) {
+        console.log('addCustomField called, addingField flag:', this.addingField);
+        
         // Prevent double execution
-        if (this.addingField) return;
+        if (this.addingField) {
+            console.log('Function already running, returning early');
+            return;
+        }
         this.addingField = true;
         
         // Prevent form submission if this button is in a form
