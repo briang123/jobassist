@@ -117,14 +117,18 @@ class JobAutoFiller {
         
         // Handle mobile menu toggle
         if (mobileToggler && mobileSidebar) {
-            mobileToggler.addEventListener('click', function() {
-                const isExpanded = this.getAttribute('aria-expanded') === 'true';
-                this.setAttribute('aria-expanded', !isExpanded);
+            mobileToggler.addEventListener('click', function(e) {
+                e.preventDefault();
+                e.stopPropagation();
                 
-                if (mobileSidebar.classList.contains('show')) {
+                const isCurrentlyShown = mobileSidebar.classList.contains('show');
+                
+                if (isCurrentlyShown) {
                     mobileSidebar.classList.remove('show');
+                    this.setAttribute('aria-expanded', 'false');
                 } else {
                     mobileSidebar.classList.add('show');
+                    this.setAttribute('aria-expanded', 'true');
                 }
             });
             
