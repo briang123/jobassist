@@ -1460,7 +1460,13 @@ Portfolio: ${data.portfolio || ''}`;
         event.target.value = '';
     }
 
-    addCustomField() {
+    addCustomField(event) {
+        // Prevent form submission if this button is in a form
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+        }
+        
         const nameInput = document.getElementById('newCustomFieldName');
         const descInput = document.getElementById('newCustomFieldDescription');
         
