@@ -1461,7 +1461,9 @@ Portfolio: ${data.portfolio || ''}`;
     }
 
     addCustomField(event) {
-        console.log('addCustomField called, event:', event);
+        // Prevent double execution
+        if (this.addingField) return;
+        this.addingField = true;
         
         // Prevent form submission if this button is in a form
         if (event) {
@@ -1472,25 +1474,18 @@ Portfolio: ${data.portfolio || ''}`;
         const nameInput = document.getElementById('newCustomFieldName');
         const descInput = document.getElementById('newCustomFieldDescription');
         
-        console.log('nameInput found:', !!nameInput);
-        console.log('nameInput value:', nameInput?.value);
-        
         if (!nameInput) {
-            console.log('No nameInput found - showing error');
+            this.addingField = false;
             this.showToast('Could not find field name input', 'error');
             return;
         }
         
         const name = nameInput.value.trim();
-        console.log('name after trim:', name);
-        
         if (!name) {
-            console.log('Empty name - showing error');
+            this.addingField = false;
             this.showToast('Please enter a field name', 'error');
             return;
         }
-        
-        console.log('Creating field with name:', name);
         
         const fieldId = name.toLowerCase().replace(/[^a-z0-9]/g, '_');
         const description = descInput.value.trim();
@@ -1512,6 +1507,9 @@ Portfolio: ${data.portfolio || ''}`;
         
         this.saveToLocalStorage();
         this.showToast(`Added custom field: ${name}`, 'success');
+        
+        // Reset the flag to allow future executions
+        this.addingField = false;
     }
 
     renderCustomField(fieldId, name, description, value) {
