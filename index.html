@@ -2,19 +2,33 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, shrink-to-fit=no">
     <title>Job Application Auto-Filler</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
     <link href="/static/css/styles.css" rel="stylesheet">
 </head>
 <body>
+    <!-- Mobile Header -->
+    <nav class="navbar navbar-expand-md navbar-light bg-light d-md-none">
+        <div class="container-fluid">
+            <span class="navbar-brand">
+                <i class="fas fa-briefcase text-primary"></i>
+                Job Auto-Filler
+            </span>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mobileSidebar" 
+                    aria-controls="mobileSidebar" aria-expanded="false" aria-label="Toggle navigation">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+        </div>
+    </nav>
+
     <div class="container-fluid">
         <div class="row">
             <!-- Sidebar -->
-            <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar collapse">
+            <nav class="col-md-3 col-lg-2 d-md-block bg-light sidebar collapse" id="mobileSidebar">
                 <div class="position-sticky pt-3">
-                    <h5 class="text-center mb-4">
+                    <h5 class="text-center mb-4 d-none d-md-block">
                         <i class="fas fa-briefcase text-primary"></i>
                         Auto-Filler
                     </h5>
@@ -84,21 +98,24 @@
             </nav>
 
             <!-- Main content -->
-            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4">
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-2 px-md-4">
                 <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                    <h1 class="h2">Job Application Auto-Filler</h1>
-                    <div class="btn-toolbar mb-2 mb-md-0">
-                        <div class="dropdown me-2">
+                    <h1 class="h2 d-none d-md-block">Job Application Auto-Filler</h1>
+                    <h1 class="h4 d-md-none">Auto-Filler</h1>
+                    <div class="btn-toolbar mb-2 mb-md-0 w-100 w-md-auto">
+                        <div class="dropdown me-2 flex-grow-1 flex-md-grow-0">
                             <select class="form-select" id="profileSelector" style="min-width: 200px;">
                                 <option value="" disabled selected>No profiles created yet</option>
                             </select>
                         </div>
-                        <button class="btn btn-primary" id="saveData">
-                            <i class="fas fa-save"></i> Save Data
-                        </button>
-                        <button class="btn btn-success ms-2" id="loadData" title="Load previously saved data files from the server. These are complete backups created with 'Save Data' button.">
-                            <i class="fas fa-upload"></i> Load Server Backup
-                        </button>
+                        <div class="d-flex flex-column flex-md-row gap-2">
+                            <button class="btn btn-primary" id="saveData">
+                                <i class="fas fa-save"></i> <span class="d-none d-sm-inline">Save Data</span>
+                            </button>
+                            <button class="btn btn-success" id="loadData" title="Load previously saved data files from the server. These are complete backups created with 'Save Data' button.">
+                                <i class="fas fa-upload"></i> <span class="d-none d-sm-inline">Load Server Backup</span>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
