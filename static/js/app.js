@@ -321,7 +321,7 @@ class JobAutoFiller {
                         <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
                                 onclick="autoFiller.copyTextareaToClipboard('exp_description_${index}')" 
                                 title="Copy to clipboard" type="button">
-                            <i class="fas fa-copy"></i>
+                            <i class="fas fa-clipboard"></i>
                         </button>
                     </div>
                     <small class="text-muted">Use bullet points (●) for better formatting. Press Enter for new lines.</small>
@@ -397,7 +397,7 @@ class JobAutoFiller {
                         <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
                                 onclick="autoFiller.copyTextareaToClipboard('edu_details_${index}')" 
                                 title="Copy to clipboard" type="button">
-                            <i class="fas fa-copy"></i>
+                            <i class="fas fa-clipboard"></i>
                         </button>
                     </div>
                 </div>
@@ -835,7 +835,7 @@ class JobAutoFiller {
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <h6 class="mb-0 text-success">${title}</h6>
                     <button class="btn btn-sm btn-outline-primary" onclick="window.app.copySectionData('${sectionType}', '${title}')">
-                        <i class="fas fa-copy"></i> Copy
+                        <i class="fas fa-clipboard"></i> Copy
                     </button>
                 </div>
                 <div class="preview-content text-muted small" style="max-height: 150px; overflow-y: auto;">
@@ -1462,13 +1462,8 @@ Portfolio: ${data.portfolio || ''}`;
     }
 
     addCustomField(event) {
-        console.log('addCustomField called, addingField flag:', this.addingField);
-        
         // Prevent double execution
-        if (this.addingField) {
-            console.log('Function already running, returning early');
-            return;
-        }
+        if (this.addingField) return;
         this.addingField = true;
         
         // Prevent form submission if this button is in a form
@@ -1552,7 +1547,7 @@ Portfolio: ${data.portfolio || ''}`;
                         <button class="btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-1 me-1" 
                                 onclick="window.app.copyTextareaToClipboard('custom_${fieldId}')" 
                                 title="Copy to clipboard">
-                            <i class="fas fa-copy"></i>
+                            <i class="fas fa-clipboard"></i>
                         </button>
                     </div>
                 </div>
@@ -1679,7 +1674,7 @@ Portfolio: ${data.portfolio || ''}`;
             copyBtn.className = 'btn btn-sm btn-outline-secondary position-absolute top-0 end-0 mt-2 me-3';
             copyBtn.type = 'button';
             copyBtn.title = 'Copy to clipboard';
-            copyBtn.innerHTML = '<i class="fas fa-copy"></i>';
+            copyBtn.innerHTML = '<i class="fas fa-clipboard"></i>';
             copyBtn.onclick = (e) => {
                 e.preventDefault();
                 this.copyTextareaToClipboard(textarea.id);
@@ -3827,7 +3822,7 @@ JobAutoFiller.prototype.renderSavedBookmarklet = function(id, bookmarklet) {
                         <i class="fas fa-magic"></i> ${bookmarklet.name}
                     </a>
                     <button class="btn btn-outline-secondary" onclick="app.copyCustomBookmarkletCodeById('${id}')" title="Copy bookmarklet code to clipboard">
-                        <i class="fas fa-copy"></i>
+                        <i class="fas fa-clipboard"></i>
                     </button>
                     <button class="btn btn-outline-primary" onclick="app.viewBookmarkletCode('${id}')" title="View generated JavaScript code">
                         <i class="fas fa-code"></i>
@@ -4493,7 +4488,7 @@ JobAutoFiller.prototype.renderCoverLetter = function(letterId, coverLetter) {
                             <i class="fas fa-bookmark"></i>
                         </button>
                         <button class="btn btn-outline-primary" onclick="app.duplicateCoverLetter('${letterId}')" title="Duplicate">
-                            <i class="fas fa-copy"></i>
+                            <i class="fas fa-clipboard"></i>
                         </button>
                         <button class="btn btn-outline-success" onclick="app.exportCoverLetterPDF('${letterId}')" title="Export as PDF">
                             <i class="fas fa-file-pdf"></i>
@@ -4514,7 +4509,7 @@ JobAutoFiller.prototype.renderCoverLetter = function(letterId, coverLetter) {
                               placeholder="Write your cover letter here..."
                               oninput="app.updateCoverLetterContent('${letterId}', this.value)">${coverLetter.content}</textarea>
                     <button class="btn btn-sm btn-outline-secondary mt-2" onclick="app.copyTextareaToClipboard(this.previousElementSibling)">
-                        <i class="fas fa-copy"></i> Copy to Clipboard
+                        <i class="fas fa-clipboard"></i> Copy to Clipboard
                     </button>
                 </div>
                 <small class="text-muted">

@@ -190,7 +190,8 @@ Changelog:
 - June 23, 2025: Fixed custom fields functionality with automatic save-on-input feature - custom field values now save automatically as users type, and custom fields section properly appears in export preview with checkbox control for inclusion/exclusion
 - June 23, 2025: Fixed custom fields "Add Field" button with direct onclick handler and proper data structure initialization - users can now successfully create custom fields with name, description, and auto-saving values
 - June 23, 2025: Fixed export preview functionality by adding unemployment benefits checkbox to event listeners and initializing export preview on page load - export preview now updates automatically when checkboxes change and displays all selected sections properly
-- June 23, 2025: Fixed custom fields double-execution bug causing spurious "Please enter a field name" notifications - added execution flag to prevent function from running twice when button is clicked
+- June 23, 2025: Fixed custom fields double-execution bug causing spurious "Please enter a field name" notifications - replaced onclick handler with proper event listener setup and execution flag to prevent duplicate function calls
+- June 23, 2025: Improved copy button visibility by replacing fa-copy icons with fa-clipboard icons throughout the application for better user recognition and accessibility
 ```
 
 ## User Preferences
