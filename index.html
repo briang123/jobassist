@@ -132,21 +132,27 @@
                             <p class="text-muted mb-4">Create different profiles to tailor your resume for specific role types. Each profile can have customized experience selection and skills emphasis while keeping your personal information and compliance answers consistent.</p>
                             
                             <!-- Profile Management -->
-                            <div class="row mb-4">
-                                <div class="col-md-8">
-                                    <div class="input-group">
-                                        <span class="input-group-text"><i class="fas fa-plus"></i></span>
-                                        <input type="text" class="form-control" id="newProfileName" placeholder="Enter new profile name (e.g., Engineering Manager, Director of Engineering)">
-                                        <button class="btn btn-primary" id="createProfile">
-                                            <i class="fas fa-plus"></i> Create Profile
-                                        </button>
-                                    </div>
-                                </div>
-                                <div class="col-md-4">
-                                    <div class="d-grid gap-2">
-                                        <button class="btn btn-danger" id="deleteProfile">
-                                            <i class="fas fa-trash"></i> Delete Current Profile
-                                        </button>
+                            <div class="profile-management-section mb-4">
+                                <div class="row">
+                                    <div class="col-12">
+                                        <div class="mb-3">
+                                            <label for="newProfileName" class="form-label">
+                                                <i class="fas fa-plus me-1"></i>Create New Profile
+                                            </label>
+                                            <input type="text" class="form-control" id="newProfileName" 
+                                                   placeholder="Enter profile name (e.g., Engineering Manager)">
+                                        </div>
+                                        <div class="d-grid gap-2 d-md-flex">
+                                            <button class="btn btn-primary btn-lg flex-fill" id="createProfile">
+                                                <i class="fas fa-plus me-2"></i>Create Profile
+                                            </button>
+                                            <button class="btn btn-outline-secondary btn-lg flex-fill" id="duplicateProfile">
+                                                <i class="fas fa-copy me-2"></i>Duplicate Current
+                                            </button>
+                                            <button class="btn btn-danger btn-lg flex-fill" id="deleteProfile">
+                                                <i class="fas fa-trash me-2"></i>Delete Current
+                                            </button>
+                                        </div>
                                     </div>
                                 </div>
                             </div>

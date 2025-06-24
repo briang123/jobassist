@@ -558,6 +558,23 @@ main {
         text-overflow: ellipsis;
     }
     
+    /* Profile management mobile improvements */
+    .profile-management-section .btn {
+        min-height: 48px;
+        font-size: 0.95rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .profile-management-section .form-control {
+        min-height: 48px;
+        font-size: 1rem;
+    }
+    
+    .profile-management-section .form-label {
+        font-weight: 600;
+        margin-bottom: 0.75rem;
+    }
+    
     /* Full width buttons on mobile */
     .btn-group {
         display: flex;
@@ -679,6 +696,16 @@ main {
     .btn-group .btn {
         flex: 1;
         min-width: 150px;
+    }
+    
+    /* Profile management tablet layout */
+    .profile-management-section .d-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+    }
+    
+    .profile-management-section .btn {
+        min-height: 44px;
     }
 }
 
