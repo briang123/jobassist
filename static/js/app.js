@@ -121,14 +121,19 @@ class JobAutoFiller {
                 e.preventDefault();
                 e.stopPropagation();
                 
+                console.log('Mobile toggler clicked'); // Debug log
+                
                 const isCurrentlyShown = mobileSidebar.classList.contains('show');
+                console.log('Current state - show class:', isCurrentlyShown); // Debug log
                 
                 if (isCurrentlyShown) {
                     mobileSidebar.classList.remove('show');
                     this.setAttribute('aria-expanded', 'false');
+                    console.log('Menu closed'); // Debug log
                 } else {
                     mobileSidebar.classList.add('show');
                     this.setAttribute('aria-expanded', 'true');
+                    console.log('Menu opened'); // Debug log
                 }
             });
             

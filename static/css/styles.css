@@ -499,6 +499,8 @@ main {
         z-index: 1000;
         background-color: #f8f9fa !important;
         overflow-y: auto;
+        display: none; /* Hidden by default */
+        transition: all 0.3s ease-in-out;
     }
     
     .sidebar.show {
