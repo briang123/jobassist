@@ -192,6 +192,7 @@ Changelog:
 - June 23, 2025: Fixed export preview functionality by adding unemployment benefits checkbox to event listeners and initializing export preview on page load - export preview now updates automatically when checkboxes change and displays all selected sections properly
 - June 23, 2025: Fixed custom fields double-execution bug causing spurious "Please enter a field name" notifications - replaced onclick handler with proper event listener setup and execution flag to prevent duplicate function calls
 - June 23, 2025: Improved copy button visibility by replacing fa-copy icons with fa-clipboard icons throughout the application for better user recognition and accessibility
+- June 23, 2025: Fixed Chrome Extension tab icon by updating from bookmark icon to puzzle-piece icon and correcting tab label from "Auto-Fill Tools" to "Chrome Extension Integration" for better visual clarity
 ```
 
 ## User Preferences
