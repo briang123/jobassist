@@ -98,21 +98,25 @@
 
             <!-- Main content -->
             <main class="col-md-9 ms-sm-auto col-lg-10 px-2 px-md-4">
-                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-center pt-3 pb-2 mb-3 border-bottom">
-                    <h1 class="h2 d-none d-md-block">Job Application Auto-Filler</h1>
-                    <h1 class="h4 d-md-none">Auto-Filler</h1>
-                    <div class="btn-toolbar mb-2 mb-md-0 w-100 w-md-auto">
-                        <div class="dropdown me-2 flex-grow-1 flex-md-grow-0">
-                            <select class="form-select" id="profileSelector" style="min-width: 200px;">
+                <div class="d-flex justify-content-between flex-wrap flex-md-nowrap align-items-start pt-3 pb-2 mb-3 border-bottom">
+                    <div class="w-100 w-md-auto mb-3 mb-md-0">
+                        <h1 class="h2 d-none d-md-block mb-0">Job Application Auto-Filler</h1>
+                        <h1 class="h4 d-md-none mb-0">Auto-Filler</h1>
+                    </div>
+                    <div class="btn-toolbar w-100 w-md-auto">
+                        <div class="w-100 mb-2 mb-md-0 me-md-2">
+                            <select class="form-select" id="profileSelector">
                                 <option value="" disabled selected>No profiles created yet</option>
                             </select>
                         </div>
-                        <div class="d-flex flex-column flex-md-row gap-2">
-                            <button class="btn btn-primary" id="saveData">
-                                <i class="fas fa-save"></i> <span class="d-none d-sm-inline">Save Data</span>
+                        <div class="d-flex gap-2 w-100 w-md-auto">
+                            <button class="btn btn-primary flex-fill flex-md-grow-0" id="saveData">
+                                <i class="fas fa-save"></i>
+                                <span class="d-none d-sm-inline ms-1">Save Data</span>
                             </button>
-                            <button class="btn btn-success" id="loadData" title="Load previously saved data files from the server. These are complete backups created with 'Save Data' button.">
-                                <i class="fas fa-upload"></i> <span class="d-none d-sm-inline">Load Server Backup</span>
+                            <button class="btn btn-success flex-fill flex-md-grow-0" id="loadData" title="Load previously saved data files from the server. These are complete backups created with 'Save Data' button.">
+                                <i class="fas fa-upload"></i>
+                                <span class="d-none d-sm-inline ms-1">Load Backup</span>
                             </button>
                         </div>
                     </div>

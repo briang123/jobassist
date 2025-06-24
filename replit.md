@@ -196,6 +196,7 @@ Changelog:
 - June 24, 2025: Enhanced custom fields with comprehensive editing capabilities - users can now edit field names by clicking them, edit descriptions with dedicated button, and drag-and-drop to reorder fields with visual feedback and automatic saving
 - June 24, 2025: Implemented comprehensive responsive web design with standard breakpoints for mobile (≤767px), tablet (768px-991px), and desktop (≥992px) including mobile-first navigation with collapsible sidebar, touch-friendly interface optimizations, responsive form layouts, and accessibility features for reduced motion and high contrast preferences
 - June 24, 2025: Added floating "back to top" button with smooth scrolling functionality, responsive positioning for all device sizes, hover effects, and accessibility support for reduced motion preferences
+- June 24, 2025: Fixed back to top button arrow centering with flexbox alignment and improved mobile header layout with better responsive button arrangement and profile selector positioning
 ```
 
 ## User Preferences
