@@ -19,6 +19,7 @@ class JobAutoFiller {
     }
 
     init() {
+        this.initializeResponsiveNavigation();
         this.bindEvents();
         this.loadFromLocalStorage();
         this.cleanupDefaultProfile(); // Remove any leftover default profile data
@@ -107,6 +108,55 @@ class JobAutoFiller {
                 }
             };
         }, 100);
+    }
+
+    initializeResponsiveNavigation() {
+        const mobileToggler = document.querySelector('.navbar-toggler');
+        const mobileSidebar = document.getElementById('mobileSidebar');
+        const navLinks = document.querySelectorAll('.sidebar .nav-link');
+        
+        // Handle mobile menu toggle
+        if (mobileToggler && mobileSidebar) {
+            mobileToggler.addEventListener('click', function() {
+                const isExpanded = this.getAttribute('aria-expanded') === 'true';
+                this.setAttribute('aria-expanded', !isExpanded);
+                
+                if (mobileSidebar.classList.contains('show')) {
+                    mobileSidebar.classList.remove('show');
+                } else {
+                    mobileSidebar.classList.add('show');
+                }
+            });
+            
+            // Close mobile menu when clicking nav links
+            navLinks.forEach(link => {
+                link.addEventListener('click', function() {
+                    if (window.innerWidth < 768) {
+                        mobileSidebar.classList.remove('show');
+                        mobileToggler.setAttribute('aria-expanded', 'false');
+                    }
+                });
+            });
+            
+            // Close mobile menu when clicking outside
+            document.addEventListener('click', function(event) {
+                if (window.innerWidth < 768 && 
+                    !mobileSidebar.contains(event.target) && 
+                    !mobileToggler.contains(event.target) &&
+                    mobileSidebar.classList.contains('show')) {
+                    mobileSidebar.classList.remove('show');
+                    mobileToggler.setAttribute('aria-expanded', 'false');
+                }
+            });
+            
+            // Handle window resize
+            window.addEventListener('resize', function() {
+                if (window.innerWidth >= 768) {
+                    mobileSidebar.classList.remove('show');
+                    mobileToggler.setAttribute('aria-expanded', 'false');
+                }
+            });
+        }
     }
 
     bindEvents() {
