@@ -439,3 +439,34 @@ main {
         font-size: 0.8rem;
     }
 }
+
+/* Custom fields drag and drop styling */
+.custom-field-card {
+    transition: all 0.2s ease;
+    cursor: move;
+}
+
+.custom-field-card:hover {
+    box-shadow: 0 6px 12px rgba(0,0,0,0.15);
+    transform: translateY(-2px);
+}
+
+.custom-field-card[draggable="true"]:active {
+    cursor: grabbing;
+}
+
+.editable-field-name:hover {
+    background-color: #f8f9fa;
+    padding: 2px 4px;
+    border-radius: 3px;
+}
+
+/* Visual feedback during drag */
+.custom-field-card.dragging {
+    opacity: 0.5;
+    transform: rotate(2deg);
+}
+
+.custom-field-card.drop-target {
+    border-top: 3px solid #007bff;
+}

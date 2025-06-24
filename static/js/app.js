@@ -1513,6 +1513,181 @@ Portfolio: ${data.portfolio || ''}`;
         this.addingField = false;
     }
 
+    editFieldName(fieldId) {
+        const nameElement = document.querySelector(`[data-field-id="${fieldId}"] .editable-field-name`);
+        const currentName = nameElement.textContent;
+        
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = currentName;
+        input.className = 'form-control form-control-sm';
+        input.style.display = 'inline-block';
+        input.style.width = 'auto';
+        input.style.minWidth = '150px';
+        
+        nameElement.style.display = 'none';
+        nameElement.parentNode.insertBefore(input, nameElement);
+        input.focus();
+        input.select();
+        
+        const saveEdit = () => {
+            const newName = input.value.trim();
+            if (newName && newName !== currentName) {
+                this.data.custom[fieldId].name = newName;
+                nameElement.textContent = newName;
+                
+                // Update textarea placeholder
+                const textarea = document.getElementById(`custom_${fieldId}`);
+                if (textarea) {
+                    textarea.placeholder = `Enter your ${newName.toLowerCase()}...`;
+                }
+                
+                this.saveToLocalStorage();
+                this.showToast(`Field name updated to: ${newName}`, 'success');
+            }
+            
+            nameElement.style.display = 'inline';
+            input.remove();
+        };
+        
+        input.addEventListener('blur', saveEdit);
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveEdit();
+            } else if (e.key === 'Escape') {
+                nameElement.style.display = 'inline';
+                input.remove();
+            }
+        });
+    }
+
+    editFieldDescription(fieldId) {
+        const descElement = document.getElementById(`desc_${fieldId}`);
+        const currentDesc = this.data.custom[fieldId]?.description || '';
+        
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = currentDesc;
+        input.className = 'form-control form-control-sm mb-2';
+        input.placeholder = 'Enter field description (optional)';
+        
+        const saveButton = document.createElement('button');
+        saveButton.className = 'btn btn-sm btn-primary me-2';
+        saveButton.innerHTML = '<i class="fas fa-save"></i> Save';
+        
+        const cancelButton = document.createElement('button');
+        cancelButton.className = 'btn btn-sm btn-secondary';
+        cancelButton.innerHTML = '<i class="fas fa-times"></i> Cancel';
+        
+        const buttonContainer = document.createElement('div');
+        buttonContainer.className = 'mb-2';
+        buttonContainer.appendChild(saveButton);
+        buttonContainer.appendChild(cancelButton);
+        
+        // Hide current description and add editing interface
+        descElement.style.display = 'none';
+        descElement.parentNode.insertBefore(input, descElement);
+        descElement.parentNode.insertBefore(buttonContainer, descElement);
+        input.focus();
+        
+        const saveEdit = () => {
+            const newDesc = input.value.trim();
+            this.data.custom[fieldId].description = newDesc;
+            
+            if (newDesc) {
+                descElement.textContent = newDesc;
+                descElement.style.display = 'block';
+            } else {
+                descElement.style.display = 'none';
+            }
+            
+            input.remove();
+            buttonContainer.remove();
+            this.saveToLocalStorage();
+            this.showToast('Field description updated', 'success');
+        };
+        
+        const cancelEdit = () => {
+            input.remove();
+            buttonContainer.remove();
+            descElement.style.display = currentDesc ? 'block' : 'none';
+        };
+        
+        saveButton.addEventListener('click', saveEdit);
+        cancelButton.addEventListener('click', cancelEdit);
+        input.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveEdit();
+            } else if (e.key === 'Escape') {
+                e.preventDefault();
+                cancelEdit();
+            }
+        });
+    }
+
+    setupCustomFieldDragAndDrop() {
+        const container = document.getElementById('customFieldsContainer');
+        if (!container) return;
+        
+        let draggedElement = null;
+        
+        // Add event listeners to all draggable custom field cards
+        const cards = container.querySelectorAll('.custom-field-card');
+        cards.forEach(card => {
+            card.addEventListener('dragstart', (e) => {
+                draggedElement = card;
+                card.style.opacity = '0.5';
+                e.dataTransfer.effectAllowed = 'move';
+            });
+            
+            card.addEventListener('dragend', () => {
+                card.style.opacity = '1';
+                draggedElement = null;
+            });
+            
+            card.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+            });
+            
+            card.addEventListener('drop', (e) => {
+                e.preventDefault();
+                if (draggedElement && draggedElement !== card) {
+                    // Determine drop position
+                    const rect = card.getBoundingClientRect();
+                    const midpoint = rect.top + rect.height / 2;
+                    
+                    if (e.clientY < midpoint) {
+                        container.insertBefore(draggedElement, card);
+                    } else {
+                        container.insertBefore(draggedElement, card.nextSibling);
+                    }
+                    
+                    this.updateCustomFieldOrder();
+                }
+            });
+        });
+    }
+
+    updateCustomFieldOrder() {
+        const container = document.getElementById('customFieldsContainer');
+        const cards = container.querySelectorAll('.custom-field-card');
+        const newOrder = {};
+        
+        cards.forEach((card, index) => {
+            const fieldId = card.getAttribute('data-field-id');
+            if (this.data.custom[fieldId]) {
+                newOrder[fieldId] = { ...this.data.custom[fieldId], order: index };
+            }
+        });
+        
+        this.data.custom = newOrder;
+        this.saveToLocalStorage();
+        this.showToast('Custom fields reordered', 'success');
+    }
+
     setupCustomFieldButton() {
         const button = document.getElementById('addCustomField');
         if (button) {
@@ -1531,15 +1706,26 @@ Portfolio: ${data.portfolio || ''}`;
         const container = document.getElementById('customFieldsContainer');
         
         const fieldHtml = `
-            <div class="card mb-3" data-field-id="${fieldId}">
+            <div class="card mb-3 custom-field-card" data-field-id="${fieldId}" draggable="true">
                 <div class="card-header d-flex justify-content-between align-items-center">
-                    <h6 class="mb-0">${name}</h6>
-                    <button class="btn btn-sm btn-danger" onclick="window.app.removeCustomField('${fieldId}')">
-                        <i class="fas fa-trash"></i>
-                    </button>
+                    <div class="d-flex align-items-center flex-grow-1">
+                        <i class="fas fa-grip-vertical text-muted me-2" style="cursor: grab;" title="Drag to reorder"></i>
+                        <h6 class="mb-0 editable-field-name" onclick="window.app.editFieldName('${fieldId}')" 
+                            style="cursor: pointer;" title="Click to edit">${name}</h6>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-outline-secondary" onclick="window.app.editFieldDescription('${fieldId}')" 
+                                title="Edit description">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-sm btn-danger" onclick="window.app.removeCustomField('${fieldId}')" 
+                                title="Delete field">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
                 </div>
                 <div class="card-body">
-                    ${description ? `<p class="text-muted small mb-2">${description}</p>` : ''}
+                    ${description ? `<p class="text-muted small mb-2 field-description" id="desc_${fieldId}">${description}</p>` : `<p class="text-muted small mb-2 field-description" id="desc_${fieldId}" style="display: none;"></p>`}
                     <div class="position-relative">
                         <textarea class="form-control" id="custom_${fieldId}" name="custom_${fieldId}" 
                                   rows="3" placeholder="Enter your ${name.toLowerCase()}..." 
@@ -1555,6 +1741,7 @@ Portfolio: ${data.portfolio || ''}`;
         `;
         
         container.insertAdjacentHTML('beforeend', fieldHtml);
+        this.setupCustomFieldDragAndDrop();
     }
 
     saveCustomFieldValue(fieldId, value) {
@@ -1635,8 +1822,14 @@ Portfolio: ${data.portfolio || ''}`;
         
         container.innerHTML = '';
         
-        Object.keys(this.data.custom).forEach(fieldId => {
-            const field = this.data.custom[fieldId];
+        // Sort fields by order if available, otherwise use original order
+        const sortedFields = Object.entries(this.data.custom).sort((a, b) => {
+            const orderA = a[1]?.order ?? 999;
+            const orderB = b[1]?.order ?? 999;
+            return orderA - orderB;
+        });
+        
+        sortedFields.forEach(([fieldId, field]) => {
             let name, description, value;
             
             if (field && typeof field === 'object') {
