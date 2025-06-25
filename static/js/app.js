@@ -1,0 +1,2573 @@
+// Job Application Auto-Filler JavaScript
+
+class JobAutoFiller {
+    constructor() {
+        this.data = {
+            personal: {},
+            experience: [],
+            education: [],
+            skills: {},
+            compliance: {},
+            government: {},
+            unemployment: {},
+            custom: {}
+        };
+        this.profiles = {};
+        this.currentProfile = null;
+        this.customFields = {};
+        this.coverLetters = {};
+        this.coverLetterTemplates = {};
+        // Make instance available globally for onclick handlers
+        window.app = this;
+        this.init();
+    }
+
+    init() {
+        this.initializeResponsiveNavigation();
+        this.initializeBackToTop();
+        this.bindEvents();
+        this.loadFromLocalStorage();
+        this.cleanupDefaultProfile(); // Remove any leftover default profile data
+        this.loadProfiles();
+        this.populateProfileSelector();
+        this.populateExportProfileSelector();
+        this.updateDataPreview();
+        this.updateExportPreview();
+        this.addInitialExperience();
+        this.addInitialEducation();
+        this.updateProfileStats();
+        this.updateProfileDisplay();
+        this.loadCustomFields();
+        this.loadCoverLetters();
+        this.loadCoverLetterTemplates();
+        this.addCopyButtonsToTextareas();
+        
+        // Initialize export preview
+        setTimeout(() => {
+            this.updateExportPreview();
+            this.setupCustomFieldButton();
+        }, 200);
+        
+        // Load resume files for Chrome Extension
+        setTimeout(() => {
+            this.renderResumeFiles();
+        }, 100);
+    }
+
+    // Initialize responsive navigation
+    initializeResponsiveNavigation() {
+        const navbarToggler = document.querySelector('.navbar-toggler');
+        const mobileSidebar = document.getElementById('mobileSidebar');
+        
+        if (navbarToggler && mobileSidebar) {
+            navbarToggler.addEventListener('click', () => {
+                mobileSidebar.classList.toggle('show');
+            });
+            
+            // Close mobile menu when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!navbarToggler.contains(e.target) && !mobileSidebar.contains(e.target)) {
+                    mobileSidebar.classList.remove('show');
+                }
+            });
+            
+            // Close mobile menu when clicking on nav links
+            const navLinks = mobileSidebar.querySelectorAll('.nav-link');
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    mobileSidebar.classList.remove('show');
+                });
+            });
+        }
+    }
+
+    // Initialize back to top button
+    initializeBackToTop() {
+        const backToTopBtn = document.getElementById('backToTopBtn');
+        if (!backToTopBtn) return;
+        
+        // Show/hide button based on scroll position
+        window.addEventListener('scroll', () => {
+            if (window.pageYOffset > 300) {
+                backToTopBtn.classList.remove('d-none');
+            } else {
+                backToTopBtn.classList.add('d-none');
+            }
+        });
+        
+        // Smooth scroll to top
+        backToTopBtn.addEventListener('click', () => {
+            const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+            
+            window.scrollTo({
+                top: 0,
+                behavior: prefersReducedMotion ? 'auto' : 'smooth'
+            });
+        });
+    }
+
+    bindEvents() {
+        // Tab navigation
+        document.querySelectorAll('[data-tab]').forEach(tab => {
+            tab.addEventListener('click', (e) => {
+                e.preventDefault();
+                this.switchTab(e.target.getAttribute('data-tab'));
+            });
+        });
+
+        // Profile management
+        document.getElementById('createProfile').addEventListener('click', () => this.createProfile());
+        document.getElementById('duplicateProfile').addEventListener('click', () => this.duplicateProfile());
+        document.getElementById('deleteProfile').addEventListener('click', () => this.deleteProfile());
+        document.getElementById('profileSelector').addEventListener('change', (e) => this.switchProfile(e.target.value));
+
+        // Save and load data
+        document.getElementById('saveData').addEventListener('click', () => this.saveDataToServer());
+        document.getElementById('loadData').addEventListener('click', () => this.loadDataFromServer());
+
+        // Export functionality
+        document.getElementById('exportData').addEventListener('click', () => this.exportData());
+        document.getElementById('exportChromeExtension').addEventListener('click', () => this.exportChromeExtensionData());
+
+        // Auto-save on form changes
+        this.setupAutoSave();
+    }
+
+    setupAutoSave() {
+        // Auto-save on input changes
+        document.addEventListener('input', (e) => {
+            if (e.target.matches('input, textarea, select')) {
+                this.collectData();
+                this.saveToLocalStorage();
+                this.updateDataPreview();
+                this.updateExportPreview();
+            }
+        });
+    }
+
+    switchTab(tabName) {
+        // Hide all tab contents
+        document.querySelectorAll('.tab-content').forEach(tab => {
+            tab.style.display = 'none';
+        });
+
+        // Remove active class from all nav links
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.classList.remove('active');
+        });
+
+        // Show selected tab content
+        const selectedTab = document.getElementById(`${tabName}-tab`);
+        if (selectedTab) {
+            selectedTab.style.display = 'block';
+        }
+
+        // Add active class to selected nav link
+        const selectedNavLink = document.querySelector(`[data-tab="${tabName}"]`);
+        if (selectedNavLink) {
+            selectedNavLink.classList.add('active');
+        }
+
+        // Update URL hash
+        window.location.hash = tabName;
+    }
+
+    collectData() {
+        // Collect personal information
+        this.data.personal = {
+            firstName: document.getElementById('firstName')?.value || '',
+            lastName: document.getElementById('lastName')?.value || '',
+            email: document.getElementById('email')?.value || '',
+            phone: document.getElementById('phone')?.value || '',
+            address: document.getElementById('address')?.value || '',
+            city: document.getElementById('city')?.value || '',
+            state: document.getElementById('state')?.value || '',
+            zipCode: document.getElementById('zipCode')?.value || '',
+            linkedin: document.getElementById('linkedin')?.value || '',
+            website: document.getElementById('website')?.value || ''
+        };
+
+        // Collect experience data
+        this.collectExperienceData();
+        
+        // Collect education data
+        this.collectEducationData();
+        
+        // Collect skills data
+        this.collectSkillsData();
+        
+        // Collect government compliance data
+        this.collectGovernmentData();
+        
+        // Collect unemployment data
+        this.collectUnemploymentData();
+        
+        // Collect custom fields
+        this.collectCustomFieldsData();
+    }
+
+    collectExperienceData() {
+        this.data.experience = [];
+        const experienceEntries = document.querySelectorAll('.experience-entry');
+        
+        experienceEntries.forEach(entry => {
+            const jobTitle = entry.querySelector('.job-title')?.value || '';
+            const company = entry.querySelector('.company')?.value || '';
+            const startDate = entry.querySelector('.start-date')?.value || '';
+            const endDate = entry.querySelector('.end-date')?.value || '';
+            const current = entry.querySelector('.current-job')?.checked || false;
+            const description = entry.querySelector('.job-description')?.value || '';
+            
+            if (jobTitle || company) {
+                this.data.experience.push({
+                    jobTitle,
+                    company,
+                    startDate,
+                    endDate: current ? 'Present' : endDate,
+                    current,
+                    description
+                });
+            }
+        });
+    }
+
+    collectEducationData() {
+        this.data.education = [];
+        const educationEntries = document.querySelectorAll('.education-entry');
+        
+        educationEntries.forEach(entry => {
+            const degree = entry.querySelector('.degree')?.value || '';
+            const school = entry.querySelector('.school')?.value || '';
+            const graduationDate = entry.querySelector('.graduation-date')?.value || '';
+            const gpa = entry.querySelector('.gpa')?.value || '';
+            
+            if (degree || school) {
+                this.data.education.push({
+                    degree,
+                    school,
+                    graduationDate,
+                    gpa
+                });
+            }
+        });
+    }
+
+    collectSkillsData() {
+        this.data.skills = {};
+        const skillCategories = document.querySelectorAll('.skill-category');
+        
+        skillCategories.forEach(category => {
+            const categoryName = category.querySelector('.skill-category-name')?.value || '';
+            const skillsList = category.querySelector('.skills-list')?.value || '';
+            
+            if (categoryName && skillsList) {
+                this.data.skills[categoryName] = skillsList.split(',').map(skill => skill.trim()).filter(skill => skill);
+            }
+        });
+    }
+
+    collectGovernmentData() {
+        this.data.government = {};
+        
+        // Collect all government compliance fields
+        const governmentFields = [
+            'workAuthorization', 'visaSponsorship', 'veteranStatus', 'disabilityStatus',
+            'race', 'gender', 'securityClearance', 'clearanceLevel', 'currentCompany',
+            'remoteWork', 'willingToRelocate', 'salaryRange', 'startDate'
+        ];
+        
+        governmentFields.forEach(field => {
+            const element = document.getElementById(field);
+            if (element) {
+                this.data.government[field] = element.value || '';
+            }
+        });
+    }
+
+    collectUnemploymentData() {
+        this.data.unemployment = {};
+        
+        // Collect unemployment benefit fields
+        const unemploymentFields = [
+            'workSearchActivities', 'availableForWork', 'refusedWork', 'earnedIncome',
+            'selfEmploymentIncome', 'pensionIncome', 'workDuringWeek', 'schoolAttendance'
+        ];
+        
+        unemploymentFields.forEach(field => {
+            const element = document.getElementById(field);
+            if (element) {
+                this.data.unemployment[field] = element.value || '';
+            }
+        });
+    }
+
+    collectCustomFieldsData() {
+        this.data.custom = {};
+        
+        // Collect custom field values
+        Object.keys(this.customFields).forEach(fieldId => {
+            const element = document.getElementById(`custom_${fieldId}`);
+            if (element) {
+                this.data.custom[fieldId] = element.value || '';
+            }
+        });
+    }
+
+    saveToLocalStorage() {
+        localStorage.setItem('jobAutoFillerData', JSON.stringify(this.data));
+        localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(this.profiles));
+        localStorage.setItem('jobAutoFillerCurrentProfile', this.currentProfile || '');
+        localStorage.setItem('jobAutoFillerCustomFields', JSON.stringify(this.customFields));
+        localStorage.setItem('jobAutoFillerCoverLetters', JSON.stringify(this.coverLetters));
+        localStorage.setItem('jobAutoFillerCoverLetterTemplates', JSON.stringify(this.coverLetterTemplates));
+    }
+
+    loadFromLocalStorage() {
+        try {
+            const savedData = localStorage.getItem('jobAutoFillerData');
+            if (savedData) {
+                this.data = JSON.parse(savedData);
+            }
+            
+            const savedProfiles = localStorage.getItem('jobAutoFillerProfiles');
+            if (savedProfiles) {
+                this.profiles = JSON.parse(savedProfiles);
+            }
+            
+            const savedCurrentProfile = localStorage.getItem('jobAutoFillerCurrentProfile');
+            if (savedCurrentProfile) {
+                this.currentProfile = savedCurrentProfile;
+            }
+            
+            const savedCustomFields = localStorage.getItem('jobAutoFillerCustomFields');
+            if (savedCustomFields) {
+                this.customFields = JSON.parse(savedCustomFields);
+            }
+            
+            const savedCoverLetters = localStorage.getItem('jobAutoFillerCoverLetters');
+            if (savedCoverLetters) {
+                this.coverLetters = JSON.parse(savedCoverLetters);
+            }
+            
+            const savedTemplates = localStorage.getItem('jobAutoFillerCoverLetterTemplates');
+            if (savedTemplates) {
+                this.coverLetterTemplates = JSON.parse(savedTemplates);
+            }
+        } catch (error) {
+            console.error('Error loading from localStorage:', error);
+        }
+    }
+
+    // Profile management methods
+    createProfile() {
+        const profileName = document.getElementById('newProfileName').value.trim();
+        if (!profileName) {
+            alert('Please enter a profile name');
+            return;
+        }
+        
+        if (this.profiles[profileName]) {
+            alert('A profile with this name already exists');
+            return;
+        }
+        
+        // Create new profile with current data
+        this.collectData();
+        this.profiles[profileName] = {
+            name: profileName,
+            experience: [...this.data.experience],
+            skills: {...this.data.skills},
+            professionalSummary: this.data.professionalSummary || '',
+            createdAt: new Date().toISOString(),
+            lastModified: new Date().toISOString()
+        };
+        
+        this.currentProfile = profileName;
+        this.saveToLocalStorage();
+        this.populateProfileSelector();
+        this.updateProfileDisplay();
+        this.updateProfileStats();
+        
+        // Clear the input
+        document.getElementById('newProfileName').value = '';
+        
+        this.showToast(`Profile "${profileName}" created successfully!`, 'success');
+    }
+
+    duplicateProfile() {
+        if (!this.currentProfile) {
+            alert('Please select a profile to duplicate');
+            return;
+        }
+        
+        const newName = prompt(`Enter name for duplicate of "${this.currentProfile}":`);
+        if (!newName || !newName.trim()) {
+            return;
+        }
+        
+        const trimmedName = newName.trim();
+        if (this.profiles[trimmedName]) {
+            alert('A profile with this name already exists');
+            return;
+        }
+        
+        // Duplicate current profile
+        const currentProfileData = this.profiles[this.currentProfile];
+        this.profiles[trimmedName] = {
+            ...currentProfileData,
+            name: trimmedName,
+            createdAt: new Date().toISOString(),
+            lastModified: new Date().toISOString()
+        };
+        
+        this.saveToLocalStorage();
+        this.populateProfileSelector();
+        this.showToast(`Profile duplicated as "${trimmedName}"!`, 'success');
+    }
+
+    deleteProfile() {
+        if (!this.currentProfile) {
+            alert('Please select a profile to delete');
+            return;
+        }
+        
+        const confirmDelete = confirm(`Are you sure you want to delete the profile "${this.currentProfile}"? This action cannot be undone.`);
+        if (!confirmDelete) {
+            return;
+        }
+        
+        delete this.profiles[this.currentProfile];
+        this.currentProfile = null;
+        
+        // If there are other profiles, switch to the first one
+        const remainingProfiles = Object.keys(this.profiles);
+        if (remainingProfiles.length > 0) {
+            this.currentProfile = remainingProfiles[0];
+            this.loadProfileData();
+        }
+        
+        this.saveToLocalStorage();
+        this.populateProfileSelector();
+        this.updateProfileDisplay();
+        this.updateProfileStats();
+        
+        this.showToast('Profile deleted successfully!', 'success');
+    }
+
+    switchProfile(profileName) {
+        if (!profileName || !this.profiles[profileName]) {
+            return;
+        }
+        
+        // Save current data before switching
+        if (this.currentProfile) {
+            this.collectData();
+            this.saveProfileData();
+        }
+        
+        this.currentProfile = profileName;
+        this.loadProfileData();
+        this.saveToLocalStorage();
+        this.updateProfileDisplay();
+        this.updateProfileStats();
+    }
+
+    loadProfileData() {
+        if (!this.currentProfile || !this.profiles[this.currentProfile]) {
+            return;
+        }
+        
+        const profileData = this.profiles[this.currentProfile];
+        
+        // Load profile-specific data
+        this.data.experience = profileData.experience || [];
+        this.data.skills = profileData.skills || {};
+        this.data.professionalSummary = profileData.professionalSummary || '';
+        
+        // Populate forms with loaded data
+        this.populateFields();
+    }
+
+    saveProfileData() {
+        if (!this.currentProfile) {
+            return;
+        }
+        
+        this.collectData();
+        this.profiles[this.currentProfile] = {
+            ...this.profiles[this.currentProfile],
+            experience: this.data.experience,
+            skills: this.data.skills,
+            professionalSummary: this.data.professionalSummary,
+            lastModified: new Date().toISOString()
+        };
+        
+        this.saveToLocalStorage();
+    }
+
+    populateFields() {
+        // Populate personal information
+        Object.keys(this.data.personal).forEach(key => {
+            const element = document.getElementById(key);
+            if (element) {
+                element.value = this.data.personal[key] || '';
+            }
+        });
+        
+        // Populate experience fields
+        this.renderExperienceEntries();
+        
+        // Populate education fields
+        this.renderEducationEntries();
+        
+        // Populate skills fields
+        this.renderSkillsEntries();
+        
+        // Populate government fields
+        Object.keys(this.data.government || {}).forEach(key => {
+            const element = document.getElementById(key);
+            if (element) {
+                element.value = this.data.government[key] || '';
+            }
+        });
+        
+        // Populate unemployment fields
+        Object.keys(this.data.unemployment || {}).forEach(key => {
+            const element = document.getElementById(key);
+            if (element) {
+                element.value = this.data.unemployment[key] || '';
+            }
+        });
+        
+        // Populate custom fields
+        Object.keys(this.data.custom || {}).forEach(key => {
+            const element = document.getElementById(`custom_${key}`);
+            if (element) {
+                element.value = this.data.custom[key] || '';
+            }
+        });
+    }
+
+    populateProfileSelector() {
+        const selector = document.getElementById('profileSelector');
+        if (!selector) return;
+        
+        selector.innerHTML = '';
+        
+        const profileNames = Object.keys(this.profiles);
+        if (profileNames.length === 0) {
+            selector.innerHTML = '<option value="" disabled selected>No profiles created yet</option>';
+            return;
+        }
+        
+        profileNames.forEach(name => {
+            const option = document.createElement('option');
+            option.value = name;
+            option.textContent = name;
+            option.selected = name === this.currentProfile;
+            selector.appendChild(option);
+        });
+    }
+
+    updateProfileDisplay() {
+        const profileNameElement = document.getElementById('currentProfileName');
+        if (profileNameElement) {
+            profileNameElement.textContent = this.currentProfile || 'No profile selected';
+        }
+        
+        const profileTitleElement = document.getElementById('profileTitle');
+        const profileDescriptionElement = document.getElementById('profileDescription');
+        
+        if (this.currentProfile && this.profiles[this.currentProfile]) {
+            const profile = this.profiles[this.currentProfile];
+            if (profileTitleElement) profileTitleElement.value = profile.name || '';
+            if (profileDescriptionElement) profileDescriptionElement.value = profile.description || '';
+        }
+    }
+
+    updateProfileStats() {
+        const experienceCount = document.getElementById('profileExperienceCount');
+        const skillsCount = document.getElementById('profileSkillsCount');
+        const resumeCount = document.getElementById('profileResumeCount');
+        const lastModified = document.getElementById('profileLastModified');
+        
+        if (this.currentProfile && this.profiles[this.currentProfile]) {
+            const profile = this.profiles[this.currentProfile];
+            
+            if (experienceCount) {
+                experienceCount.textContent = (profile.experience || []).length;
+            }
+            
+            if (skillsCount) {
+                skillsCount.textContent = Object.keys(profile.skills || {}).length;
+            }
+            
+            if (resumeCount) {
+                resumeCount.textContent = (profile.resumeFiles || []).length;
+            }
+            
+            if (lastModified) {
+                const date = new Date(profile.lastModified);
+                lastModified.textContent = date.toLocaleDateString();
+            }
+        } else {
+            if (experienceCount) experienceCount.textContent = '0';
+            if (skillsCount) skillsCount.textContent = '0';
+            if (resumeCount) resumeCount.textContent = '0';
+            if (lastModified) lastModified.textContent = 'Never';
+        }
+    }
+
+    cleanupDefaultProfile() {
+        // Remove any existing default profile data from localStorage
+        const keys = Object.keys(localStorage);
+        keys.forEach(key => {
+            if (key.startsWith('jobAutoFiller') && key.includes('default')) {
+                localStorage.removeItem(key);
+            }
+        });
+    }
+
+    // Experience management
+    addInitialExperience() {
+        const container = document.getElementById('experienceContainer');
+        if (!container || container.children.length > 0) return;
+        
+        this.addExperienceEntry();
+    }
+
+    addExperienceEntry() {
+        const container = document.getElementById('experienceContainer');
+        if (!container) return;
+        
+        const entryDiv = document.createElement('div');
+        entryDiv.className = 'experience-entry card mb-3';
+        entryDiv.innerHTML = `
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h6 class="card-title mb-0">Work Experience</h6>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-sm btn-outline-secondary move-up" onclick="app.moveExperienceUp(this)" title="Move Up">
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary move-down" onclick="app.moveExperienceDown(this)" title="Move Down">
+                            <i class="fas fa-arrow-down"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeExperienceEntry(this)" title="Remove">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label">Job Title</label>
+                        <input type="text" class="form-control job-title" placeholder="e.g., Software Engineer">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Company</label>
+                        <input type="text" class="form-control company" placeholder="e.g., Tech Corp">
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-4">
+                        <label class="form-label">Start Date</label>
+                        <input type="month" class="form-control start-date">
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label">End Date</label>
+                        <input type="month" class="form-control end-date">
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check mt-4">
+                            <input class="form-check-input current-job" type="checkbox" onchange="app.toggleCurrentJob(this)">
+                            <label class="form-check-label">Current Position</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="mt-3">
+                    <label class="form-label">
+                        Job Description
+                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
+                            <i class="fas fa-clipboard"></i>
+                        </button>
+                    </label>
+                    <textarea class="form-control job-description" rows="4" placeholder="• Describe your key responsibilities and achievements..."></textarea>
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(entryDiv);
+        this.updateMoveButtons();
+    }
+
+    removeExperienceEntry(button) {
+        const entry = button.closest('.experience-entry');
+        if (entry) {
+            entry.remove();
+            this.updateMoveButtons();
+            this.collectData();
+            this.saveToLocalStorage();
+        }
+    }
+
+    moveExperienceUp(button) {
+        const entry = button.closest('.experience-entry');
+        const previousEntry = entry.previousElementSibling;
+        if (previousEntry) {
+            entry.parentNode.insertBefore(entry, previousEntry);
+            this.updateMoveButtons();
+            this.collectData();
+            this.saveToLocalStorage();
+        }
+    }
+
+    moveExperienceDown(button) {
+        const entry = button.closest('.experience-entry');
+        const nextEntry = entry.nextElementSibling;
+        if (nextEntry) {
+            entry.parentNode.insertBefore(nextEntry, entry);
+            this.updateMoveButtons();
+            this.collectData();
+            this.saveToLocalStorage();
+        }
+    }
+
+    updateMoveButtons() {
+        const entries = document.querySelectorAll('.experience-entry');
+        entries.forEach((entry, index) => {
+            const upButton = entry.querySelector('.move-up');
+            const downButton = entry.querySelector('.move-down');
+            
+            if (upButton) {
+                upButton.disabled = index === 0;
+            }
+            if (downButton) {
+                downButton.disabled = index === entries.length - 1;
+            }
+        });
+    }
+
+    toggleCurrentJob(checkbox) {
+        const endDateInput = checkbox.closest('.experience-entry').querySelector('.end-date');
+        if (checkbox.checked) {
+            endDateInput.disabled = true;
+            endDateInput.value = '';
+        } else {
+            endDateInput.disabled = false;
+        }
+    }
+
+    renderExperienceEntries() {
+        const container = document.getElementById('experienceContainer');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        
+        if (this.data.experience && this.data.experience.length > 0) {
+            this.data.experience.forEach(exp => {
+                this.addExperienceEntry();
+                const lastEntry = container.lastElementChild;
+                
+                lastEntry.querySelector('.job-title').value = exp.jobTitle || '';
+                lastEntry.querySelector('.company').value = exp.company || '';
+                lastEntry.querySelector('.start-date').value = exp.startDate || '';
+                lastEntry.querySelector('.end-date').value = exp.endDate === 'Present' ? '' : (exp.endDate || '');
+                lastEntry.querySelector('.current-job').checked = exp.current || false;
+                lastEntry.querySelector('.job-description').value = exp.description || '';
+                
+                if (exp.current) {
+                    lastEntry.querySelector('.end-date').disabled = true;
+                }
+            });
+        } else {
+            this.addExperienceEntry();
+        }
+        
+        this.updateMoveButtons();
+    }
+
+    // Education management
+    addInitialEducation() {
+        const container = document.getElementById('educationContainer');
+        if (!container || container.children.length > 0) return;
+        
+        this.addEducationEntry();
+    }
+
+    addEducationEntry() {
+        const container = document.getElementById('educationContainer');
+        if (!container) return;
+        
+        const entryDiv = document.createElement('div');
+        entryDiv.className = 'education-entry card mb-3';
+        entryDiv.innerHTML = `
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h6 class="card-title mb-0">Education</h6>
+                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeEducationEntry(this)" title="Remove">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="row">
+                    <div class="col-md-6">
+                        <label class="form-label">Degree</label>
+                        <input type="text" class="form-control degree" placeholder="e.g., Bachelor of Science in Computer Science">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">School/University</label>
+                        <input type="text" class="form-control school" placeholder="e.g., University of Technology">
+                    </div>
+                </div>
+                <div class="row mt-3">
+                    <div class="col-md-6">
+                        <label class="form-label">Graduation Date</label>
+                        <input type="month" class="form-control graduation-date">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">GPA (Optional)</label>
+                        <input type="text" class="form-control gpa" placeholder="e.g., 3.8/4.0">
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(entryDiv);
+    }
+
+    removeEducationEntry(button) {
+        const entry = button.closest('.education-entry');
+        if (entry) {
+            entry.remove();
+            this.collectData();
+            this.saveToLocalStorage();
+        }
+    }
+
+    renderEducationEntries() {
+        const container = document.getElementById('educationContainer');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        
+        if (this.data.education && this.data.education.length > 0) {
+            this.data.education.forEach(edu => {
+                this.addEducationEntry();
+                const lastEntry = container.lastElementChild;
+                
+                lastEntry.querySelector('.degree').value = edu.degree || '';
+                lastEntry.querySelector('.school').value = edu.school || '';
+                lastEntry.querySelector('.graduation-date').value = edu.graduationDate || '';
+                lastEntry.querySelector('.gpa').value = edu.gpa || '';
+            });
+        } else {
+            this.addEducationEntry();
+        }
+    }
+
+    // Skills management
+    renderSkillsEntries() {
+        const container = document.getElementById('skillsContainer');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        
+        if (this.data.skills && Object.keys(this.data.skills).length > 0) {
+            Object.entries(this.data.skills).forEach(([category, skills]) => {
+                this.addSkillCategory(category, Array.isArray(skills) ? skills.join(', ') : skills);
+            });
+        } else {
+            this.addSkillCategory('Technical Skills', '');
+        }
+        
+        this.updateSkillMoveButtons();
+    }
+
+    addSkillCategory(categoryName = '', skillsList = '') {
+        const container = document.getElementById('skillsContainer');
+        if (!container) return;
+        
+        const categoryDiv = document.createElement('div');
+        categoryDiv.className = 'skill-category card mb-3';
+        categoryDiv.innerHTML = `
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <h6 class="card-title mb-0">Skills Category</h6>
+                    <div class="btn-group">
+                        <button type="button" class="btn btn-sm btn-outline-secondary skill-move-up" onclick="app.moveSkillCategoryUp(this)" title="Move Up">
+                            <i class="fas fa-arrow-up"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary skill-move-down" onclick="app.moveSkillCategoryDown(this)" title="Move Down">
+                            <i class="fas fa-arrow-down"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeSkillCategory(this)" title="Remove">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label">Category Name</label>
+                    <input type="text" class="form-control skill-category-name" value="${categoryName}" placeholder="e.g., Programming Languages">
+                </div>
+                <div>
+                    <label class="form-label">
+                        Skills (comma-separated)
+                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
+                            <i class="fas fa-clipboard"></i>
+                        </button>
+                    </label>
+                    <textarea class="form-control skills-list" rows="3" placeholder="e.g., JavaScript, Python, React, Node.js">${skillsList}</textarea>
+                </div>
+            </div>
+        `;
+        
+        container.appendChild(categoryDiv);
+        this.updateSkillMoveButtons();
+    }
+
+    removeSkillCategory(button) {
+        const category = button.closest('.skill-category');
+        if (category) {
+            category.remove();
+            this.updateSkillMoveButtons();
+            this.collectData();
+            this.saveToLocalStorage();
+        }
+    }
+
+    moveSkillCategoryUp(button) {
+        const category = button.closest('.skill-category');
+        const previousCategory = category.previousElementSibling;
+        if (previousCategory) {
+            category.parentNode.insertBefore(category, previousCategory);
+            this.updateSkillMoveButtons();
+            this.collectData();
+            this.saveToLocalStorage();
+        }
+    }
+
+    moveSkillCategoryDown(button) {
+        const category = button.closest('.skill-category');
+        const nextCategory = category.nextElementSibling;
+        if (nextCategory) {
+            category.parentNode.insertBefore(nextCategory, category);
+            this.updateSkillMoveButtons();
+            this.collectData();
+            this.saveToLocalStorage();
+        }
+    }
+
+    updateSkillMoveButtons() {
+        const categories = document.querySelectorAll('.skill-category');
+        categories.forEach((category, index) => {
+            const upButton = category.querySelector('.skill-move-up');
+            const downButton = category.querySelector('.skill-move-down');
+            
+            if (upButton) {
+                upButton.disabled = index === 0;
+            }
+            if (downButton) {
+                downButton.disabled = index === categories.length - 1;
+            }
+        });
+    }
+
+    // Custom fields management
+    loadCustomFields() {
+        this.renderCustomFields();
+    }
+
+    renderCustomFields() {
+        const container = document.getElementById('customFieldsContainer');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        
+        if (Object.keys(this.customFields).length === 0) {
+            container.innerHTML = '<p class="text-muted">No custom fields added yet. Click "Add Custom Field" to create one.</p>';
+            return;
+        }
+        
+        Object.entries(this.customFields).forEach(([fieldId, field]) => {
+            const fieldDiv = document.createElement('div');
+            fieldDiv.className = 'custom-field-entry card mb-3';
+            fieldDiv.setAttribute('data-field-id', fieldId);
+            fieldDiv.innerHTML = `
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h6 class="card-title mb-0 field-name-display" onclick="app.editCustomFieldName('${fieldId}')">${field.name}</h6>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.moveCustomFieldUp('${fieldId}')" title="Move Up">
+                                <i class="fas fa-arrow-up"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.moveCustomFieldDown('${fieldId}')" title="Move Down">
+                                <i class="fas fa-arrow-down"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.editCustomFieldDescription('${fieldId}')" title="Edit Description">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeCustomField('${fieldId}')" title="Remove">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-muted small mb-3">${field.description}</p>
+                    <div>
+                        <label class="form-label">
+                            Value
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
+                                <i class="fas fa-clipboard"></i>
+                            </button>
+                        </label>
+                        <textarea class="form-control" id="custom_${fieldId}" rows="3" placeholder="Enter ${field.name.toLowerCase()}...">${this.data.custom[fieldId] || ''}</textarea>
+                    </div>
+                </div>
+            `;
+            container.appendChild(fieldDiv);
+        });
+    }
+
+    addCustomField() {
+        const fieldName = prompt('Enter field name:');
+        if (!fieldName || !fieldName.trim()) {
+            return;
+        }
+        
+        const fieldDescription = prompt('Enter field description (optional):') || '';
+        
+        const fieldId = 'field_' + Date.now();
+        this.customFields[fieldId] = {
+            name: fieldName.trim(),
+            description: fieldDescription.trim(),
+            createdAt: new Date().toISOString()
+        };
+        
+        this.saveToLocalStorage();
+        this.renderCustomFields();
+        
+        // Focus on the new field
+        setTimeout(() => {
+            const newField = document.getElementById(`custom_${fieldId}`);
+            if (newField) {
+                newField.focus();
+            }
+        }, 100);
+        
+        this.showToast(`Custom field "${fieldName}" added!`, 'success');
+    }
+
+    removeCustomField(fieldId) {
+        const fieldName = this.customFields[fieldId]?.name;
+        const confirmDelete = confirm(`Are you sure you want to delete the field "${fieldName}"?`);
+        if (!confirmDelete) {
+            return;
+        }
+        
+        delete this.customFields[fieldId];
+        delete this.data.custom[fieldId];
+        
+        this.saveToLocalStorage();
+        this.renderCustomFields();
+        this.updateDataPreview();
+        this.updateExportPreview();
+        
+        this.showToast(`Custom field "${fieldName}" removed!`, 'success');
+    }
+
+    editCustomFieldName(fieldId) {
+        const currentName = this.customFields[fieldId]?.name;
+        const newName = prompt('Enter new field name:', currentName);
+        if (!newName || !newName.trim() || newName.trim() === currentName) {
+            return;
+        }
+        
+        this.customFields[fieldId].name = newName.trim();
+        this.saveToLocalStorage();
+        this.renderCustomFields();
+        
+        this.showToast('Field name updated!', 'success');
+    }
+
+    editCustomFieldDescription(fieldId) {
+        const currentDescription = this.customFields[fieldId]?.description;
+        const newDescription = prompt('Enter new field description:', currentDescription);
+        if (newDescription === null) {
+            return;
+        }
+        
+        this.customFields[fieldId].description = newDescription.trim();
+        this.saveToLocalStorage();
+        this.renderCustomFields();
+        
+        this.showToast('Field description updated!', 'success');
+    }
+
+    moveCustomFieldUp(fieldId) {
+        const container = document.getElementById('customFieldsContainer');
+        const fieldEntry = container.querySelector(`[data-field-id="${fieldId}"]`);
+        const previousEntry = fieldEntry.previousElementSibling;
+        
+        if (previousEntry && previousEntry.classList.contains('custom-field-entry')) {
+            container.insertBefore(fieldEntry, previousEntry);
+            this.reorderCustomFields();
+        }
+    }
+
+    moveCustomFieldDown(fieldId) {
+        const container = document.getElementById('customFieldsContainer');
+        const fieldEntry = container.querySelector(`[data-field-id="${fieldId}"]`);
+        const nextEntry = fieldEntry.nextElementSibling;
+        
+        if (nextEntry && nextEntry.classList.contains('custom-field-entry')) {
+            container.insertBefore(nextEntry, fieldEntry);
+            this.reorderCustomFields();
+        }
+    }
+
+    reorderCustomFields() {
+        const container = document.getElementById('customFieldsContainer');
+        const fieldEntries = container.querySelectorAll('.custom-field-entry');
+        const newOrder = {};
+        
+        fieldEntries.forEach((entry, index) => {
+            const fieldId = entry.getAttribute('data-field-id');
+            if (this.customFields[fieldId]) {
+                newOrder[fieldId] = {
+                    ...this.customFields[fieldId],
+                    order: index
+                };
+            }
+        });
+        
+        this.customFields = newOrder;
+        this.saveToLocalStorage();
+    }
+
+    setupCustomFieldButton() {
+        const addButton = document.getElementById('addCustomField');
+        if (addButton) {
+            addButton.onclick = () => this.addCustomField();
+        }
+    }
+
+    // Cover letters management
+    loadCoverLetters() {
+        this.renderCoverLetters();
+    }
+
+    loadCoverLetterTemplates() {
+        this.renderCoverLetterTemplates();
+    }
+
+    renderCoverLetters() {
+        const container = document.getElementById('coverLettersContainer');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        
+        if (Object.keys(this.coverLetters).length === 0) {
+            container.innerHTML = '<p class="text-muted">No cover letters created yet. Click "New Cover Letter" to create one.</p>';
+            return;
+        }
+        
+        Object.entries(this.coverLetters).forEach(([letterId, letter]) => {
+            const letterDiv = document.createElement('div');
+            letterDiv.className = 'cover-letter-entry card mb-3';
+            letterDiv.innerHTML = `
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h6 class="card-title mb-0 letter-name-display" onclick="app.editCoverLetterName('${letterId}')">${letter.name}</h6>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.duplicateCoverLetter('${letterId}')" title="Duplicate">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.saveAsTemplate('${letterId}')" title="Save as Template">
+                                <i class="fas fa-bookmark"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeCoverLetter('${letterId}')" title="Remove">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="form-label">
+                            Content
+                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
+                                <i class="fas fa-clipboard"></i>
+                            </button>
+                        </label>
+                        <textarea class="form-control cover-letter-content" rows="8" placeholder="Enter your cover letter content...">${letter.content || ''}</textarea>
+                    </div>
+                    <div class="mt-3">
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.exportCoverLetter('${letterId}', 'pdf')">
+                                <i class="fas fa-file-pdf"></i> Export PDF
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.exportCoverLetter('${letterId}', 'docx')">
+                                <i class="fas fa-file-word"></i> Export Word
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(letterDiv);
+        });
+    }
+
+    createCoverLetter() {
+        const templateSelect = document.getElementById('templateSelect');
+        const selectedTemplate = templateSelect ? templateSelect.value : '';
+        
+        let content = '';
+        let name = 'Untitled Cover Letter';
+        
+        if (selectedTemplate && this.coverLetterTemplates[selectedTemplate]) {
+            const template = this.coverLetterTemplates[selectedTemplate];
+            content = this.replacePlaceholders(template.content);
+            name = `Cover Letter from ${template.name}`;
+        }
+        
+        const letterId = 'letter_' + Date.now();
+        this.coverLetters[letterId] = {
+            name: name,
+            content: content,
+            createdAt: new Date().toISOString(),
+            lastModified: new Date().toISOString()
+        };
+        
+        this.saveToLocalStorage();
+        this.renderCoverLetters();
+        
+        // Focus on the new letter
+        setTimeout(() => {
+            const newLetter = document.querySelector(`[data-letter-id="${letterId}"] .cover-letter-content`);
+            if (newLetter) {
+                newLetter.focus();
+            }
+        }, 100);
+        
+        this.showToast('Cover letter created!', 'success');
+    }
+
+    duplicateCoverLetter(letterId) {
+        const originalLetter = this.coverLetters[letterId];
+        if (!originalLetter) return;
+        
+        const newLetterId = 'letter_' + Date.now();
+        this.coverLetters[newLetterId] = {
+            ...originalLetter,
+            name: `${originalLetter.name} (Copy)`,
+            createdAt: new Date().toISOString(),
+            lastModified: new Date().toISOString()
+        };
+        
+        this.saveToLocalStorage();
+        this.renderCoverLetters();
+        
+        this.showToast('Cover letter duplicated!', 'success');
+    }
+
+    removeCoverLetter(letterId) {
+        const letterName = this.coverLetters[letterId]?.name;
+        const confirmDelete = confirm(`Are you sure you want to delete "${letterName}"?`);
+        if (!confirmDelete) {
+            return;
+        }
+        
+        delete this.coverLetters[letterId];
+        this.saveToLocalStorage();
+        this.renderCoverLetters();
+        
+        this.showToast('Cover letter deleted!', 'success');
+    }
+
+    editCoverLetterName(letterId) {
+        const currentName = this.coverLetters[letterId]?.name;
+        const newName = prompt('Enter new cover letter name:', currentName);
+        if (!newName || !newName.trim() || newName.trim() === currentName) {
+            return;
+        }
+        
+        this.coverLetters[letterId].name = newName.trim();
+        this.coverLetters[letterId].lastModified = new Date().toISOString();
+        this.saveToLocalStorage();
+        this.renderCoverLetters();
+        
+        this.showToast('Cover letter name updated!', 'success');
+    }
+
+    saveAsTemplate(letterId) {
+        const letter = this.coverLetters[letterId];
+        if (!letter) return;
+        
+        const templateName = prompt('Enter template name:', `${letter.name} Template`);
+        if (!templateName || !templateName.trim()) {
+            return;
+        }
+        
+        const templateId = 'template_' + Date.now();
+        this.coverLetterTemplates[templateId] = {
+            name: templateName.trim(),
+            content: this.restorePlaceholders(letter.content),
+            createdAt: new Date().toISOString()
+        };
+        
+        this.saveToLocalStorage();
+        this.renderCoverLetterTemplates();
+        this.populateTemplateSelector();
+        
+        this.showToast(`Template "${templateName}" saved!`, 'success');
+    }
+
+    replacePlaceholders(content) {
+        const replacements = {
+            '[Date]': new Date().toLocaleDateString(),
+            '[Your Name]': `${this.data.personal.firstName || ''} ${this.data.personal.lastName || ''}`.trim(),
+            '[your phone number]': this.data.personal.phone || '',
+            '[your email]': this.data.personal.email || ''
+        };
+        
+        let result = content;
+        Object.entries(replacements).forEach(([placeholder, value]) => {
+            result = result.replace(new RegExp(placeholder, 'g'), value);
+        });
+        
+        return result;
+    }
+
+    restorePlaceholders(content) {
+        const currentDate = new Date().toLocaleDateString();
+        const fullName = `${this.data.personal.firstName || ''} ${this.data.personal.lastName || ''}`.trim();
+        const phone = this.data.personal.phone || '';
+        const email = this.data.personal.email || '';
+        
+        let result = content;
+        if (currentDate) result = result.replace(new RegExp(currentDate, 'g'), '[Date]');
+        if (fullName) result = result.replace(new RegExp(fullName, 'g'), '[Your Name]');
+        if (phone) result = result.replace(new RegExp(phone, 'g'), '[your phone number]');
+        if (email) result = result.replace(new RegExp(email, 'g'), '[your email]');
+        
+        return result;
+    }
+
+    renderCoverLetterTemplates() {
+        const container = document.getElementById('coverLetterTemplatesContainer');
+        if (!container) return;
+        
+        container.innerHTML = '';
+        
+        if (Object.keys(this.coverLetterTemplates).length === 0) {
+            container.innerHTML = '<p class="text-muted">No templates saved yet. Create cover letters and save them as templates for reuse.</p>';
+            return;
+        }
+        
+        Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
+            const templateDiv = document.createElement('div');
+            templateDiv.className = 'template-entry card mb-3';
+            templateDiv.innerHTML = `
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h6 class="card-title mb-0 template-name-display" onclick="app.editTemplateName('${templateId}')">${template.name}</h6>
+                        <div class="btn-group">
+                            <button type="button" class="btn btn-sm ${template.isDefault ? 'btn-warning' : 'btn-outline-warning'}" onclick="app.toggleDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Remove Default' : 'Set as Default'}">
+                                <i class="fas fa-star"></i> ${template.isDefault ? 'Default' : 'Set Default'}
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeTemplate('${templateId}')" title="Delete Template">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="template-edit-area" style="display: none;">
+                        <textarea class="form-control template-content-editor" rows="8">${template.content || ''}</textarea>
+                        <div class="mt-2">
+                            <button type="button" class="btn btn-sm btn-success" onclick="app.saveTemplateEdit('${templateId}')">Save</button>
+                            <button type="button" class="btn btn-sm btn-secondary" onclick="app.cancelTemplateEdit('${templateId}')">Cancel</button>
+                        </div>
+                    </div>
+                    <div class="template-preview-area">
+                        <p class="text-muted small">${template.content ? template.content.substring(0, 150) + '...' : 'No content'}</p>
+                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.editTemplate('${templateId}')">Edit Template</button>
+                    </div>
+                </div>
+            `;
+            container.appendChild(templateDiv);
+        });
+        
+        this.populateTemplateSelector();
+    }
+
+    editTemplate(templateId) {
+        const templateEntry = document.querySelector(`[data-template-id="${templateId}"]`) || 
+                             document.querySelector(`.template-entry:has(.template-name-display[onclick*="${templateId}"])`);
+        if (!templateEntry) return;
+        
+        const editArea = templateEntry.querySelector('.template-edit-area');
+        const previewArea = templateEntry.querySelector('.template-preview-area');
+        
+        if (editArea && previewArea) {
+            editArea.style.display = 'block';
+            previewArea.style.display = 'none';
+        }
+    }
+
+    saveTemplateEdit(templateId) {
+        const templateEntry = document.querySelector(`[data-template-id="${templateId}"]`) || 
+                             document.querySelector(`.template-entry:has(.template-name-display[onclick*="${templateId}"])`);
+        if (!templateEntry) return;
+        
+        const contentEditor = templateEntry.querySelector('.template-content-editor');
+        if (!contentEditor) return;
+        
+        this.coverLetterTemplates[templateId].content = contentEditor.value;
+        this.saveToLocalStorage();
+        this.renderCoverLetterTemplates();
+        
+        this.showToast('Template updated!', 'success');
+    }
+
+    cancelTemplateEdit(templateId) {
+        const templateEntry = document.querySelector(`[data-template-id="${templateId}"]`) || 
+                             document.querySelector(`.template-entry:has(.template-name-display[onclick*="${templateId}"])`);
+        if (!templateEntry) return;
+        
+        const editArea = templateEntry.querySelector('.template-edit-area');
+        const previewArea = templateEntry.querySelector('.template-preview-area');
+        
+        if (editArea && previewArea) {
+            editArea.style.display = 'none';
+            previewArea.style.display = 'block';
+        }
+    }
+
+    editTemplateName(templateId) {
+        const currentName = this.coverLetterTemplates[templateId]?.name;
+        const newName = prompt('Enter new template name:', currentName);
+        if (!newName || !newName.trim() || newName.trim() === currentName) {
+            return;
+        }
+        
+        this.coverLetterTemplates[templateId].name = newName.trim();
+        this.saveToLocalStorage();
+        this.renderCoverLetterTemplates();
+        
+        this.showToast('Template name updated!', 'success');
+    }
+
+    toggleDefaultTemplate(templateId) {
+        // Remove default from all templates
+        Object.keys(this.coverLetterTemplates).forEach(id => {
+            this.coverLetterTemplates[id].isDefault = false;
+        });
+        
+        // Set this template as default
+        this.coverLetterTemplates[templateId].isDefault = true;
+        
+        this.saveToLocalStorage();
+        this.renderCoverLetterTemplates();
+        
+        this.showToast('Default template updated!', 'success');
+    }
+
+    removeTemplate(templateId) {
+        const templateName = this.coverLetterTemplates[templateId]?.name;
+        const confirmDelete = confirm(`Are you sure you want to delete template "${templateName}"?`);
+        if (!confirmDelete) {
+            return;
+        }
+        
+        delete this.coverLetterTemplates[templateId];
+        this.saveToLocalStorage();
+        this.renderCoverLetterTemplates();
+        
+        this.showToast('Template deleted!', 'success');
+    }
+
+    populateTemplateSelector() {
+        const selector = document.getElementById('templateSelect');
+        if (!selector) return;
+        
+        selector.innerHTML = '<option value="">No Template (Blank)</option>';
+        
+        // Find default template
+        let defaultTemplateId = null;
+        Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
+            if (template.isDefault) {
+                defaultTemplateId = id;
+            }
+        });
+        
+        Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
+            const option = document.createElement('option');
+            option.value = templateId;
+            option.textContent = template.name;
+            option.selected = templateId === defaultTemplateId;
+            selector.appendChild(option);
+        });
+    }
+
+    exportCoverLetter(letterId, format) {
+        const letter = this.coverLetters[letterId];
+        if (!letter) return;
+        
+        // Show loading state
+        const exportButtons = document.querySelectorAll(`[onclick*="exportCoverLetter('${letterId}'"]`);
+        const originalTexts = [];
+        
+        exportButtons.forEach((btn, index) => {
+            originalTexts[index] = btn.innerHTML;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+            btn.disabled = true;
+        });
+        
+        const data = {
+            name: letter.name,
+            content: letter.content,
+            personal_data: this.data.personal
+        };
+        
+        fetch(`/export-cover-letter/${format}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => {
+            if (!response.ok) {
+                throw new Error('Export failed');
+            }
+            return response.blob();
+        })
+        .then(blob => {
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${letter.name}.${format}`;
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            this.showToast(`Cover letter exported as ${format.toUpperCase()}!`, 'success');
+        })
+        .catch(error => {
+            console.error('Export error:', error);
+            this.showToast('Export failed. Please try again.', 'error');
+        })
+        .finally(() => {
+            // Restore button states
+            exportButtons.forEach((btn, index) => {
+                btn.innerHTML = originalTexts[index];
+                btn.disabled = false;
+            });
+        });
+    }
+
+    // Copy to clipboard functionality
+    addCopyButtonsToTextareas() {
+        // This will be called after DOM updates to ensure all textareas have copy buttons
+        setTimeout(() => {
+            const textareas = document.querySelectorAll('textarea');
+            textareas.forEach(textarea => {
+                const copyButton = textarea.parentElement.querySelector('.btn[title="Copy to clipboard"]');
+                if (copyButton && !copyButton.dataset.listenerAdded) {
+                    copyButton.addEventListener('click', () => this.copyToClipboard(textarea));
+                    copyButton.dataset.listenerAdded = 'true';
+                }
+            });
+        }, 100);
+    }
+
+    copyToClipboard(element) {
+        if (!element) return;
+        
+        const textToCopy = element.value || element.textContent;
+        if (!textToCopy) {
+            this.showToast('Nothing to copy!', 'warning');
+            return;
+        }
+        
+        navigator.clipboard.writeText(textToCopy).then(() => {
+            this.showToast('Copied to clipboard!', 'success');
+        }).catch(err => {
+            console.error('Failed to copy: ', err);
+            this.showToast('Failed to copy to clipboard', 'error');
+        });
+    }
+
+    // Resume file management
+    attachResumeFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        if (!this.currentProfile) {
+            alert('Please select or create a profile first');
+            event.target.value = '';
+            return;
+        }
+        
+        const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+        if (!allowedTypes.includes(file.type)) {
+            alert('Please select a PDF or Word document');
+            event.target.value = '';
+            return;
+        }
+        
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('profile', this.currentProfile);
+        
+        fetch('/upload-resume-file', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Store the resume file reference
+                if (!this.profiles[this.currentProfile].resumeFiles) {
+                    this.profiles[this.currentProfile].resumeFiles = [];
+                }
+                
+                this.profiles[this.currentProfile].resumeFiles.push({
+                    filename: data.filename,
+                    originalName: file.name,
+                    uploadedAt: new Date().toISOString()
+                });
+                
+                this.saveToLocalStorage();
+                this.renderResumeFiles();
+                this.updateProfileStats();
+                
+                this.showToast('Resume file attached successfully!', 'success');
+            } else {
+                this.showToast('Failed to attach resume file', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Upload error:', error);
+            this.showToast('Upload failed. Please try again.', 'error');
+        })
+        .finally(() => {
+            event.target.value = '';
+        });
+    }
+
+    renderResumeFiles() {
+        const container = document.getElementById('resumeFilesContainer');
+        if (!container) return;
+        
+        if (!this.currentProfile || !this.profiles[this.currentProfile] || !this.profiles[this.currentProfile].resumeFiles || this.profiles[this.currentProfile].resumeFiles.length === 0) {
+            container.innerHTML = '<p class="text-muted">No resume files stored for this profile.</p>';
+            return;
+        }
+        
+        const files = this.profiles[this.currentProfile].resumeFiles;
+        let html = '<div class="row">';
+        
+        files.forEach((file, index) => {
+            html += `
+                <div class="col-md-6 mb-3">
+                    <div class="card">
+                        <div class="card-body">
+                            <h6 class="card-title">${file.originalName}</h6>
+                            <p class="card-text text-muted small">Uploaded: ${new Date(file.uploadedAt).toLocaleDateString()}</p>
+                            <div class="btn-group w-100">
+                                <button class="btn btn-sm btn-outline-primary" onclick="app.downloadResumeFile('${file.filename}', '${file.originalName}')">
+                                    <i class="fas fa-download"></i> Download
+                                </button>
+                                <button class="btn btn-sm btn-outline-secondary" onclick="app.reimportResumeFile('${file.filename}')">
+                                    <i class="fas fa-sync"></i> Re-import
+                                </button>
+                                <button class="btn btn-sm btn-outline-danger" onclick="app.deleteResumeFile(${index})">
+                                    <i class="fas fa-trash"></i> Delete
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        container.innerHTML = html;
+    }
+
+    downloadResumeFile(filename, originalName) {
+        const link = document.createElement('a');
+        link.href = `/download-resume-file/${filename}`;
+        link.download = originalName;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+    }
+
+    reimportResumeFile(filename) {
+        fetch(`/reimport-resume-file/${filename}`, {
+            method: 'POST'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Show preview of the re-imported data
+                this.displayExtractedDataPreview(data.data);
+                this.showToast('Resume data re-imported successfully!', 'success');
+            } else {
+                this.showToast('Failed to re-import resume data', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Re-import error:', error);
+            this.showToast('Re-import failed. Please try again.', 'error');
+        });
+    }
+
+    deleteResumeFile(index) {
+        if (!this.currentProfile || !this.profiles[this.currentProfile].resumeFiles) {
+            return;
+        }
+        
+        const file = this.profiles[this.currentProfile].resumeFiles[index];
+        const confirmDelete = confirm(`Are you sure you want to delete "${file.originalName}"?`);
+        if (!confirmDelete) {
+            return;
+        }
+        
+        // Remove from server
+        fetch(`/delete-resume-file/${file.filename}`, {
+            method: 'DELETE'
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Remove from profile
+                this.profiles[this.currentProfile].resumeFiles.splice(index, 1);
+                this.saveToLocalStorage();
+                this.renderResumeFiles();
+                this.updateProfileStats();
+                
+                this.showToast('Resume file deleted successfully!', 'success');
+            } else {
+                this.showToast('Failed to delete resume file', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Delete error:', error);
+            this.showToast('Delete failed. Please try again.', 'error');
+        });
+    }
+
+    // Import/Export functionality
+    uploadData() {
+        const fileInput = document.getElementById('dataFileInput');
+        const file = fileInput.files[0];
+        
+        if (!file) {
+            alert('Please select a file to upload');
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = JSON.parse(e.target.result);
+                
+                // Import the data
+                if (data.profiles) {
+                    // Full data export
+                    this.profiles = data.profiles;
+                    this.data = data.sharedData || {};
+                    this.customFields = data.customFields || {};
+                    this.coverLetters = data.coverLetters || {};
+                    this.coverLetterTemplates = data.coverLetterTemplates || {};
+                    
+                    // Set current profile to first available
+                    const profileNames = Object.keys(this.profiles);
+                    if (profileNames.length > 0) {
+                        this.currentProfile = profileNames[0];
+                        this.loadProfileData();
+                    }
+                } else {
+                    // Single profile export
+                    const profileName = data.profileName || 'Imported Profile';
+                    this.profiles[profileName] = {
+                        name: profileName,
+                        experience: data.experience || [],
+                        skills: data.skills || {},
+                        professionalSummary: data.professionalSummary || '',
+                        createdAt: new Date().toISOString(),
+                        lastModified: new Date().toISOString()
+                    };
+                    
+                    // Import shared data
+                    if (data.personal) this.data.personal = data.personal;
+                    if (data.education) this.data.education = data.education;
+                    if (data.government) this.data.government = data.government;
+                    if (data.unemployment) this.data.unemployment = data.unemployment;
+                    if (data.customFields) this.customFields = {...this.customFields, ...data.customFields};
+                    if (data.custom) this.data.custom = {...this.data.custom, ...data.custom};
+                    
+                    this.currentProfile = profileName;
+                    this.loadProfileData();
+                }
+                
+                this.saveToLocalStorage();
+                this.populateFields();
+                this.populateProfileSelector();
+                this.loadCustomFields();
+                this.loadCoverLetters();
+                this.loadCoverLetterTemplates();
+                this.updateDataPreview();
+                this.updateExportPreview();
+                this.updateProfileStats();
+                this.updateProfileDisplay();
+                
+                this.showToast('Data imported successfully!', 'success');
+                
+                // Force refresh of all tabs
+                setTimeout(() => {
+                    this.switchTab('personal');
+                }, 100);
+            } catch (error) {
+                console.error('Import error:', error);
+                alert('Error importing data. Please check the file format.');
+            }
+        };
+        
+        reader.readAsText(file);
+        fileInput.value = '';
+    }
+
+    displayExtractedDataPreview(extractedData) {
+        // Find or create preview container
+        let previewContainer = document.getElementById('extractedDataPreview');
+        if (!previewContainer) {
+            previewContainer = document.createElement('div');
+            previewContainer.id = 'extractedDataPreview';
+            previewContainer.className = 'extracted-data-preview mt-4';
+            
+            const importTab = document.getElementById('import-tab');
+            if (importTab) {
+                importTab.appendChild(previewContainer);
+            }
+        }
+        
+        let html = `
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-eye"></i> Extracted Resume Data Preview</h5>
+                </div>
+                <div class="card-body">
+                    <div class="alert alert-info">
+                        <strong>Preview Only:</strong> This data has been extracted from your resume. Review it below and use the "Apply" buttons to import sections you want to keep.
+                    </div>
+        `;
+        
+        // Personal Information
+        if (extractedData.personal && Object.keys(extractedData.personal).length > 0) {
+            html += `
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0"><i class="fas fa-user"></i> Personal Information</h6>
+                        <button class="btn btn-sm btn-primary" onclick="app.applyExtractedData('personal')">Apply Personal Info</button>
+                    </div>
+                    <div class="row">
+            `;
+            
+            Object.entries(extractedData.personal).forEach(([key, value]) => {
+                if (value) {
+                    html += `
+                        <div class="col-md-6">
+                            <strong>${key.charAt(0).toUpperCase() + key.slice(1)}:</strong> ${value}
+                        </div>
+                    `;
+                }
+            });
+            
+            html += `</div></div>`;
+        }
+        
+        // Work Experience
+        if (extractedData.experience && extractedData.experience.length > 0) {
+            html += `
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0"><i class="fas fa-briefcase"></i> Work Experience (${extractedData.experience.length} entries)</h6>
+                        <button class="btn btn-sm btn-primary" onclick="app.applyExtractedData('experience')">Apply Work Experience</button>
+                    </div>
+            `;
+            
+            extractedData.experience.forEach((exp, index) => {
+                html += `
+                    <div class="card mb-2">
+                        <div class="card-body py-2">
+                            <h6 class="card-title mb-1">${exp.jobTitle || 'N/A'} at ${exp.company || 'N/A'}</h6>
+                            <p class="card-text text-muted small mb-1">${exp.startDate || 'N/A'} - ${exp.endDate || 'N/A'}</p>
+                            ${exp.description ? `<p class="card-text small">${exp.description.substring(0, 200)}${exp.description.length > 200 ? '...' : ''}</p>` : ''}
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+        }
+        
+        // Education
+        if (extractedData.education && extractedData.education.length > 0) {
+            html += `
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0"><i class="fas fa-graduation-cap"></i> Education (${extractedData.education.length} entries)</h6>
+                        <button class="btn btn-sm btn-primary" onclick="app.applyExtractedData('education')">Apply Education</button>
+                    </div>
+            `;
+            
+            extractedData.education.forEach((edu, index) => {
+                html += `
+                    <div class="card mb-2">
+                        <div class="card-body py-2">
+                            <h6 class="card-title mb-1">${edu.degree || 'N/A'}</h6>
+                            <p class="card-text text-muted small">${edu.school || 'N/A'} - ${edu.graduationDate || 'N/A'}</p>
+                        </div>
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+        }
+        
+        // Skills
+        if (extractedData.skills && Object.keys(extractedData.skills).length > 0) {
+            html += `
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0"><i class="fas fa-cogs"></i> Skills (${Object.keys(extractedData.skills).length} categories)</h6>
+                        <button class="btn btn-sm btn-primary" onclick="app.applyExtractedData('skills')">Apply Skills</button>
+                    </div>
+            `;
+            
+            Object.entries(extractedData.skills).forEach(([category, skills]) => {
+                const skillsList = Array.isArray(skills) ? skills.join(', ') : skills;
+                html += `
+                    <div class="mb-2">
+                        <strong>${category}:</strong> ${skillsList}
+                    </div>
+                `;
+            });
+            
+            html += `</div>`;
+        }
+        
+        // Professional Summary
+        if (extractedData.professionalSummary) {
+            html += `
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0"><i class="fas fa-file-alt"></i> Professional Summary</h6>
+                        <button class="btn btn-sm btn-primary" onclick="app.applyExtractedData('professionalSummary')">Apply Summary</button>
+                    </div>
+                    <p class="text-muted">${extractedData.professionalSummary}</p>
+                </div>
+            `;
+        }
+        
+        html += `
+                    <div class="mt-4">
+                        <button class="btn btn-success me-2" onclick="app.applyAllExtractedData()">
+                            <i class="fas fa-check-double"></i> Apply All Data
+                        </button>
+                        <button class="btn btn-secondary" onclick="app.clearExtractedDataPreview()">
+                            <i class="fas fa-times"></i> Clear Preview
+                        </button>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        previewContainer.innerHTML = html;
+        
+        // Store extracted data for applying
+        this.extractedResumeData = extractedData;
+        
+        // Scroll to preview
+        previewContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+
+    applyExtractedData(section) {
+        if (!this.extractedResumeData) return;
+        
+        switch (section) {
+            case 'personal':
+                if (this.extractedResumeData.personal) {
+                    this.data.personal = {...this.data.personal, ...this.extractedResumeData.personal};
+                    this.populateFields();
+                    this.showToast('Personal information applied!', 'success');
+                }
+                break;
+                
+            case 'experience':
+                if (this.extractedResumeData.experience) {
+                    this.data.experience = [...this.extractedResumeData.experience];
+                    this.renderExperienceEntries();
+                    this.showToast('Work experience applied!', 'success');
+                }
+                break;
+                
+            case 'education':
+                if (this.extractedResumeData.education) {
+                    this.data.education = [...this.extractedResumeData.education];
+                    this.renderEducationEntries();
+                    this.showToast('Education applied!', 'success');
+                }
+                break;
+                
+            case 'skills':
+                if (this.extractedResumeData.skills) {
+                    this.data.skills = {...this.extractedResumeData.skills};
+                    this.renderSkillsEntries();
+                    this.showToast('Skills applied!', 'success');
+                }
+                break;
+                
+            case 'professionalSummary':
+                if (this.extractedResumeData.professionalSummary) {
+                    this.data.professionalSummary = this.extractedResumeData.professionalSummary;
+                    
+                    // Add to custom fields if not already there
+                    const summaryFieldId = 'professional_summary';
+                    if (!this.customFields[summaryFieldId]) {
+                        this.customFields[summaryFieldId] = {
+                            name: 'Professional Summary',
+                            description: 'A brief overview of your professional background and key qualifications',
+                            createdAt: new Date().toISOString()
+                        };
+                    }
+                    this.data.custom[summaryFieldId] = this.extractedResumeData.professionalSummary;
+                    
+                    this.renderCustomFields();
+                    this.populateFields();
+                    this.showToast('Professional summary applied!', 'success');
+                }
+                break;
+        }
+        
+        this.collectData();
+        this.saveToLocalStorage();
+        this.updateDataPreview();
+        this.updateExportPreview();
+    }
+
+    applyAllExtractedData() {
+        if (!this.extractedResumeData) return;
+        
+        this.applyExtractedData('personal');
+        this.applyExtractedData('experience');
+        this.applyExtractedData('education');
+        this.applyExtractedData('skills');
+        this.applyExtractedData('professionalSummary');
+        
+        this.showToast('All extracted data applied successfully!', 'success');
+    }
+
+    clearExtractedDataPreview() {
+        const previewContainer = document.getElementById('extractedDataPreview');
+        if (previewContainer) {
+            previewContainer.remove();
+        }
+        this.extractedResumeData = null;
+    }
+
+    saveDataToServer() {
+        this.collectData();
+        
+        const dataToSave = {
+            profiles: this.profiles,
+            currentProfile: this.currentProfile,
+            sharedData: {
+                personal: this.data.personal,
+                education: this.data.education,
+                government: this.data.government,
+                unemployment: this.data.unemployment
+            },
+            customFields: this.customFields,
+            custom: this.data.custom,
+            coverLetters: this.coverLetters,
+            coverLetterTemplates: this.coverLetterTemplates,
+            timestamp: new Date().toISOString()
+        };
+        
+        fetch('/api/save-data', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(dataToSave)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                this.showToast('Data saved to server successfully!', 'success');
+            } else {
+                this.showToast('Failed to save data to server', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Save error:', error);
+            this.showToast('Error saving data to server', 'error');
+        });
+    }
+
+    loadDataFromServer() {
+        // Show file picker for server files
+        fetch('/api/list-files')
+        .then(response => response.json())
+        .then(data => {
+            if (data.files && data.files.length > 0) {
+                let fileList = 'Select a file to load:\n\n';
+                data.files.forEach((file, index) => {
+                    fileList += `${index + 1}. ${file.name} (${new Date(file.modified).toLocaleString()})\n`;
+                });
+                
+                const selection = prompt(fileList + '\nEnter the number of the file to load:');
+                if (selection) {
+                    const fileIndex = parseInt(selection) - 1;
+                    if (fileIndex >= 0 && fileIndex < data.files.length) {
+                        this.loadSpecificFile(data.files[fileIndex].name);
+                    }
+                }
+            } else {
+                alert('No saved files found on server');
+            }
+        })
+        .catch(error => {
+            console.error('List files error:', error);
+            this.showToast('Error loading file list', 'error');
+        });
+    }
+
+    loadSpecificFile(filename) {
+        fetch(`/api/load-data/${filename}`)
+        .then(response => response.json())
+        .then(data => {
+            if (data.success && data.data) {
+                // Import the loaded data
+                const importedData = data.data;
+                
+                this.profiles = importedData.profiles || {};
+                this.currentProfile = importedData.currentProfile || null;
+                this.data = importedData.sharedData || {};
+                this.customFields = importedData.customFields || {};
+                this.data.custom = importedData.custom || {};
+                this.coverLetters = importedData.coverLetters || {};
+                this.coverLetterTemplates = importedData.coverLetterTemplates || {};
+                
+                // Load profile data if current profile exists
+                if (this.currentProfile && this.profiles[this.currentProfile]) {
+                    this.loadProfileData();
+                }
+                
+                this.saveToLocalStorage();
+                this.populateFields();
+                this.populateProfileSelector();
+                this.loadCustomFields();
+                this.loadCoverLetters();
+                this.loadCoverLetterTemplates();
+                this.updateDataPreview();
+                this.updateExportPreview();
+                this.updateProfileStats();
+                this.updateProfileDisplay();
+                
+                this.showToast('Data loaded from server successfully!', 'success');
+            } else {
+                this.showToast('Failed to load data from server', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Load error:', error);
+            this.showToast('Error loading data from server', 'error');
+        });
+    }
+
+    exportData() {
+        this.collectData();
+        
+        const exportOptions = {
+            personal: document.getElementById('exportPersonal')?.checked ?? true,
+            experience: document.getElementById('exportExperience')?.checked ?? true,
+            education: document.getElementById('exportEducation')?.checked ?? true,
+            skills: document.getElementById('exportSkills')?.checked ?? true,
+            government: document.getElementById('exportGovernment')?.checked ?? true,
+            unemployment: document.getElementById('exportUnemployment')?.checked ?? true,
+            customFields: document.getElementById('exportCustomFields')?.checked ?? true,
+            coverLetters: document.getElementById('exportCoverLetters')?.checked ?? true,
+            templates: document.getElementById('exportTemplates')?.checked ?? true
+        };
+        
+        const profileSelector = document.getElementById('exportProfileSelector');
+        const selectedProfiles = Array.from(profileSelector?.selectedOptions || []).map(option => option.value);
+        
+        let dataToExport = {};
+        
+        if (selectedProfiles.includes('all') || selectedProfiles.length === 0) {
+            // Export all profiles
+            dataToExport = {
+                profiles: this.profiles,
+                currentProfile: this.currentProfile,
+                sharedData: {},
+                customFields: exportOptions.customFields ? this.customFields : {},
+                custom: exportOptions.customFields ? this.data.custom : {},
+                coverLetters: exportOptions.coverLetters ? this.coverLetters : {},
+                coverLetterTemplates: exportOptions.templates ? this.coverLetterTemplates : {},
+                exportedAt: new Date().toISOString()
+            };
+            
+            // Add shared data based on options
+            if (exportOptions.personal) dataToExport.sharedData.personal = this.data.personal;
+            if (exportOptions.education) dataToExport.sharedData.education = this.data.education;
+            if (exportOptions.government) dataToExport.sharedData.government = this.data.government;
+            if (exportOptions.unemployment) dataToExport.sharedData.unemployment = this.data.unemployment;
+        } else {
+            // Export selected profiles only
+            const selectedProfilesData = {};
+            selectedProfiles.forEach(profileName => {
+                if (this.profiles[profileName]) {
+                    const profile = this.profiles[profileName];
+                    selectedProfilesData[profileName] = {
+                        ...profile,
+                        experience: exportOptions.experience ? profile.experience : [],
+                        skills: exportOptions.skills ? profile.skills : {}
+                    };
+                }
+            });
+            
+            dataToExport = {
+                profileName: selectedProfiles.length === 1 ? selectedProfiles[0] : 'Multiple Profiles',
+                profiles: selectedProfilesData,
+                exportedAt: new Date().toISOString()
+            };
+            
+            // Add shared data
+            if (exportOptions.personal) dataToExport.personal = this.data.personal;
+            if (exportOptions.education) dataToExport.education = this.data.education;
+            if (exportOptions.government) dataToExport.government = this.data.government;
+            if (exportOptions.unemployment) dataToExport.unemployment = this.data.unemployment;
+            if (exportOptions.customFields) {
+                dataToExport.customFields = this.customFields;
+                dataToExport.custom = this.data.custom;
+            }
+            if (exportOptions.coverLetters) dataToExport.coverLetters = this.coverLetters;
+            if (exportOptions.templates) dataToExport.coverLetterTemplates = this.coverLetterTemplates;
+        }
+        
+        // Create and download file
+        const blob = new Blob([JSON.stringify(dataToExport, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `job-auto-filler-data-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        this.showToast('Data exported successfully!', 'success');
+    }
+
+    exportChromeExtensionData() {
+        this.collectData();
+        
+        // Format data for Chrome Extension
+        const chromeExtensionData = {
+            version: "1.0",
+            exportedAt: new Date().toISOString(),
+            profiles: {},
+            sharedData: {
+                personal: this.data.personal || {},
+                education: this.data.education || [],
+                government: this.data.government || {},
+                unemployment: this.data.unemployment || {},
+                customFields: this.customFields || {},
+                custom: this.data.custom || {}
+            },
+            coverLetters: this.coverLetters || {},
+            coverLetterTemplates: this.coverLetterTemplates || {}
+        };
+        
+        // Add all profiles with their specific data
+        Object.entries(this.profiles).forEach(([profileName, profile]) => {
+            chromeExtensionData.profiles[profileName] = {
+                name: profile.name,
+                description: profile.description || '',
+                experience: profile.experience || [],
+                skills: profile.skills || {},
+                professionalSummary: profile.professionalSummary || '',
+                resumeFiles: profile.resumeFiles ? profile.resumeFiles.map(file => ({
+                    filename: file.filename,
+                    originalName: file.originalName,
+                    downloadUrl: `/download-resume-file/${file.filename}`
+                })) : [],
+                createdAt: profile.createdAt,
+                lastModified: profile.lastModified
+            };
+        });
+        
+        // Create and download file
+        const blob = new Blob([JSON.stringify(chromeExtensionData, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `chrome-extension-data-${new Date().toISOString().slice(0, 10)}.json`;
+        document.body.appendChild(a);
+        a.click();
+        URL.revokeObjectURL(url);
+        document.body.removeChild(a);
+        
+        this.showToast('Chrome Extension data exported successfully!', 'success');
+    }
+
+    populateExportProfileSelector() {
+        const selector = document.getElementById('exportProfileSelector');
+        if (!selector) return;
+        
+        selector.innerHTML = '<option value="all" selected>All Profiles</option>';
+        
+        Object.keys(this.profiles).forEach(profileName => {
+            const option = document.createElement('option');
+            option.value = profileName;
+            option.textContent = profileName;
+            selector.appendChild(option);
+        });
+    }
+
+    updateDataPreview() {
+        this.collectData();
+        
+        const previewElement = document.getElementById('dataPreview');
+        if (!previewElement) return;
+        
+        let preview = '';
+        
+        // Personal Information
+        if (this.data.personal && Object.keys(this.data.personal).length > 0) {
+            preview += '<h6><i class="fas fa-user"></i> Personal Information</h6>';
+            Object.entries(this.data.personal).forEach(([key, value]) => {
+                if (value) {
+                    preview += `<p><strong>${key}:</strong> ${value}</p>`;
+                }
+            });
+        }
+        
+        // Current Profile Experience
+        if (this.currentProfile && this.profiles[this.currentProfile]) {
+            const profile = this.profiles[this.currentProfile];
+            if (profile.experience && profile.experience.length > 0) {
+                preview += `<h6><i class="fas fa-briefcase"></i> Experience (${this.currentProfile})</h6>`;
+                profile.experience.forEach(exp => {
+                    preview += `<p><strong>${exp.jobTitle}</strong> at ${exp.company} (${exp.startDate} - ${exp.endDate})</p>`;
+                });
+            }
+        }
+        
+        // Education
+        if (this.data.education && this.data.education.length > 0) {
+            preview += '<h6><i class="fas fa-graduation-cap"></i> Education</h6>';
+            this.data.education.forEach(edu => {
+                preview += `<p><strong>${edu.degree}</strong> from ${edu.school} (${edu.graduationDate})</p>`;
+            });
+        }
+        
+        if (!preview) {
+            preview = '<p class="text-muted">No data to preview. Fill out the forms to see a preview here.</p>';
+        }
+        
+        previewElement.innerHTML = preview;
+    }
+
+    updateExportPreview() {
+        const checkboxes = document.querySelectorAll('#export-tab input[type="checkbox"]');
+        if (checkboxes.length === 0) return;
+        
+        const previewElement = document.getElementById('exportDataPreview');
+        if (!previewElement) return;
+        
+        let preview = '';
+        
+        checkboxes.forEach(checkbox => {
+            if (checkbox.checked) {
+                const section = checkbox.id.replace('export', '').toLowerCase();
+                
+                switch (section) {
+                    case 'personal':
+                        if (this.data.personal && Object.keys(this.data.personal).length > 0) {
+                            preview += '<h6><i class="fas fa-user"></i> Personal Information</h6>';
+                            Object.entries(this.data.personal).forEach(([key, value]) => {
+                                if (value) {
+                                    preview += `<p><strong>${key}:</strong> ${value}</p>`;
+                                }
+                            });
+                        } else {
+                            preview += '<h6><i class="fas fa-user"></i> Personal Information</h6><p class="text-muted">No data available</p>';
+                        }
+                        break;
+                        
+                    case 'experience':
+                        if (this.currentProfile && this.profiles[this.currentProfile] && this.profiles[this.currentProfile].experience) {
+                            const experiences = this.profiles[this.currentProfile].experience;
+                            preview += `<h6><i class="fas fa-briefcase"></i> Work Experience (${experiences.length} entries)</h6>`;
+                            experiences.forEach(exp => {
+                                preview += `<p><strong>${exp.jobTitle}</strong> at ${exp.company} (${exp.startDate} - ${exp.endDate})</p>`;
+                            });
+                        } else {
+                            preview += '<h6><i class="fas fa-briefcase"></i> Work Experience</h6><p class="text-muted">No data available</p>';
+                        }
+                        break;
+                        
+                    case 'education':
+                        if (this.data.education && this.data.education.length > 0) {
+                            preview += `<h6><i class="fas fa-graduation-cap"></i> Education (${this.data.education.length} entries)</h6>`;
+                            this.data.education.forEach(edu => {
+                                preview += `<p><strong>${edu.degree}</strong> from ${edu.school} (${edu.graduationDate})</p>`;
+                            });
+                        } else {
+                            preview += '<h6><i class="fas fa-graduation-cap"></i> Education</h6><p class="text-muted">No data available</p>';
+                        }
+                        break;
+                        
+                    case 'skills':
+                        if (this.currentProfile && this.profiles[this.currentProfile] && this.profiles[this.currentProfile].skills) {
+                            const skills = this.profiles[this.currentProfile].skills;
+                            const skillCount = Object.keys(skills).length;
+                            preview += `<h6><i class="fas fa-cogs"></i> Skills (${skillCount} categories)</h6>`;
+                            Object.entries(skills).forEach(([category, skillList]) => {
+                                const skills = Array.isArray(skillList) ? skillList.join(', ') : skillList;
+                                preview += `<p><strong>${category}:</strong> ${skills}</p>`;
+                            });
+                        } else {
+                            preview += '<h6><i class="fas fa-cogs"></i> Skills</h6><p class="text-muted">No data available</p>';
+                        }
+                        break;
+                        
+                    case 'government':
+                        if (this.data.government && Object.keys(this.data.government).length > 0) {
+                            const govCount = Object.values(this.data.government).filter(v => v).length;
+                            preview += `<h6><i class="fas fa-clipboard-check"></i> Government Questions (${govCount} answered)</h6>`;
+                            Object.entries(this.data.government).forEach(([key, value]) => {
+                                if (value) {
+                                    preview += `<p><strong>${key}:</strong> ${value}</p>`;
+                                }
+                            });
+                        } else {
+                            preview += '<h6><i class="fas fa-clipboard-check"></i> Government Questions</h6><p class="text-muted">No data available</p>';
+                        }
+                        break;
+                        
+                    case 'unemployment':
+                        if (this.data.unemployment && Object.keys(this.data.unemployment).length > 0) {
+                            const unempCount = Object.values(this.data.unemployment).filter(v => v).length;
+                            preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits (${unempCount} answered)</h6>`;
+                            Object.entries(this.data.unemployment).forEach(([key, value]) => {
+                                if (value) {
+                                    preview += `<p><strong>${key}:</strong> ${value}</p>`;
+                                }
+                            });
+                        } else {
+                            preview += '<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6><p class="text-muted">No data available</p>';
+                        }
+                        break;
+                        
+                    case 'customfields':
+                        if (this.customFields && Object.keys(this.customFields).length > 0) {
+                            const customCount = Object.keys(this.customFields).length;
+                            preview += `<h6><i class="fas fa-plus-circle"></i> Custom Fields (${customCount} fields)</h6>`;
+                            Object.entries(this.customFields).forEach(([fieldId, field]) => {
+                                const value = this.data.custom[fieldId] || '';
+                                preview += `<p><strong>${field.name}:</strong> ${value || 'No value set'}</p>`;
+                            });
+                        } else {
+                            preview += '<h6><i class="fas fa-plus-circle"></i> Custom Fields</h6><p class="text-muted">No data available</p>';
+                        }
+                        break;
+                        
+                    case 'coverletters':
+                        if (this.coverLetters && Object.keys(this.coverLetters).length > 0) {
+                            const letterCount = Object.keys(this.coverLetters).length;
+                            preview += `<h6><i class="fas fa-file-alt"></i> Cover Letters (${letterCount} letters)</h6>`;
+                            Object.entries(this.coverLetters).forEach(([letterId, letter]) => {
+                                preview += `<p><strong>${letter.name}</strong></p>`;
+                            });
+                        } else {
+                            preview += '<h6><i class="fas fa-file-alt"></i> Cover Letters</h6><p class="text-muted">No data available</p>';
+                        }
+                        break;
+                        
+                    case 'templates':
+                        if (this.coverLetterTemplates && Object.keys(this.coverLetterTemplates).length > 0) {
+                            const templateCount = Object.keys(this.coverLetterTemplates).length;
+                            preview += `<h6><i class="fas fa-bookmark"></i> Cover Letter Templates (${templateCount} templates)</h6>`;
+                            Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
+                                preview += `<p><strong>${template.name}</strong>${template.isDefault ? ' (Default)' : ''}</p>`;
+                            });
+                        } else {
+                            preview += '<h6><i class="fas fa-bookmark"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';
+                        }
+                        break;
+                }
+                
+                preview += '<hr>';
+            }
+        });
+        
+        if (!preview) {
+            preview = '<p class="text-muted">Select sections to export to see preview</p>';
+        }
+        
+        previewElement.innerHTML = preview;
+    }
+
+    // Utility functions
+    showToast(message, type = 'info') {
+        // Create toast container if it doesn't exist
+        let toastContainer = document.getElementById('toastContainer');
+        if (!toastContainer) {
+            toastContainer = document.createElement('div');
+            toastContainer.id = 'toastContainer';
+            toastContainer.className = 'position-fixed top-0 end-0 p-3';
+            toastContainer.style.zIndex = '1055';
+            document.body.appendChild(toastContainer);
+        }
+        
+        // Create toast element
+        const toastId = 'toast-' + Date.now();
+        const toastHtml = `
+            <div id="${toastId}" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
+                <div class="toast-header bg-${type === 'error' ? 'danger' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'primary'} text-white">
+                    <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : type === 'success' ? 'check' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
+                    <strong class="me-auto">${type === 'error' ? 'Error' : type === 'success' ? 'Success' : type === 'warning' ? 'Warning' : 'Info'}</strong>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
+                </div>
+                <div class="toast-body">
+                    ${message}
+                </div>
+            </div>
+        `;
+        
+        toastContainer.insertAdjacentHTML('beforeend', toastHtml);
+        
+        // Initialize and show toast
+        const toastElement = document.getElementById(toastId);
+        const toast = new bootstrap.Toast(toastElement, { delay: 4000 });
+        toast.show();
+        
+        // Remove toast element after it's hidden
+        toastElement.addEventListener('hidden.bs.toast', () => {
+            toastElement.remove();
+        });
+    }
+}
+
+// Initialize the application when DOM is loaded
+document.addEventListener('DOMContentLoaded', () => {
+    new JobAutoFiller();
+});
+
+// Make functions available globally for onclick handlers
+window.app = null;
