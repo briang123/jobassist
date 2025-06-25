@@ -6,19 +6,26 @@ The Job Application Auto-Filler is a web-based application designed to help user
 
 ## System Architecture
 
-This is a simple client-server web application built with:
+This is a client-server web application built with Chrome Extension integration focus:
 
 **Frontend:**
 - Pure HTML/CSS/JavaScript with Bootstrap 5 for responsive UI
 - Single-page application with tab-based navigation
 - Local storage for client-side data persistence
 - Font Awesome icons for visual enhancement
+- Chrome Extension data export functionality
 
 **Backend:**
 - Flask web server (Python 3.11)
 - RESTful API endpoints for data management
 - File-based storage system for user data
 - Static file serving capabilities
+- Resume processing and attachment support
+
+**Chrome Extension Integration:**
+- Comprehensive data export in Chrome Extension compatible JSON format
+- Resume file attachment support with base64 encoding
+- Profile-specific data organization for targeted job applications
 
 **Deployment:**
 - Configured for Replit hosting
