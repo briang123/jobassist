@@ -2083,7 +2083,7 @@ Portfolio: ${data.portfolio || ''}`;
                 // Store extracted data separately - DO NOT merge with current data yet
                 this.extractedResumeData = data.data;
                 
-                // Store the resume file for bookmarklet attachment
+                // Store the resume file for Chrome Extension
                 this.storeResumeFile(file, data.data);
                 
                 // Clear any existing preview content
@@ -2105,7 +2105,7 @@ Portfolio: ${data.portfolio || ''}`;
                 // Show detailed preview (preview only, not applied to forms)
                 this.displayExtractedDataPreview(data.data);
                 
-                this.showToast('Document processed successfully! Resume stored for bookmarklet use.', 'success');
+                this.showToast('Document processed successfully! Resume stored for Chrome Extension.', 'success');
             } else {
                 // Show error message
                 successDiv.style.display = 'none';
