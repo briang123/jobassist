@@ -499,7 +499,7 @@
                                                 placeholder="e.g., Leadership & Strategy, DevOps & Release, Tools & Practices">
                                         </div>
                                         <div class="col-md-4">
-                                            <button type="button" class="btn btn-primary" onclick="addSkillCategory()">
+                                            <button type="button" class="btn btn-primary" id="addSkillCategory">
                                                 <i class="fas fa-plus"></i> Add Category
                                             </button>
                                         </div>
@@ -1160,8 +1160,8 @@
                                             <i class="fas fa-file-pdf fa-3x text-danger mb-3"></i>
                                             <h5 class="card-title">Upload PDF Resume</h5>
                                             <p class="card-text">Upload your resume in PDF format and we'll automatically extract your information.</p>
-                                            <input type="file" id="uploadPDF" accept=".pdf" style="display: none;">
-                                            <button class="btn btn-danger" onclick="document.getElementById('uploadPDF').click()">
+                                            <input type="file" id="fileInput" accept=".pdf,.docx,.doc" style="display: none;">
+                                            <button class="btn btn-danger" onclick="document.getElementById('fileInput').click()">
                                                 <i class="fas fa-upload"></i> Choose PDF File
                                             </button>
                                         </div>
@@ -1173,8 +1173,7 @@
                                             <i class="fas fa-file-word fa-3x text-primary mb-3"></i>
                                             <h5 class="card-title">Upload Word Document</h5>
                                             <p class="card-text">Upload your resume in Word format (.docx) for automatic data extraction.</p>
-                                            <input type="file" id="uploadDOCX" accept=".docx,.doc" style="display: none;">
-                                            <button class="btn btn-primary" onclick="document.getElementById('uploadDOCX').click()">
+                                            <button class="btn btn-primary" onclick="document.getElementById('fileInput').click()">
                                                 <i class="fas fa-upload"></i> Choose Word File
                                             </button>
                                         </div>
@@ -1350,7 +1349,7 @@
                                         <div class="col-md-4">
                                             <div class="mb-3">
                                                 <label class="form-label">&nbsp;</label>
-                                                <button class="btn btn-primary d-block w-100" id="addCoverLetter">
+                                                <button class="btn btn-primary d-block w-100" id="createCoverLetter">
                                                     <i class="fas fa-plus"></i> Create Cover Letter
                                                 </button>
                                             </div>

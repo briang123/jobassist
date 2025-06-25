@@ -116,18 +116,89 @@ class JobAutoFiller {
         });
 
         // Profile management
-        document.getElementById('createProfile').addEventListener('click', () => this.createProfile());
-        document.getElementById('duplicateProfile').addEventListener('click', () => this.duplicateProfile());
-        document.getElementById('deleteProfile').addEventListener('click', () => this.deleteProfile());
-        document.getElementById('profileSelector').addEventListener('change', (e) => this.switchProfile(e.target.value));
+        const createProfileBtn = document.getElementById('createProfile');
+        if (createProfileBtn) {
+            createProfileBtn.addEventListener('click', () => this.createProfile());
+        }
+        
+        const duplicateProfileBtn = document.getElementById('duplicateProfile');
+        if (duplicateProfileBtn) {
+            duplicateProfileBtn.addEventListener('click', () => this.duplicateProfile());
+        }
+        
+        const deleteProfileBtn = document.getElementById('deleteProfile');
+        if (deleteProfileBtn) {
+            deleteProfileBtn.addEventListener('click', () => this.deleteProfile());
+        }
+        
+        const profileSelector = document.getElementById('profileSelector');
+        if (profileSelector) {
+            profileSelector.addEventListener('change', (e) => this.switchProfile(e.target.value));
+        }
 
         // Save and load data
-        document.getElementById('saveData').addEventListener('click', () => this.saveDataToServer());
-        document.getElementById('loadData').addEventListener('click', () => this.loadDataFromServer());
+        const saveDataBtn = document.getElementById('saveData');
+        if (saveDataBtn) {
+            saveDataBtn.addEventListener('click', () => this.saveDataToServer());
+        }
+        
+        const loadDataBtn = document.getElementById('loadData');
+        if (loadDataBtn) {
+            loadDataBtn.addEventListener('click', () => this.loadDataFromServer());
+        }
 
         // Export functionality
-        document.getElementById('exportData').addEventListener('click', () => this.exportData());
-        document.getElementById('exportChromeExtension').addEventListener('click', () => this.exportChromeExtensionData());
+        const exportDataBtn = document.getElementById('exportData');
+        if (exportDataBtn) {
+            exportDataBtn.addEventListener('click', () => this.exportData());
+        }
+        
+        const exportChromeExtensionBtn = document.getElementById('exportChromeExtension');
+        if (exportChromeExtensionBtn) {
+            exportChromeExtensionBtn.addEventListener('click', () => this.exportChromeExtensionData());
+        }
+
+        // Add skills button
+        const addSkillBtn = document.getElementById('addSkillCategory');
+        if (addSkillBtn) {
+            addSkillBtn.addEventListener('click', () => this.addSkillCategory());
+        }
+
+        // Add experience button
+        const addExperienceBtn = document.getElementById('addExperience');
+        if (addExperienceBtn) {
+            addExperienceBtn.addEventListener('click', () => this.addExperienceEntry());
+        }
+
+        // Add education button
+        const addEducationBtn = document.getElementById('addEducation');
+        if (addEducationBtn) {
+            addEducationBtn.addEventListener('click', () => this.addEducationEntry());
+        }
+
+        // File upload
+        const fileInput = document.getElementById('fileInput');
+        if (fileInput) {
+            fileInput.addEventListener('change', (e) => this.uploadFile(e));
+        }
+
+        // Create cover letter button
+        const createCoverLetterBtn = document.getElementById('createCoverLetter');
+        if (createCoverLetterBtn) {
+            createCoverLetterBtn.addEventListener('click', () => this.createCoverLetter());
+        }
+
+        // Add custom field button
+        const addCustomFieldBtn = document.getElementById('addCustomField');
+        if (addCustomFieldBtn) {
+            addCustomFieldBtn.addEventListener('click', () => this.addCustomField());
+        }
+
+        // Export checkboxes for preview updates
+        const exportCheckboxes = document.querySelectorAll('#export-tab input[type="checkbox"]');
+        exportCheckboxes.forEach(checkbox => {
+            checkbox.addEventListener('change', () => this.updateExportPreview());
+        });
 
         // Auto-save on form changes
         this.setupAutoSave();
@@ -1594,6 +1665,91 @@ class JobAutoFiller {
         });
     }
 
+    // File upload handling
+    uploadFile(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const allowedTypes = ['application/pdf', 'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'];
+        if (!allowedTypes.includes(file.type)) {
+            alert('Please select a PDF or Word document');
+            event.target.value = '';
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        const uploadButton = document.getElementById('uploadButton');
+        const originalText = uploadButton ? uploadButton.innerHTML : '';
+        
+        if (uploadButton) {
+            uploadButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Processing...';
+            uploadButton.disabled = true;
+        }
+
+        fetch('/upload-data', {
+            method: 'POST',
+            body: formData
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                // Store the resume file for Chrome Extension
+                this.storeResumeFile(file, data.data);
+                
+                // Show detailed preview (preview only, not applied to forms)
+                this.displayExtractedDataPreview(data.data);
+                
+                this.showToast('Document processed successfully! Resume stored for Chrome Extension.', 'success');
+            } else {
+                this.showToast('Error processing document: ' + (data.error || 'Unknown error'), 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Upload error:', error);
+            this.showToast('Upload failed. Please try again.', 'error');
+        })
+        .finally(() => {
+            if (uploadButton) {
+                uploadButton.innerHTML = originalText;
+                uploadButton.disabled = false;
+            }
+            event.target.value = '';
+        });
+    }
+
+    storeResumeFile(file, extractedData) {
+        if (!this.currentProfile) {
+            // If no profile exists, create a default one
+            const profileName = 'Default Profile';
+            this.profiles[profileName] = {
+                name: profileName,
+                experience: [],
+                skills: {},
+                createdAt: new Date().toISOString(),
+                lastModified: new Date().toISOString()
+            };
+            this.currentProfile = profileName;
+        }
+
+        // Store the file reference in current profile
+        if (!this.profiles[this.currentProfile].resumeFiles) {
+            this.profiles[this.currentProfile].resumeFiles = [];
+        }
+
+        this.profiles[this.currentProfile].resumeFiles.push({
+            filename: file.name,
+            originalName: file.name,
+            uploadedAt: new Date().toISOString(),
+            extractedData: extractedData
+        });
+
+        this.saveToLocalStorage();
+        this.renderResumeFiles();
+        this.updateProfileStats();
+    }
+
     // Resume file management
     attachResumeFile(event) {
         const file = event.target.files[0];
@@ -2568,6 +2724,43 @@ class JobAutoFiller {
 document.addEventListener('DOMContentLoaded', () => {
     new JobAutoFiller();
 });
+
+// Global functions for onclick handlers in HTML
+function addExperienceEntry() {
+    if (window.app) {
+        window.app.addExperienceEntry();
+    }
+}
+
+function addEducationEntry() {
+    if (window.app) {
+        window.app.addEducationEntry();
+    }
+}
+
+function addSkillCategory() {
+    if (window.app) {
+        window.app.addSkillCategory();
+    }
+}
+
+function uploadFile() {
+    if (window.app) {
+        window.app.uploadFile();
+    }
+}
+
+function createCoverLetter() {
+    if (window.app) {
+        window.app.createCoverLetter();
+    }
+}
+
+function exportResume(format) {
+    if (window.app) {
+        window.app.exportResume(format);
+    }
+}
 
 // Make functions available globally for onclick handlers
 window.app = null;
