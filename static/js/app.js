@@ -194,6 +194,22 @@ class JobAutoFiller {
             addCustomFieldBtn.addEventListener('click', () => this.addCustomField());
         }
 
+        // Resume export buttons
+        const exportMarkdownBtn = document.getElementById('exportMarkdown');
+        if (exportMarkdownBtn) {
+            exportMarkdownBtn.addEventListener('click', () => this.exportResume('md'));
+        }
+
+        const exportPDFBtn = document.getElementById('exportPDF');
+        if (exportPDFBtn) {
+            exportPDFBtn.addEventListener('click', () => this.exportResume('pdf'));
+        }
+
+        const exportDOCXBtn = document.getElementById('exportDOCX');
+        if (exportDOCXBtn) {
+            exportDOCXBtn.addEventListener('click', () => this.exportResume('docx'));
+        }
+
         // Export checkboxes for preview updates
         const exportCheckboxes = document.querySelectorAll('#export-tab input[type="checkbox"]');
         exportCheckboxes.forEach(checkbox => {
@@ -956,6 +972,19 @@ class JobAutoFiller {
     addSkillCategory(categoryName = '', skillsList = '') {
         const container = document.getElementById('skillsContainer');
         if (!container) return;
+
+        // Get category name from input if not provided
+        if (!categoryName) {
+            const categoryInput = document.getElementById('newSkillCategoryName');
+            categoryName = categoryInput ? categoryInput.value.trim() : '';
+            if (!categoryName) {
+                categoryName = 'New Skills Category';
+            }
+            // Clear the input
+            if (categoryInput) {
+                categoryInput.value = '';
+            }
+        }
         
         const categoryDiv = document.createElement('div');
         categoryDiv.className = 'skill-category card mb-3';
