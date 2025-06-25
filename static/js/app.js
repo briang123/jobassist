@@ -28,7 +28,6 @@ class JobAutoFiller {
         this.bindEvents();
         this.loadFromLocalStorage();
         this.cleanupDefaultProfile(); // Remove any leftover default profile data
-        this.loadProfiles();
         this.populateProfileSelector();
         this.populateExportProfileSelector();
         this.updateDataPreview();

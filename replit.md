@@ -4,6 +4,77 @@
 
 The Job Application Auto-Filler is a web-based application designed to help users store and manage their job application data efficiently. It provides a clean, tabbed interface for entering personal information, work experience, education, and skills that can be easily exported and reused across multiple job applications.
 
+## User Experience & Features
+
+### What This App Does for Users
+
+**Streamlines Job Application Process**: The app eliminates the repetitive task of filling out the same information across multiple job applications by storing all your data in one organized location.
+
+**Profile-Based Organization**: Users can create multiple professional profiles (e.g., "Software Engineer," "Project Manager," "Data Analyst") with tailored experience descriptions and skill sets for different types of positions.
+
+**Intelligent Resume Processing**: Upload PDF or Word resumes and the app automatically extracts and organizes your information into structured fields, saving hours of manual data entry.
+
+**Chrome Extension Ready**: All data exports in a format specifically designed for seamless import into a companion Chrome Extension for automated form filling on job sites.
+
+### Core Features
+
+**1. Multi-Profile Management**
+- Create unlimited professional profiles for different career paths
+- Each profile maintains its own work experience descriptions and skills
+- Share personal information, education, and compliance data across all profiles
+- Duplicate profiles to create variations for similar roles
+
+**2. Comprehensive Data Collection**
+- Personal contact information with privacy-conscious resume exports
+- Detailed work experience with rich text descriptions and reordering capabilities
+- Education history with GPA and graduation details
+- Skills organized by categories with drag-and-drop reordering
+- Government compliance questions for federal and contractor positions
+- Unemployment benefits certification questions for benefit claims
+- Custom fields for specialized information (LinkedIn summaries, portfolio links, etc.)
+
+**3. Resume Import & Processing**
+- Supports PDF and Word document uploads
+- Automatic extraction of personal information, work experience, education, and skills
+- Professional summary detection and organization
+- Preview extracted data before applying to forms
+- Stores resume files with profiles for Chrome Extension use
+
+**4. Cover Letter Management**
+- Create and manage multiple cover letters per profile
+- Template system for reusable cover letter formats
+- Automatic placeholder replacement (dates, names, contact info)
+- Export to PDF and Word formats with professional formatting
+- Set default templates for quick cover letter creation
+
+**5. Professional Resume Export**
+- Generate ATS-optimized resumes in Markdown, PDF, and Word formats
+- Clean, employer-friendly formatting optimized for applicant tracking systems
+- Proper section ordering (Professional Summary → Experience → Education → Skills)
+- Privacy-conscious address handling (excludes street address from exports)
+
+**6. Chrome Extension Integration**
+- Export all data in Chrome Extension compatible JSON format
+- Include resume file references for automated uploads
+- Profile-specific exports for targeted job applications
+- Comprehensive data structure for maximum compatibility
+
+### How It Helps Users
+
+**Time Savings**: Eliminates repetitive data entry across multiple job applications and platforms.
+
+**Consistency**: Ensures consistent presentation of qualifications across all applications.
+
+**Organization**: Keeps all job search materials organized in one central location.
+
+**Flexibility**: Adapts to different job types through profile-based customization.
+
+**Compliance**: Handles complex government and contractor application requirements automatically.
+
+**Professional Presentation**: Generates properly formatted, ATS-friendly resumes and cover letters.
+
+**Privacy Protection**: Gives users control over what information to include in exports and applications.
+
 ## System Architecture
 
 This is a client-server web application built with Chrome Extension integration focus:
@@ -188,6 +259,10 @@ Changelog:
 - June 19, 2025: Fixed "Unexpected end of input" JavaScript syntax errors in custom bookmarklets by implementing base64 encoding for data serialization and enhanced string escaping for all user values to prevent code injection and malformed JavaScript generation
 - June 23, 2025: Replaced Auto-Fill Tools tab with Chrome Extension Integration tab for enhanced security and compatibility - now focuses on data export functionality for companion Chrome Extension
 - June 25, 2025: Removed all bookmarklet references from codebase and updated documentation to focus purely on Chrome Extension integration for better security and user experience
+- June 25, 2025: Fixed JavaScript errors preventing add buttons from working - restored full functionality for adding work experience, education entries, and skill categories
+- June 25, 2025: Updated mobile navigation and back-to-top button functionality after code cleanup
+- June 25, 2025: Fixed file upload handling for resume imports and ensured proper event handler binding for all interactive elements
+- June 25, 2025: Added comprehensive user experience documentation describing app features and benefits from user perspective
 - June 23, 2025: Added comprehensive Chrome Extension export functionality that formats all user data (profiles, personal info, education, government questions, cover letters, templates) in Chrome Extension compatible JSON format for seamless import
 - June 23, 2025: Updated government questions section with comprehensive 25+ field collection covering all federal employment requirements including eligibility, citizenship, work authorization, federal employment history, preferences, security clearance, education qualifications, location preferences, salary information, voluntary self-identification, veteran status, and disability status per user requirements
 - June 23, 2025: Added dedicated Unemployment Benefits Questions section with comprehensive weekly/bi-weekly certification questions covering work search activities, availability, income reporting, status changes, job search activities, and additional certification requirements for unemployment benefit claims
