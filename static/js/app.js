@@ -37,7 +37,6 @@ class JobAutoFiller {
         this.loadCoverLetters();
         this.loadCoverLetterTemplates();
         this.addCopyButtonsToTextareas();
-        this.setupBookmarklets();
         
         // Initialize export preview
         setTimeout(() => {
@@ -45,9 +44,8 @@ class JobAutoFiller {
             this.setupCustomFieldButton();
         }, 200);
         
-        // Load custom bookmarklets after DOM is ready
+        // Load resume files for Chrome Extension
         setTimeout(() => {
-            this.loadCustomBookmarkletsFromStorage();
             this.renderResumeFiles();
             
             // Add debug and recovery functions
@@ -2664,7 +2662,7 @@ Portfolio: ${data.portfolio || ''}`;
                 this.loadCustomFields();
                 this.updateDataPreview();
                 this.updateExportPreview();
-                this.setupBookmarklets();
+
                 
                 // Force refresh of all tabs
                 setTimeout(() => {
@@ -3225,85 +3223,13 @@ Portfolio: ${data.portfolio || ''}`;
         container.innerHTML = html;
     }
 
-    // Bookmarklet Functions
-    setupBookmarklets() {
-        // Setup predefined bookmarklets
-        const personalBookmarklet = document.getElementById('personalInfoBookmarklet');
-        const governmentBookmarklet = document.getElementById('governmentBookmarklet');
-        const greenhouseBookmarklet = document.getElementById('greenhouseBookmarklet');
-        const customFieldsBookmarklet = document.getElementById('customFieldsBookmarklet');
-        const allFieldsBookmarklet = document.getElementById('allFieldsBookmarklet');
-        const formAnalyzerBookmarklet = document.getElementById('formAnalyzerBookmarklet');
 
-        if (personalBookmarklet) {
-            personalBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('personal');
-        }
-        if (governmentBookmarklet) {
-            governmentBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('government');
-        }
-        if (greenhouseBookmarklet) {
-            greenhouseBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('greenhouse');
-        }
-        if (customFieldsBookmarklet) {
-            customFieldsBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('custom');
-        }
-        if (allFieldsBookmarklet) {
-            allFieldsBookmarklet.href = 'javascript:' + this.generateBookmarkletCode('all');
-        }
-        if (formAnalyzerBookmarklet) {
-            formAnalyzerBookmarklet.href = 'javascript:' + this.generateFormAnalyzerBookmarklet();
-        }
-        
-        // Regenerate custom bookmarklets from localStorage
-        this.regenerateCustomBookmarklets();
-    }
-    
-    regenerateCustomBookmarklets() {
-        // Load from storage first if not already loaded
-        if (!this.customBookmarklets) {
-            this.loadCustomBookmarkletsFromStorage();
-        }
-        
-        if (!this.customBookmarklets || Object.keys(this.customBookmarklets).length === 0) {
-            this.renderSavedBookmarklets();
-            return;
-        }
-        
-        // Update all saved custom bookmarklets with fresh code
-        Object.keys(this.customBookmarklets).forEach(bookmarkletId => {
-            const bookmarklet = this.customBookmarklets[bookmarkletId];
-            if (bookmarklet && bookmarklet.mappings) {
-                // Regenerate the code with current data
-                const newCode = this.generateCustomBookmarkletCode(bookmarklet.mappings);
-                bookmarklet.code = newCode;
-                bookmarklet.updatedAt = new Date().toISOString();
-            }
-        });
-        
-        // Save updated bookmarklets back to localStorage
-        this.saveCustomBookmarkletsToStorage();
-        
-        // Re-render the saved bookmarklets with updated hrefs
-        this.renderSavedBookmarklets();
-    }
 
-    generateBookmarkletCode(type) {
-        this.collectData();
-        const currentProfile = this.currentProfile && this.profiles[this.currentProfile] ? this.profiles[this.currentProfile] : null;
-        
-        let fillScript = '';
-        
-        if (type === 'personal' || type === 'all') {
-            fillScript += this.generatePersonalFillScript(this.data.personal);
-        }
+
         
         if (type === 'government' || type === 'all') {
-            fillScript += this.generateGovernmentFillScript(this.data.government);
-        }
         
         if (type === 'greenhouse') {
-            fillScript += this.generateGreenhouseFillScript(this.data.personal, this.data.government);
-        }
         
         if (type === 'custom' || type === 'all') {
             fillScript += this.generateCustomFillScript(this.data.custom, currentProfile);
@@ -3314,100 +3240,7 @@ Portfolio: ${data.portfolio || ''}`;
         return 'javascript:' + encodeURIComponent(bookmarkletCode);
     }
 
-    generatePersonalFillScript(personalData) {
-        if (!personalData) return '';
-        
-        return `
-        // Fill name fields
-        fillField([
-            'input[name*="name"]:not([name*="company"]):not([name*="last"])',
-            'input[id*="first"]:not([id*="company"])',
-            'input[placeholder*="First name" i]'
-        ], '${personalData.firstName || ''}');
-        
-        fillField([
-            'input[name*="last"]',
-            'input[id*="last"]',
-            'input[placeholder*="Last name" i]'
-        ], '${personalData.lastName || ''}');
-        
-        fillField([
-            'input[name*="full"]:not([name*="company"])',
-            'input[id*="full"]:not([id*="company"])',
-            'input[placeholder*="Full name" i]'
-        ], '${(personalData.firstName + ' ' + personalData.lastName).trim()}');
 
-        // Fill contact fields
-        fillField([
-            'input[name*="email"]',
-            'input[id*="email"]',
-            'input[type="email"]'
-        ], '${personalData.email || ''}');
-        
-        fillField([
-            'input[name*="phone"]',
-            'input[id*="phone"]',
-            'input[type="tel"]'
-        ], '${personalData.phone || ''}');
-
-        // Fill address fields
-        fillField([
-            'input[name*="address"]:not([name*="email"])',
-            'input[id*="address"]:not([id*="email"])',
-            'input[placeholder*="address" i]:not([placeholder*="email" i])'
-        ], '${personalData.address || ''}');
-        
-        fillField([
-            'input[name*="city"]',
-            'input[id*="city"]',
-            'input[placeholder*="city" i]'
-        ], '${personalData.city || ''}');
-        
-        fillField([
-            'input[name*="state"]',
-            'input[id*="state"]',
-            'select[name*="state"]',
-            'select[id*="state"]'
-        ], '${personalData.state || ''}');
-        
-        fillField([
-            'input[name*="zip"]',
-            'input[name*="postal"]',
-            'input[id*="zip"]',
-            'input[id*="postal"]'
-        ], '${personalData.zipCode || ''}');
-
-        // Fill professional links
-        fillField([
-            'input[name*="linkedin"]',
-            'input[id*="linkedin"]',
-            'input[placeholder*="linkedin" i]'
-        ], '${personalData.linkedin || ''}');
-        
-        fillField([
-            'input[name*="website"]',
-            'input[name*="portfolio"]',
-            'input[id*="website"]',
-            'input[id*="portfolio"]'
-        ], '${personalData.website || ''}');
-        `;
-    }
-
-    generateGovernmentFillScript(governmentData) {
-        if (!governmentData) return '';
-        
-        let script = '';
-        
-        if (governmentData.workAuthorization) {
-            script += `
-            selectOption([
-                'select[name*="authorization"]',
-                'select[id*="authorization"]',
-                'select[name*="eligible"]',
-                'select[id*="eligible"]'
-            ], '${governmentData.workAuthorization}');
-            `;
-        }
 
         if (governmentData.veteranStatus) {
             script += `
@@ -3503,17 +3336,6 @@ Portfolio: ${data.portfolio || ''}`;
         return script;
     }
 
-    generateGreenhouseFillScript(personalData, governmentData) {
-        if (!personalData && !governmentData) return '';
-        
-        let script = 'const fillByLabel=(labelText,value)=>{if(!value)return;const labels=Array.from(document.querySelectorAll("label"));const targetLabel=labels.find(label=>label.textContent.trim()===labelText||label.textContent.trim()===labelText+"*");if(targetLabel){let input=null;if(targetLabel.getAttribute("for")){input=document.getElementById(targetLabel.getAttribute("for"));}if(!input){input=targetLabel.nextElementSibling;if(!input||(!input.matches("input")&&!input.matches("select")&&!input.matches("textarea"))){const parent=targetLabel.parentElement;if(parent){input=parent.querySelector("input, select, textarea");}}}if(input&&!input.value){if(input.tagName==="SELECT"){const options=Array.from(input.options);const matchingOption=options.find(option=>option.value.toLowerCase().includes(value.toLowerCase())||option.textContent.toLowerCase().includes(value.toLowerCase()));if(matchingOption){matchingOption.selected=true;input.selectedIndex=matchingOption.index;input.value=matchingOption.value;input.focus();input.dispatchEvent(new Event("focus",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));input.dispatchEvent(new Event("blur",{bubbles:true}));input.dispatchEvent(new MouseEvent("mousedown",{bubbles:true}));input.dispatchEvent(new MouseEvent("mouseup",{bubbles:true}));input.dispatchEvent(new MouseEvent("click",{bubbles:true}));setTimeout(()=>{input.dispatchEvent(new Event("input",{bubbles:true}));matchingOption.dispatchEvent(new MouseEvent("click",{bubbles:true}));},50);}}else{input.value=value;input.focus();input.dispatchEvent(new Event("input",{bubbles:true}));input.dispatchEvent(new Event("change",{bubbles:true}));input.dispatchEvent(new Event("blur",{bubbles:true}));}}}};';
-        
-        // Fill personal information using exact Greenhouse labels
-        if (personalData) {
-            if (personalData.firstName) {
-                const safeName = (personalData.firstName || '').replace(/"/g, '\\"').replace(/'/g, "\\'");
-                script += `fillByLabel("First Name","${safeName}");`;
-            }
             if (personalData.lastName) {
                 const safeName = (personalData.lastName || '').replace(/"/g, '\\"').replace(/'/g, "\\'");
                 script += `fillByLabel("Last Name","${safeName}");`;
@@ -3657,8 +3479,6 @@ function copyBookmarkletCode(type) {
     if (type === 'analyzer') {
         code = autoFiller.generateFormAnalyzerBookmarklet();
     } else {
-        code = autoFiller.generateBookmarkletCode(type);
-    }
     
     navigator.clipboard.writeText(code).then(() => {
         autoFiller.showToast(`${type.charAt(0).toUpperCase() + type.slice(1)} bookmarklet code copied to clipboard!`, 'success');
