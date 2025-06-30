@@ -1711,6 +1711,13 @@ class JobAutoFiller {
         });
     }
 
+    copyTextareaToClipboard(fieldId) {
+        const textarea = document.getElementById(fieldId);
+        if (textarea) {
+            this.copyToClipboard(textarea);
+        }
+    }
+
     // File upload handling
     uploadFile(event) {
         const file = event.target.files[0];
@@ -2883,7 +2890,7 @@ class JobAutoFiller {
 
 // Initialize the application when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
-    new JobAutoFiller();
+    window.app = new JobAutoFiller();
 });
 
 // Global functions for onclick handlers in HTML
@@ -2923,10 +2930,8 @@ function exportResume(format) {
     }
 }
 
-// Make functions available globally for onclick handlers
-window.app = null;
-
-// Initialize the application when the page loads
-document.addEventListener('DOMContentLoaded', function() {
-    window.app = new JobAutoFiller();
-});
+function removeSkillCategory(categoryKey) {
+    if (window.app) {
+        window.app.removeSkillCategory(categoryKey);
+    }
+}
