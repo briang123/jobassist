@@ -209,6 +209,30 @@ class JobAutoFiller {
             exportDOCXBtn.addEventListener('click', () => this.exportResume('docx'));
         }
 
+        // Profile import file input
+        const importProfileFile = document.getElementById('importProfileFile');
+        if (importProfileFile) {
+            importProfileFile.addEventListener('change', (e) => this.importProfileData(e));
+        }
+
+        // Data file input for regular data import
+        const dataFileInput = document.getElementById('dataFileInput');
+        if (dataFileInput) {
+            dataFileInput.addEventListener('change', (e) => this.uploadData(e));
+        }
+
+        // Profile import file input
+        const importProfileFile = document.getElementById('importProfileFile');
+        if (importProfileFile) {
+            importProfileFile.addEventListener('change', (e) => this.importProfileData(e));
+        }
+
+        // Data file input for regular data import
+        const dataFileInput = document.getElementById('dataFileInput');
+        if (dataFileInput) {
+            dataFileInput.addEventListener('change', (e) => this.uploadData(e));
+        }
+
         // Export checkboxes for preview updates
         const exportCheckboxes = document.querySelectorAll('#export-tab input[type="checkbox"]');
         exportCheckboxes.forEach(checkbox => {
@@ -1940,10 +1964,123 @@ class JobAutoFiller {
         });
     }
 
+    // Profile import functionality
+    importProfileData(event) {
+        const file = event.target.files[0];
+        
+        if (!file) {
+            return;
+        }
+        
+        if (!file.name.toLowerCase().endsWith('.json')) {
+            alert('Please select a JSON file');
+            event.target.value = '';
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = (e) => {
+            try {
+                const data = JSON.parse(e.target.result);
+                
+                // Import the data (same logic as uploadData but focused on profile import)
+                if (data.profiles) {
+                    // Full data export - import all profiles
+                    Object.assign(this.profiles, data.profiles);
+                    
+                    if (data.sharedData) {
+                        this.data = {...this.data, ...data.sharedData};
+                    }
+                    if (data.customFields) {
+                        this.customFields = {...this.customFields, ...data.customFields};
+                    }
+                    if (data.custom) {
+                        this.data.custom = {...this.data.custom, ...data.custom};
+                    }
+                    if (data.coverLetters) {
+                        this.coverLetters = {...this.coverLetters, ...data.coverLetters};
+                    }
+                    if (data.coverLetterTemplates) {
+                        this.coverLetterTemplates = {...this.coverLetterTemplates, ...data.coverLetterTemplates};
+                    }
+                    
+                    // Switch to first imported profile if no current profile
+                    if (!this.currentProfile) {
+                        const profileNames = Object.keys(data.profiles);
+                        if (profileNames.length > 0) {
+                            this.currentProfile = profileNames[0];
+                            this.loadProfileData();
+                        }
+                    }
+                    
+                    this.showToast(`Imported ${Object.keys(data.profiles).length} profiles successfully!`, 'success');
+                } else {
+                    // Single profile export
+                    const profileName = data.profileName || data.name || 'Imported Profile';
+                    
+                    // Ensure unique profile name
+                    let uniqueName = profileName;
+                    let counter = 1;
+                    while (this.profiles[uniqueName]) {
+                        uniqueName = `${profileName} (${counter})`;
+                        counter++;
+                    }
+                    
+                    this.profiles[uniqueName] = {
+                        name: uniqueName,
+                        experience: data.experience || [],
+                        skills: data.skills || {},
+                        professionalSummary: data.professionalSummary || '',
+                        createdAt: new Date().toISOString(),
+                        lastModified: new Date().toISOString()
+                    };
+                    
+                    // Import shared data if available
+                    if (data.personal) this.data.personal = {...this.data.personal, ...data.personal};
+                    if (data.education) this.data.education = [...(this.data.education || []), ...(data.education || [])];
+                    if (data.government) this.data.government = {...this.data.government, ...data.government};
+                    if (data.unemployment) this.data.unemployment = {...this.data.unemployment, ...data.unemployment};
+                    if (data.customFields) this.customFields = {...this.customFields, ...data.customFields};
+                    if (data.custom) this.data.custom = {...this.data.custom, ...data.custom};
+                    if (data.coverLetters) this.coverLetters = {...this.coverLetters, ...data.coverLetters};
+                    if (data.coverLetterTemplates) this.coverLetterTemplates = {...this.coverLetterTemplates, ...data.coverLetterTemplates};
+                    
+                    // Switch to the imported profile
+                    this.currentProfile = uniqueName;
+                    this.loadProfileData();
+                    
+                    this.showToast(`Profile "${uniqueName}" imported successfully!`, 'success');
+                }
+                
+                this.saveToLocalStorage();
+                this.populateFields();
+                this.populateProfileSelector();
+                this.loadCustomFields();
+                this.loadCoverLetters();
+                this.loadCoverLetterTemplates();
+                this.updateDataPreview();
+                this.updateExportPreview();
+                this.updateProfileStats();
+                this.updateProfileDisplay();
+                
+                // Force UI refresh
+                setTimeout(() => {
+                    this.addCopyButtonsToTextareas();
+                }, 200);
+                
+            } catch (error) {
+                console.error('Import error:', error);
+                alert('Error importing profile. Please check that this is a valid JSON file exported from this application.');
+            }
+        };
+        
+        reader.readAsText(file);
+        event.target.value = '';
+    }
+
     // Import/Export functionality
-    uploadData() {
-        const fileInput = document.getElementById('dataFileInput');
-        const file = fileInput.files[0];
+    uploadData(event) {
+        const file = event ? event.target.files[0] : null;
         
         if (!file) {
             alert('Please select a file to upload');
@@ -2018,7 +2155,9 @@ class JobAutoFiller {
         };
         
         reader.readAsText(file);
-        fileInput.value = '';
+        if (event) {
+            event.target.value = '';
+        }
     }
 
     displayExtractedDataPreview(extractedData) {
