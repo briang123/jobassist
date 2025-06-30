@@ -215,22 +215,16 @@ class JobAutoFiller {
             importProfileFile.addEventListener('change', (e) => this.importProfileData(e));
         }
 
-        // Data file input for regular data import
-        const dataFileInput = document.getElementById('dataFileInput');
-        if (dataFileInput) {
-            dataFileInput.addEventListener('change', (e) => this.uploadData(e));
+        // Import JSON complete backup file input
+        const importJSONFile = document.getElementById('importJSON');
+        if (importJSONFile) {
+            importJSONFile.addEventListener('change', (e) => this.uploadData(e));
         }
 
-        // Profile import file input
-        const importProfileFile = document.getElementById('importProfileFile');
-        if (importProfileFile) {
-            importProfileFile.addEventListener('change', (e) => this.importProfileData(e));
-        }
-
-        // Data file input for regular data import
-        const dataFileInput = document.getElementById('dataFileInput');
-        if (dataFileInput) {
-            dataFileInput.addEventListener('change', (e) => this.uploadData(e));
+        // Export JSON button
+        const exportJSONBtn = document.getElementById('exportJSON');
+        if (exportJSONBtn) {
+            exportJSONBtn.addEventListener('click', () => this.exportData());
         }
 
         // Export checkboxes for preview updates
@@ -2931,3 +2925,8 @@ function exportResume(format) {
 
 // Make functions available globally for onclick handlers
 window.app = null;
+
+// Initialize the application when the page loads
+document.addEventListener('DOMContentLoaded', function() {
+    window.app = new JobAutoFiller();
+});
