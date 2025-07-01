@@ -1984,39 +1984,65 @@ class JobAutoFiller {
             try {
                 const data = JSON.parse(e.target.result);
                 
-                // Import the data (same logic as uploadData but focused on profile import)
-                if (data.profiles) {
-                    // Full data export - import all profiles
-                    Object.assign(this.profiles, data.profiles);
+                console.log('Importing profile data:', data);
+                
+                // Handle different data formats
+                if (data.profiles && typeof data.profiles === 'object') {
+                    // Full data export with multiple profiles
+                    console.log('Importing multiple profiles:', Object.keys(data.profiles));
                     
+                    // Merge profiles
+                    Object.entries(data.profiles).forEach(([profileName, profileData]) => {
+                        // Ensure unique profile name
+                        let uniqueName = profileName;
+                        let counter = 1;
+                        while (this.profiles[uniqueName]) {
+                            uniqueName = `${profileName} (${counter})`;
+                            counter++;
+                        }
+                        
+                        this.profiles[uniqueName] = {
+                            name: uniqueName,
+                            experience: profileData.experience || [],
+                            skills: profileData.skills || {},
+                            professionalSummary: profileData.professionalSummary || '',
+                            description: profileData.description || '',
+                            resumeFiles: profileData.resumeFiles || [],
+                            createdAt: profileData.createdAt || new Date().toISOString(),
+                            lastModified: new Date().toISOString()
+                        };
+                    });
+                    
+                    // Import shared data
                     if (data.sharedData) {
-                        this.data = {...this.data, ...data.sharedData};
+                        if (data.sharedData.personal) this.data.personal = {...this.data.personal, ...data.sharedData.personal};
+                        if (data.sharedData.education) this.data.education = [...(this.data.education || []), ...(data.sharedData.education || [])];
+                        if (data.sharedData.government) this.data.government = {...this.data.government, ...data.sharedData.government};
+                        if (data.sharedData.unemployment) this.data.unemployment = {...this.data.unemployment, ...data.sharedData.unemployment};
+                        if (data.sharedData.customFields) this.customFields = {...this.customFields, ...data.sharedData.customFields};
+                        if (data.sharedData.custom) this.data.custom = {...this.data.custom, ...data.sharedData.custom};
                     }
-                    if (data.customFields) {
-                        this.customFields = {...this.customFields, ...data.customFields};
-                    }
-                    if (data.custom) {
-                        this.data.custom = {...this.data.custom, ...data.custom};
-                    }
-                    if (data.coverLetters) {
-                        this.coverLetters = {...this.coverLetters, ...data.coverLetters};
-                    }
-                    if (data.coverLetterTemplates) {
-                        this.coverLetterTemplates = {...this.coverLetterTemplates, ...data.coverLetterTemplates};
-                    }
+                    
+                    // Import other data
+                    if (data.customFields) this.customFields = {...this.customFields, ...data.customFields};
+                    if (data.custom) this.data.custom = {...this.data.custom, ...data.custom};
+                    if (data.coverLetters) this.coverLetters = {...this.coverLetters, ...data.coverLetters};
+                    if (data.coverLetterTemplates) this.coverLetterTemplates = {...this.coverLetterTemplates, ...data.coverLetterTemplates};
                     
                     // Switch to first imported profile if no current profile
-                    if (!this.currentProfile) {
+                    if (!this.currentProfile || !this.profiles[this.currentProfile]) {
                         const profileNames = Object.keys(data.profiles);
                         if (profileNames.length > 0) {
                             this.currentProfile = profileNames[0];
-                            this.loadProfileData();
                         }
                     }
                     
                     this.showToast(`Imported ${Object.keys(data.profiles).length} profiles successfully!`, 'success');
-                } else {
-                    // Single profile export
+                    
+                } else if (data.profileName || data.name || data.experience || data.skills) {
+                    // Single profile export or legacy format
+                    console.log('Importing single profile');
+                    
                     const profileName = data.profileName || data.name || 'Imported Profile';
                     
                     // Ensure unique profile name
@@ -2032,13 +2058,20 @@ class JobAutoFiller {
                         experience: data.experience || [],
                         skills: data.skills || {},
                         professionalSummary: data.professionalSummary || '',
+                        description: data.description || '',
+                        resumeFiles: data.resumeFiles || [],
                         createdAt: new Date().toISOString(),
                         lastModified: new Date().toISOString()
                     };
                     
                     // Import shared data if available
                     if (data.personal) this.data.personal = {...this.data.personal, ...data.personal};
-                    if (data.education) this.data.education = [...(this.data.education || []), ...(data.education || [])];
+                    if (data.education) {
+                        // Merge education arrays, avoiding duplicates
+                        const existingEducation = this.data.education || [];
+                        const newEducation = data.education || [];
+                        this.data.education = [...existingEducation, ...newEducation];
+                    }
                     if (data.government) this.data.government = {...this.data.government, ...data.government};
                     if (data.unemployment) this.data.unemployment = {...this.data.unemployment, ...data.unemployment};
                     if (data.customFields) this.customFields = {...this.customFields, ...data.customFields};
@@ -2048,11 +2081,19 @@ class JobAutoFiller {
                     
                     // Switch to the imported profile
                     this.currentProfile = uniqueName;
-                    this.loadProfileData();
                     
                     this.showToast(`Profile "${uniqueName}" imported successfully!`, 'success');
+                    
+                } else {
+                    throw new Error('Invalid data format - no profiles or profile data found');
                 }
                 
+                // Load profile data if current profile is set
+                if (this.currentProfile && this.profiles[this.currentProfile]) {
+                    this.loadProfileData();
+                }
+                
+                // Save and refresh UI
                 this.saveToLocalStorage();
                 this.populateFields();
                 this.populateProfileSelector();
@@ -2067,6 +2108,8 @@ class JobAutoFiller {
                 // Force UI refresh
                 setTimeout(() => {
                     this.addCopyButtonsToTextareas();
+                    // Switch to personal tab to show imported data
+                    this.switchTab('personal');
                 }, 200);
                 
             } catch (error) {
@@ -2646,6 +2689,79 @@ class JobAutoFiller {
         document.body.removeChild(a);
         
         this.showToast('Chrome Extension data exported successfully!', 'success');
+    }
+
+    exportResume(format) {
+        this.collectData();
+        
+        if (!this.currentProfile || !this.profiles[this.currentProfile]) {
+            this.showToast('Please select a profile to export resume', 'error');
+            return;
+        }
+        
+        const profile = this.profiles[this.currentProfile];
+        
+        // Prepare data for export including professional summary
+        const exportData = {
+            personal: this.data.personal || {},
+            experience: profile.experience || [],
+            education: this.data.education || [],
+            skills: profile.skills || {},
+            professionalSummary: profile.professionalSummary || '',
+            government: this.data.government || {},
+            unemployment: this.data.unemployment || {},
+            custom: this.data.custom || {}
+        };
+        
+        // Set loading state for the button
+        const button = event ? event.target : document.getElementById(`export${format.toUpperCase()}`);
+        if (button) {
+            const originalText = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+            button.disabled = true;
+            
+            // Reset button after export
+            setTimeout(() => {
+                button.innerHTML = originalText;
+                button.disabled = false;
+            }, 3000);
+        }
+        
+        // Send to server for processing
+        fetch(`/api/export/${format}`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(exportData)
+        })
+        .then(response => {
+            if (response.ok) {
+                return response.blob();
+            }
+            throw new Error('Export failed');
+        })
+        .then(blob => {
+            // Create download link
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            
+            const name = `${this.data.personal?.firstName || ''} ${this.data.personal?.lastName || ''}`.trim() || 'Resume';
+            const extension = format === 'md' ? 'md' : format === 'pdf' ? 'pdf' : 'docx';
+            a.download = `${name.replace(/\s+/g, '_')}_Resume.${extension}`;
+            
+            document.body.appendChild(a);
+            a.click();
+            URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            this.showToast(`Resume exported as ${format.toUpperCase()} successfully!`, 'success');
+        })
+        .catch(error => {
+            console.error('Export error:', error);
+            this.showToast('Failed to export resume. Please try again.', 'error');
+        });
     }
 
     populateExportProfileSelector() {
