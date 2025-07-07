@@ -1276,6 +1276,42 @@ def export_resume(format_type):
         app.logger.error(f"Error exporting resume: {str(e)}")
         return jsonify({'error': 'Failed to export resume'}), 500
 
+@app.route('/reimport-resume-file/<filename>', methods=['POST'])
+def reimport_resume_file(filename):
+    """Re-import a resume file by filename, extract and parse its data, and return as JSON."""
+    try:
+        # Secure the filename to prevent directory traversal
+        safe_filename = secure_filename(filename)
+        file_path = os.path.join(app.config['UPLOAD_FOLDER'], safe_filename)
+        if not os.path.exists(file_path):
+            return jsonify({'error': 'File not found'}), 404
+
+        # Determine file extension
+        file_ext = safe_filename.rsplit('.', 1)[-1].lower()
+        if file_ext not in ['pdf', 'docx', 'doc']:
+            return jsonify({'error': 'Invalid file type. Only PDF and DOCX files are supported.'}), 400
+
+        # Extract text from file
+        if file_ext == 'pdf':
+            text = extract_text_from_pdf(file_path)
+        elif file_ext in ['docx', 'doc']:
+            text = extract_text_from_docx(file_path)
+        else:
+            return jsonify({'error': 'Unsupported file type'}), 400
+
+        # Parse resume data
+        data = parse_resume_data(text)
+
+        return jsonify({
+            'success': True,
+            'data': data,
+            'extracted_text': text[:500] + '...' if len(text) > 500 else text,
+            'message': f'Resume data re-imported successfully from {file_ext.upper()} file'
+        })
+    except Exception as e:
+        app.logger.error(f"Error re-importing resume file: {str(e)}")
+        return jsonify({'error': f'Failed to re-import resume file: {str(e)}'}), 500
+
 @app.route('/api/health')
 def health_check():
     """Health check endpoint."""

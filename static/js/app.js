@@ -1789,7 +1789,7 @@ class JobAutoFiller {
       uploadButton.disabled = true;
     }
 
-    fetch('/upload-data', {
+    fetch('/api/upload-data', {
       method: 'POST',
       body: formData,
     })
