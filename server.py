@@ -21,6 +21,7 @@ from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, Tabl
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from io import BytesIO
+import dateutil.parser
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'job-autofiller-secret-key-2024')
@@ -69,8 +70,32 @@ def extract_text_from_docx(file_path):
     except Exception as e:
         raise Exception(f"Failed to extract text from DOCX: {str(e)}")
 
+def clean_pdf_artifacts(text):
+    # Remove common PDF artifacts like (cid: 127), (cid:xxx), and non-printable chars
+    text = re.sub(r'\(cid: ?\d+\)', '', text)
+    text = re.sub(r'[\x00-\x1F\x7F-\x9F]', '', text)  # Remove non-printable ASCII
+    text = text.replace('\u2022', '•').replace('\u25CF', '•')  # Normalize bullets
+    text = text.replace('\uf0b7', '•')  # Another bullet variant
+    return text.strip()
+
+def normalize_date(date_str):
+    """Convert various date formats to YYYY-MM. If only year, use YYYY-01."""
+    if not date_str or not isinstance(date_str, str):
+        return ''
+    try:
+        dt = dateutil.parser.parse(date_str, fuzzy=True, default=None)
+        if dt:
+            return dt.strftime('%Y-%m')
+    except Exception:
+        # Try to extract year manually
+        year_match = re.search(r'(19|20)\d{2}', date_str)
+        if year_match:
+            return f"{year_match.group(0)}-01"
+    return ''
+
 def parse_resume_data(text):
-    """Parse resume text and extract structured data."""
+    """Parse resume text and extract structured data (robust, flexible headings, preserves bullets, with debug prints, and UI-compatible skills/categories)."""
+    lines = [line.strip() for line in text.split('\n') if line.strip()]
     data = {
         'personal': {},
         'experience': [],
@@ -78,283 +103,202 @@ def parse_resume_data(text):
         'skills': {},
         'custom': {}
     }
-    
-    # Extract email
-    email_match = re.search(r'\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b', text)
-    if email_match:
-        data['personal']['email'] = email_match.group()
-    
-    # Extract phone number
-    phone_patterns = [
-        r'\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}',
-        r'\+?1?[-.\s]?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}'
-    ]
-    for pattern in phone_patterns:
-        phone_match = re.search(pattern, text)
-        if phone_match:
-            data['personal']['phone'] = phone_match.group()
-            break
-    
-    # Extract professional summary first
-    summary_patterns = [
-        r'(?:PROFESSIONAL\s+)?SUMMARY\s*:?\s*(.*?)(?=\n[A-Z\s]{3,}:|\nEXPERIENCE|\nEDUCATION|\nSKILLS|\Z)',
-        r'(?:PROFESSIONAL\s+)?PROFILE\s*:?\s*(.*?)(?=\n[A-Z\s]{3,}:|\nEXPERIENCE|\nEDUCATION|\nSKILLS|\Z)',
-        r'OBJECTIVE\s*:?\s*(.*?)(?=\n[A-Z\s]{3,}:|\nEXPERIENCE|\nEDUCATION|\nSKILLS|\Z)',
-        r'ABOUT\s*:?\s*(.*?)(?=\n[A-Z\s]{3,}:|\nEXPERIENCE|\nEDUCATION|\nSKILLS|\Z)'
-    ]
-    
-    for pattern in summary_patterns:
-        summary_match = re.search(pattern, text, re.DOTALL | re.IGNORECASE)
-        if summary_match:
-            summary_text = summary_match.group(1).strip()
-            # Clean up the summary text
-            summary_lines = [line.strip() for line in summary_text.split('\n') if line.strip()]
-            if summary_lines:
-                data['custom']['professional_summary'] = ' '.join(summary_lines)
-                break
 
-    # Extract name (first line or after common name indicators)
-    lines = text.strip().split('\n')
-    name_line = ""
-    for line in lines[:5]:  # Check first 5 lines
-        line = line.strip()
-        if line and not any(keyword in line.lower() for keyword in ['resume', 'cv', 'curriculum', 'vitae']):
-            # Skip lines that are obviously not names
-            if not re.search(r'@|\d{3}[-.\s]\d{3}[-.\s]\d{4}|http|www', line):
-                name_line = line
-                break
-    
-    if name_line:
-        # Try to split name into first and last
-        name_parts = name_line.split()
-        if len(name_parts) >= 2:
-            data['personal']['firstName'] = name_parts[0]
-            data['personal']['lastName'] = ' '.join(name_parts[1:])
-        elif len(name_parts) == 1:
-            data['personal']['firstName'] = name_parts[0]
-    
-    # Extract LinkedIn
-    linkedin_match = re.search(r'linkedin\.com/in/[^\s]+', text, re.IGNORECASE)
-    if linkedin_match:
-        data['personal']['linkedin'] = 'https://' + linkedin_match.group() if not linkedin_match.group().startswith('http') else linkedin_match.group()
-    
-    # Extract GitHub
-    github_match = re.search(r'github\.com/[^\s]+', text, re.IGNORECASE)
-    if github_match:
-        data['personal']['portfolio'] = 'https://' + github_match.group() if not github_match.group().startswith('http') else github_match.group()
-    
-    # Extract location (city, state)
-    location_patterns = [
-        r'([A-Za-z\s]+),\s*([A-Z]{2})\s*,?\s*(\d{5})?',
-        r'([A-Za-z\s]+),\s*([A-Za-z\s]+)\s*,?\s*(\d{5})?'
-    ]
-    for pattern in location_patterns:
-        location_match = re.search(pattern, text)
-        if location_match:
-            data['personal']['city'] = location_match.group(1).strip()
-            data['personal']['state'] = location_match.group(2).strip()
-            if location_match.group(3):
-                data['personal']['zipCode'] = location_match.group(3)
-            break
-    
-    # Extract skills with dynamic categories and preserve formatting
-    skills_section = re.search(r'SKILLS?\s*:?\s*(.*?)(?=\nEXPERIENCE|\nEDUCATION|\Z)', text, re.DOTALL | re.IGNORECASE)
-    if skills_section:
-        skills_text = skills_section.group(1).strip()
-        
-        # Split skills into dynamic categories
-        skill_categories = {}
-        current_category = None
-        current_content = []
-        lines = skills_text.split('\n')
-        
-        for line in lines:
-            line = line.strip()
-            if not line:
-                continue
-                
-            # Check if this line is a category header
-            category_patterns = [
-                r'^([A-Za-z\s&\-\+]+)\s*:\s*$',  # "Technical Skills:"
-                r'^([A-Za-z\s&\-\+]+\s+Skills?):?\s*$',  # "Technical Skills" or "Soft Skills"
-                r'^([A-Za-z\s&\-\+]+\s+(Strategy|Release|Practices|Management|Tools)):?\s*$'  # "DevOps & Release"
-            ]
-            
-            category_found = False
-            for pattern in category_patterns:
-                category_match = re.match(pattern, line, re.IGNORECASE)
-                if category_match:
-                    # Save previous category if exists
-                    if current_category and current_content:
-                        category_key = current_category.lower().replace(' ', '_').replace('&', 'and').replace('-', '_').replace('+', 'plus')
-                        skill_categories[category_key] = {
-                            'title': current_category,
-                            'content': '\n'.join(current_content)
-                        }
-                    
-                    # Start new category
-                    current_category = category_match.group(1).strip()
-                    current_content = []
-                    category_found = True
-                    break
-            
-            if not category_found and current_category:
-                # This is content for the current category - preserve bullet points
-                if line.startswith('●'):
-                    current_content.append(line)
-                elif line.startswith('•'):
-                    current_content.append(line.replace('•', '●'))
-                elif line and not line.startswith(('-', '*')):
-                    # Add bullet point if not present
-                    current_content.append('● ' + line)
-                else:
-                    current_content.append(line)
-        
-        # Save the last category
-        if current_category and current_content:
-            category_key = current_category.lower().replace(' ', '_').replace('&', 'and').replace('-', '_').replace('+', 'plus')
-            skill_categories[category_key] = {
-                'title': current_category,
-                'content': '\n'.join(current_content)
-            }
-        
-        # Convert skill categories to the expected format
-        for category_key, category_data in skill_categories.items():
-            if category_data['content']:
-                data['skills'][category_key] = category_data['content']
-    
-    # Extract work experience by searching for job entries throughout the entire text
-    # Look for lines that match various job header patterns
-    job_patterns = [
-        # Handle job titles with & and company names with LLC - most specific patterns first
-        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
-        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)\s*\|\s*(.+)$',
-        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
-        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*(\d{4}\s*[–\-]\s*\d{4})\s*\|\s*(.+)$',
-        # Original patterns with location after |
-        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
-        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)\s*\|\s*(.+)$',
-        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})\s*\|\s*(.+)$',
-        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*\d{4})\s*\|\s*(.+)$',
-        # Patterns without location
-        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
-        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)$',
-        r'^([^,]+(?:\s+&\s+[^,]+)?),\s*([^,]+(?:\s+\([^)]+\))?(?:,\s+LLC)?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
-        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
-        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*([A-Za-z]+\.?\s+\d{4}\s*[–\-]\s*Present)$',
-        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*[A-Za-z]+\.?\s+\d{4})$',
-        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*\d{4})$',
-        r'^([^,]+),\s*([^,]+(?:\s+\([^)]+\))?),\s*(\d{4}\s*[–\-]\s*Present)$'
-    ]
-    
-    lines = text.split('\n')
-    current_job = None
-    job_description = []
-    in_experience_section = False
-    
+    # DEBUG: Print all extracted lines with their line numbers
+    print("\n--- EXTRACTED LINES ---")
+    for idx, line in enumerate(lines):
+        print(f"{idx}: '{line}'")
+    print("--- END EXTRACTED LINES ---\n")
+
+    # 1. Personal Info Extraction (first 6 lines, scan for URLs)
+    url_lines = lines[:6]
+    for line in url_lines:
+        if 'linkedin.com' in line:
+            match = re.search(r'(https?://[\w./-]*linkedin[\w./-]*)', line)
+            if match:
+                data['personal']['linkedin'] = match.group(1)
+        if 'github.com' in line:
+            match = re.search(r'(https?://[\w./-]*github[\w./-]*)', line)
+            if match:
+                data['personal']['portfolio'] = match.group(1)
+        match = re.search(r'(https?://[\w./-]+)', line)
+        if match and 'linkedin' not in match.group(1) and 'github' not in match.group(1):
+            data['personal']['website'] = match.group(1)
+    # Name and title
+    if lines:
+        data['personal']['firstName'] = lines[0].split()[0]
+        data['personal']['lastName'] = ' '.join(lines[0].split()[1:]) if len(lines[0].split()) > 1 else ''
+    if len(lines) > 1:
+        data['personal']['title'] = lines[1]
+    if len(lines) > 2:
+        contact_line = lines[2]
+        phone_match = re.search(r'(\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4})', contact_line)
+        if phone_match:
+            data['personal']['phone'] = phone_match.group(1)
+        email_match = re.search(r'([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})', contact_line)
+        if email_match:
+            data['personal']['email'] = email_match.group(1)
+        city_state_zip = re.findall(r'([A-Za-z ]+),\s*([A-Z]{2}),\s*(\d{5})', contact_line)
+        if city_state_zip:
+            data['personal']['city'] = city_state_zip[0][0].strip()
+            data['personal']['state'] = city_state_zip[0][1].strip()
+            data['personal']['zipCode'] = city_state_zip[0][2].strip()
+
+    # 2. Robust Section Heading Detection
+    heading_map = {
+        'PROFESSIONAL SUMMARY': 'summary',
+        'SUMMARY': 'summary',
+        'PROFILE': 'summary',
+        'OBJECTIVE': 'summary',
+        'SKILLS': 'skills',
+        'EXPERIENCE': 'experience',
+        'WORK EXPERIENCE': 'experience',
+        'PROFESSIONAL EXPERIENCE': 'experience',
+        'EMPLOYMENT HISTORY': 'experience',
+        'EDUCATION': 'education',
+        'EDUCATIONAL BACKGROUND': 'education',
+        'ACADEMIC HISTORY': 'education',
+    }
+    section_indices = []  # List of (section_type, line_index, heading_text)
+    print("\n--- DETECTED HEADINGS ---")
     for i, line in enumerate(lines):
-        line = line.strip()
-        
-        # Check if we're entering the experience section
-        if re.match(r'^EXPERIENCE\s*$', line, re.IGNORECASE):
-            in_experience_section = True
-            continue
-        
-        # Check if we're leaving the experience section
-        if in_experience_section and re.match(r'^(EDUCATION|SKILLS|CERTIFICATIONS)\s*$', line, re.IGNORECASE):
-            # Save the last job before leaving experience section
-            if current_job:
-                current_job['description'] = '\n'.join(job_description).strip()
-                data['experience'].append(current_job)
-                current_job = None
-                job_description = []
-            break
-        
-        if not line:
-            continue
-        
-        # Look for job header pattern using multiple patterns, but only in experience section
-        job_match = None
-        if in_experience_section:
-            for pattern in job_patterns:
-                job_match = re.match(pattern, line)
-                if job_match:
+        norm = line.strip().replace(':', '').upper()
+        if norm in heading_map:
+            print(f"HEADING at {i}: '{line}' (normalized: '{norm}') -> {heading_map[norm]}")
+            section_indices.append((heading_map[norm], i, norm))
+        else:
+            for key in heading_map:
+                if norm.startswith(key):
+                    print(f"HEADING at {i}: '{line}' (normalized: '{norm}') -> {heading_map[key]} (via startswith)")
+                    section_indices.append((heading_map[key], i, key))
                     break
-        
-        if job_match and in_experience_section:
-            # Save previous job if exists
-            if current_job:
-                # Preserve bullet points and formatting - join with newlines
-                current_job['description'] = '\n'.join(job_description).strip()
-                data['experience'].append(current_job)
-            
-            # Extract job details
-            title = job_match.group(1).strip()
-            company = job_match.group(2).strip()
-            dates = job_match.group(3).strip()
-            
-            # Check if location was captured (4th group exists)
-            location = ""
-            if len(job_match.groups()) >= 4 and job_match.group(4):
-                location = job_match.group(4).strip()
-            
-            # Parse dates
-            date_parts = re.split(r'[–\-]', dates)
-            start_date = date_parts[0].strip() if date_parts else ""
-            end_date = date_parts[1].strip() if len(date_parts) > 1 else ""
-            
-            current_job = {
-                'title': title,
-                'company': company,
-                'startDate': start_date,
-                'endDate': end_date,
-                'type': 'Full-time',
-                'location': location
-            }
-            job_description = []
-        
-        elif in_experience_section and current_job and (line.startswith('●') or line.startswith('•') or line.startswith('-') or line.startswith('*')):
-            # Add bullet point to job description
-            job_description.append(line)
-        
-        elif in_experience_section and current_job and not re.match(r'^[A-Z\s]+$', line) and len(line) > 5:
-            # Add other descriptive content - lower threshold to capture more text
-            job_description.append(line)
-    
-    # Save the last job if we didn't hit another section
-    if current_job:
-        # Preserve bullet points and formatting - join with newlines
-        current_job['description'] = '\n'.join(job_description).strip()
-        data['experience'].append(current_job)
-    
-    # Extract education section
-    edu_section = re.search(r'EDUCATION\s*:?\s*(.*?)(?=\n[A-Z]{2,}|\Z)', text, re.DOTALL | re.IGNORECASE)
-    if edu_section:
-        edu_text = edu_section.group(1)
-        
-        # Look for degree patterns
-        degree_pattern = r'([A-Za-z\s]+(?:degree|of|in)\s+[A-Za-z\s,]+),?\s*(\d{4})?'
-        degree_matches = re.finditer(degree_pattern, edu_text, re.IGNORECASE)
-        
-        for degree_match in degree_matches:
-            degree_info = degree_match.group(1).strip()
-            year = degree_match.group(2) if degree_match.group(2) else ""
-            
-            # Try to extract institution
-            institution_match = re.search(r'([A-Za-z\s]+(?:University|College|Institute|School))', edu_text, re.IGNORECASE)
-            institution = institution_match.group(1).strip() if institution_match else ""
-            
-            data['education'].append({
-                'degree': degree_info,
-                'institution': institution,
-                'field': '',
-                'startYear': '',
-                'endYear': year,
-                'gpa': '',
-                'location': '',
-                'details': ''
+    print("--- END DETECTED HEADINGS ---\n")
+    section_indices.append(('end', len(lines), 'END'))
+
+    # 3. Extract section content
+    section_content = {}
+    for idx in range(len(section_indices)-1):
+        section_type, start, _ = section_indices[idx]
+        next_start = section_indices[idx+1][1]
+        section_content[section_type] = lines[start+1:next_start]
+
+    # 4. Parse each section
+    # Professional Summary
+    if 'summary' in section_content:
+        summary_lines = section_content['summary']
+        # If there are no empty lines, merge all lines into a single paragraph
+        if '' not in summary_lines:
+            summary_text = ' '.join(summary_lines).strip()
+        else:
+            # If there are empty lines, treat them as paragraph breaks
+            paragraphs = []
+            para = []
+            for line in summary_lines:
+                if line == '':
+                    if para:
+                        paragraphs.append(' '.join(para))
+                        para = []
+                else:
+                    para.append(line)
+            if para:
+                paragraphs.append(' '.join(para))
+            summary_text = '\n\n'.join(paragraphs).strip()
+        data['professionalSummary'] = summary_text
+    # Skills
+    if 'skills' in section_content:
+        skills_lines = section_content['skills']
+        current_category = None
+        category_content = []
+        for idx, line in enumerate(skills_lines + ['']):
+            # New category if line ends with 'Skills:'
+            cat_match = re.match(r'(.+ Skills):$', line)
+            if cat_match:
+                # Save previous category
+                if current_category and category_content:
+                    data['skills'][current_category] = '\n'.join(category_content)
+                current_category = cat_match.group(1).strip()
+                category_content = []
+            elif current_category:
+                # Stop at next section heading (shouldn't happen in skills block, but just in case)
+                if line in heading_map or re.match(r'.+ Skills:$', line):
+                    continue
+                elif line:
+                    category_content.append(line)
+            # End of section: save last category
+            if idx == len(skills_lines):
+                if current_category and category_content:
+                    data['skills'][current_category] = '\n'.join(category_content)
+    # Experience
+    if 'experience' in section_content:
+        job = {}
+        job_desc = []
+        for line in section_content['experience'] + ['']:
+            header_match = re.match(r'^(.*?),(.*?),(.*?\d{4}.*)$', line)
+            if header_match:
+                if job:
+                    job['description'] = '\n'.join(job_desc).strip()
+                    # Normalize and map keys for frontend
+                    data['experience'].append({
+                        'jobTitle': job.get('title', ''),
+                        'company': job.get('company', ''),
+                        'startDate': normalize_date(job.get('startDate', '')),
+                        'endDate': normalize_date(job.get('endDate', '')),
+                        'current': job.get('endDate', '').lower() in ['present', 'current'],
+                        'description': job.get('description', '')
+                    })
+                    job = {}
+                    job_desc = []
+                job['title'] = header_match.group(1).strip()
+                job['company'] = header_match.group(2).strip()
+                date_range = header_match.group(3).strip()
+                date_match = re.match(r'(.+?)\s*[–-]\s*(.+)', date_range)
+                if date_match:
+                    job['startDate'] = date_match.group(1).strip()
+                    job['endDate'] = date_match.group(2).strip()
+                else:
+                    job['startDate'] = date_range
+                    job['endDate'] = ''
+            elif line and (line.startswith(('●', '•', '-', '*')) or job_desc):
+                if line.startswith(('●', '•', '-', '*')):
+                    job_desc.append(line)
+                else:
+                    if job_desc:
+                        job_desc[-1] += ' ' + line
+                    else:
+                        job_desc.append(line)
+        if job:
+            job['description'] = '\n'.join(job_desc).strip()
+            data['experience'].append({
+                'jobTitle': job.get('title', ''),
+                'company': job.get('company', ''),
+                'startDate': normalize_date(job.get('startDate', '')),
+                'endDate': normalize_date(job.get('endDate', '')),
+                'current': job.get('endDate', '').lower() in ['present', 'current'],
+                'description': job.get('description', '')
             })
-    
+    # Education
+    if 'education' in section_content:
+        degree = ''
+        institution = ''
+        year = ''
+        for line in section_content['education']:
+            deg_match = re.search(r'(Bachelor|Master|PhD|Associate)[^,]*', line, re.IGNORECASE)
+            if deg_match:
+                degree = deg_match.group(0)
+            # Improved: match full line if it contains a school keyword
+            if re.search(r'(University|College|Institute|School)', line, re.IGNORECASE):
+                institution = line.strip()
+            year_match = re.search(r'(19|20)\d{2}', line)
+            if year_match:
+                year = year_match.group(0)
+        if degree or institution or year:
+            data['education'].append({
+                'degree': degree,
+                'school': institution,
+                'graduationDate': normalize_date(year),
+                'gpa': ''
+            })
+
     return data
 
 @app.route('/')
@@ -828,11 +772,11 @@ def generate_markdown_resume(data):
     if education:
         md_content.append("## Education\n\n")
         for edu in education:
-            if edu.get('degree') and edu.get('school'):
+            if edu.get('degree') and edu.get('institution'):
                 # Format: Degree | School | Date
-                edu_parts = [edu['degree'], edu['school']]
-                if edu.get('graduationDate'):
-                    edu_parts.append(edu['graduationDate'])
+                edu_parts = [edu['degree'], edu['institution']]
+                if edu.get('endYear'):
+                    edu_parts.append(edu['endYear'])
                 
                 md_content.append(f"{' | '.join(edu_parts)}\n")
                 

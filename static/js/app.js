@@ -642,6 +642,12 @@ class JobAutoFiller {
       }
     });
 
+    // Populate professional summary
+    const summaryElement = document.getElementById('professionalSummary');
+    if (summaryElement) {
+      summaryElement.value = this.data.professionalSummary || '';
+    }
+
     // Populate experience fields
     this.renderExperienceEntries();
 
@@ -1819,101 +1825,24 @@ class JobAutoFiller {
             this.storeResumeFile(file, data.data);
             this.populateProfileSelector();
             this.updateProfileDisplay();
-            this.showToast(`Added resume as new profile: ${uniqueName}`, 'success');
-            this.displayExtractedDataPreview(data.data);
+            // --- Apply extracted data directly ---
+            this.applyExtractedResumeData(data.data);
+            this.showToast(
+              `Added resume as new profile and applied extracted data: ${uniqueName}`,
+              'success',
+            );
             return;
           }
           // Show modal to ask user if they want to add as new profile or replace current
           this._pendingResumeFile = file;
           this._pendingExtractedData = data.data;
-
-          // Set modal message with current profile name
-          const modalMsg = document.getElementById('resumeImportProfileModalMessage');
-          let currentProfileName = this.currentProfile || 'No profile selected';
-          if (
-            this.currentProfile &&
-            this.profiles &&
-            this.profiles[this.currentProfile] &&
-            this.profiles[this.currentProfile].name
-          ) {
-            currentProfileName = this.profiles[this.currentProfile].name;
-          }
-          modalMsg.innerHTML = `You are currently working on profile: <strong>${currentProfileName}</strong>.<br><br>Would you like to <strong>add this resume as a new profile</strong> (recommended), or <strong>replace the current profile</strong> with the imported resume?`;
-
-          // Reset modal radio to default
-          document.getElementById('addNewProfileOption').checked = true;
-          document.getElementById('replaceCurrentProfileOption').checked = false;
-
-          // Show the modal
-          const modal = new bootstrap.Modal(document.getElementById('resumeImportProfileModal'));
-          modal.show();
-
-          // Set up confirm/cancel handlers (remove previous listeners first)
-          const confirmBtn = document.getElementById('resumeImportProfileConfirmBtn');
-          const cancelBtn = document.getElementById('resumeImportProfileCancelBtn');
-          if (this._resumeImportModalHandlers) {
-            confirmBtn.removeEventListener('click', this._resumeImportModalHandlers.confirm);
-            cancelBtn.removeEventListener('click', this._resumeImportModalHandlers.cancel);
-          }
-
-          this._resumeImportModalHandlers = {
-            confirm: () => {
-              // Determine user choice
-              const addNew = document.getElementById('addNewProfileOption').checked;
-              if (addNew) {
-                // Suggest a new profile name based on file name and time
-                const baseName = file.name.replace(/\.[^/.]+$/, '');
-                const timestamp = new Date().toLocaleString();
-                let suggestedName = `${baseName} (${timestamp})`;
-                // Ensure unique name
-                let uniqueName = suggestedName;
-                let counter = 1;
-                while (this.profiles && this.profiles[uniqueName]) {
-                  uniqueName = `${suggestedName} (${counter})`;
-                  counter++;
-                }
-                this.profiles[uniqueName] = {
-                  name: uniqueName,
-                  experience: [],
-                  skills: {},
-                  createdAt: new Date().toISOString(),
-                  lastModified: new Date().toISOString(),
-                };
-                this.currentProfile = uniqueName;
-                this.storeResumeFile(this._pendingResumeFile, this._pendingExtractedData);
-                this.populateProfileSelector();
-                this.updateProfileDisplay();
-                this.showToast(`Added resume as new profile: ${uniqueName}`, 'success');
-              } else {
-                // Replace current profile (just store resume file in current profile)
-                this.storeResumeFile(this._pendingResumeFile, this._pendingExtractedData);
-                this.showToast('Resume added to current profile.', 'success');
-              }
-              // Show preview as before
-              this.displayExtractedDataPreview(this._pendingExtractedData);
-              // Hide modal
-              const modalEl = document.getElementById('resumeImportProfileModal');
-              const modalInstance = bootstrap.Modal.getInstance(modalEl);
-              if (modalInstance) modalInstance.hide();
-              // Clean up
-              this._pendingResumeFile = null;
-              this._pendingExtractedData = null;
-            },
-            cancel: () => {
-              // Hide modal and abort
-              const modalEl = document.getElementById('resumeImportProfileModal');
-              const modalInstance = bootstrap.Modal.getInstance(modalEl);
-              if (modalInstance) modalInstance.hide();
-              this._pendingResumeFile = null;
-              this._pendingExtractedData = null;
-              this.showToast('Resume import cancelled.', 'info');
-            },
-          };
-          confirmBtn.addEventListener('click', this._resumeImportModalHandlers.confirm);
-          cancelBtn.addEventListener('click', this._resumeImportModalHandlers.cancel);
-        } else {
-          this.showToast('Error processing document: ' + (data.error || 'Unknown error'), 'error');
+          // --- Apply extracted data directly to current profile ---
+          this.applyExtractedResumeData(data.data);
+          this.showToast('Resume added to current profile and extracted data applied.', 'success');
+          // (Skip preview/modal logic)
+          return;
         }
+        this.showToast('Failed to extract data from resume.', 'error');
       })
       .catch((error) => {
         console.error('Upload error:', error);
@@ -2357,8 +2286,8 @@ class JobAutoFiller {
         // Force UI refresh
         setTimeout(() => {
           this.addCopyButtonsToTextareas();
-          // Switch to personal tab to show imported data
-          this.switchTab('personal');
+          // Redirect to profile page/tab
+          this.switchTab('profiles');
         }, 200);
       } catch (error) {
         console.error('Import error:', error);
@@ -2386,8 +2315,33 @@ class JobAutoFiller {
       try {
         const data = JSON.parse(e.target.result);
 
-        // Import the data
-        if (data.profiles) {
+        // If this is a resume import (not a full backup), create a new profile named after job title
+        if (!data.profiles) {
+          // If importing into an existing profile, do not set name/description
+          if (this.currentProfile && this.profiles[this.currentProfile]) {
+            // ... existing code ...
+            this.loadProfileData();
+            this.updateProfileDisplay();
+          } else {
+            // Use job title from resume header or fallback
+            const profileName =
+              data.personal && data.personal.title ? data.personal.title : 'Imported Profile';
+            const profileDescription = data.professionalSummary || '';
+            this.profiles[profileName] = {
+              name: profileName,
+              description: profileDescription,
+              experience: data.experience || [],
+              skills: data.skills || {},
+              professionalSummary: data.professionalSummary || '',
+              createdAt: new Date().toISOString(),
+              lastModified: new Date().toISOString(),
+            };
+            // ... existing code ...
+            this.currentProfile = profileName;
+            this.loadProfileData();
+            this.updateProfileDisplay();
+          }
+        } else {
           // Full data export
           this.profiles = data.profiles;
           this.data = data.sharedData || {};
@@ -2401,28 +2355,6 @@ class JobAutoFiller {
             this.currentProfile = profileNames[0];
             this.loadProfileData();
           }
-        } else {
-          // Single profile export
-          const profileName = data.profileName || 'Imported Profile';
-          this.profiles[profileName] = {
-            name: profileName,
-            experience: data.experience || [],
-            skills: data.skills || {},
-            professionalSummary: data.professionalSummary || '',
-            createdAt: new Date().toISOString(),
-            lastModified: new Date().toISOString(),
-          };
-
-          // Import shared data
-          if (data.personal) this.data.personal = data.personal;
-          if (data.education) this.data.education = data.education;
-          if (data.government) this.data.government = data.government;
-          if (data.unemployment) this.data.unemployment = data.unemployment;
-          if (data.customFields) this.customFields = { ...this.customFields, ...data.customFields };
-          if (data.custom) this.data.custom = { ...this.data.custom, ...data.custom };
-
-          this.currentProfile = profileName;
-          this.loadProfileData();
         }
 
         this.saveToLocalStorage();
@@ -2438,9 +2370,9 @@ class JobAutoFiller {
 
         this.showToast('Data imported successfully!', 'success');
 
-        // Force refresh of all tabs
+        // Redirect to profile page/tab
         setTimeout(() => {
-          this.switchTab('personal');
+          this.switchTab('profiles');
         }, 100);
       } catch (error) {
         console.error('Import error:', error);
@@ -3140,16 +3072,9 @@ class JobAutoFiller {
             break;
 
           case 'skills':
-            if (
-              this.currentProfile &&
-              this.profiles[this.currentProfile] &&
-              this.profiles[this.currentProfile].skills
-            ) {
-              const skills = this.profiles[this.currentProfile].skills;
-              const skillCount = Object.keys(skills).length;
-              preview += `<h6><i class="fas fa-cogs"></i> Skills (${skillCount} categories)</h6>`;
-              Object.entries(skills).forEach(([category, skillList]) => {
-                const skills = Array.isArray(skillList) ? skillList.join(', ') : skillList;
+            if (this.data.skills && Object.keys(this.data.skills).length > 0) {
+              preview += `<h6><i class="fas fa-cogs"></i> Skills (${Object.keys(this.data.skills).length} categories)</h6>`;
+              Object.entries(this.data.skills).forEach(([category, skills]) => {
                 preview += `<p><strong>${category}:</strong> ${skills}</p>`;
               });
             } else {
@@ -3159,28 +3084,22 @@ class JobAutoFiller {
             break;
 
           case 'government':
-            if (this.data.government && Object.keys(this.data.government).length > 0) {
-              const govCount = Object.values(this.data.government).filter((v) => v).length;
-              preview += `<h6><i class="fas fa-clipboard-check"></i> Government Questions (${govCount} answered)</h6>`;
+            if (Object.keys(this.data.government).length > 0) {
+              preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
               Object.entries(this.data.government).forEach(([key, value]) => {
-                if (value) {
-                  preview += `<p><strong>${key}:</strong> ${value}</p>`;
-                }
+                preview += `<p><strong>${key}:</strong> ${value}</p>`;
               });
             } else {
               preview +=
-                '<h6><i class="fas fa-clipboard-check"></i> Government Questions</h6><p class="text-muted">No data available</p>';
+                '<h6><i class="fas fa-building"></i> Government Compliance</h6><p class="text-muted">No data available</p>';
             }
             break;
 
           case 'unemployment':
-            if (this.data.unemployment && Object.keys(this.data.unemployment).length > 0) {
-              const unempCount = Object.values(this.data.unemployment).filter((v) => v).length;
-              preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits (${unempCount} answered)</h6>`;
+            if (Object.keys(this.data.unemployment).length > 0) {
+              preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
               Object.entries(this.data.unemployment).forEach(([key, value]) => {
-                if (value) {
-                  preview += `<p><strong>${key}:</strong> ${value}</p>`;
-                }
+                preview += `<p><strong>${key}:</strong> ${value}</p>`;
               });
             } else {
               preview +=
@@ -3188,54 +3107,44 @@ class JobAutoFiller {
             }
             break;
 
-          case 'customfields':
-            if (this.customFields && Object.keys(this.customFields).length > 0) {
-              const customCount = Object.keys(this.customFields).length;
-              preview += `<h6><i class="fas fa-plus-circle"></i> Custom Fields (${customCount} fields)</h6>`;
+          case 'customFields':
+            if (Object.keys(this.customFields).length > 0) {
+              preview += `<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6>`;
               Object.entries(this.customFields).forEach(([fieldId, field]) => {
-                const value = this.data.custom[fieldId] || '';
-                preview += `<p><strong>${field.name}:</strong> ${value || 'No value set'}</p>`;
+                preview += `<p><strong>${field.name}:</strong> ${field.description}</p>`;
               });
             } else {
               preview +=
-                '<h6><i class="fas fa-plus-circle"></i> Custom Fields</h6><p class="text-muted">No data available</p>';
+                '<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6><p class="text-muted">No data available</p>';
             }
             break;
 
-          case 'coverletters':
-            if (this.coverLetters && Object.keys(this.coverLetters).length > 0) {
-              const letterCount = Object.keys(this.coverLetters).length;
-              preview += `<h6><i class="fas fa-file-alt"></i> Cover Letters (${letterCount} letters)</h6>`;
+          case 'coverLetters':
+            if (Object.keys(this.coverLetters).length > 0) {
+              preview += `<h6><i class="fas fa-envelope"></i> Cover Letters</h6>`;
               Object.entries(this.coverLetters).forEach(([letterId, letter]) => {
-                preview += `<p><strong>${letter.name}</strong></p>`;
+                preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
               });
             } else {
               preview +=
-                '<h6><i class="fas fa-file-alt"></i> Cover Letters</h6><p class="text-muted">No data available</p>';
+                '<h6><i class="fas fa-envelope"></i> Cover Letters</h6><p class="text-muted">No data available</p>';
             }
             break;
 
           case 'templates':
-            if (this.coverLetterTemplates && Object.keys(this.coverLetterTemplates).length > 0) {
-              const templateCount = Object.keys(this.coverLetterTemplates).length;
-              preview += `<h6><i class="fas fa-bookmark"></i> Cover Letter Templates (${templateCount} templates)</h6>`;
+            if (Object.keys(this.coverLetterTemplates).length > 0) {
+              preview += `<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6>`;
               Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
-                preview += `<p><strong>${template.name}</strong>${template.isDefault ? ' (Default)' : ''}</p>`;
+                preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
               });
             } else {
               preview +=
-                '<h6><i class="fas fa-bookmark"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';
+                '<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';
             }
             break;
         }
-
-        preview += '<hr>';
       }
     });
-
-    if (!preview) {
-      preview = '<p class="text-muted">Select sections to export to see preview</p>';
-    }
 
     previewElement.innerHTML = preview;
   }
@@ -3278,6 +3187,46 @@ class JobAutoFiller {
     toastElement.addEventListener('hidden.bs.toast', () => {
       toastElement.remove();
     });
+  }
+
+  // Add a new method to apply all extracted data at once:
+  applyExtractedResumeData(extractedData) {
+    if (!extractedData) return;
+    // Personal Info
+    if (extractedData.personal) {
+      this.data.personal = { ...this.data.personal, ...extractedData.personal };
+    }
+    // Experience
+    if (extractedData.experience) {
+      this.data.experience = [...extractedData.experience];
+    }
+    // Education
+    if (extractedData.education) {
+      this.data.education = [...extractedData.education];
+    }
+    // Skills
+    if (extractedData.skills) {
+      this.data.skills = { ...extractedData.skills };
+    }
+    // Professional Summary (if present)
+    if (extractedData.professionalSummary) {
+      this.data.professionalSummary = extractedData.professionalSummary;
+      // Optionally add to custom fields if you want
+      const summaryFieldId = 'professional_summary';
+      if (!this.customFields[summaryFieldId]) {
+        this.customFields[summaryFieldId] = {
+          name: 'Professional Summary',
+          value: extractedData.professionalSummary,
+        };
+      } else {
+        this.customFields[summaryFieldId].value = extractedData.professionalSummary;
+      }
+    }
+    // Save and update UI
+    this.saveToLocalStorage();
+    this.populateFields();
+    this.updateProfileStats();
+    this.updateProfileDisplay();
   }
 }
 
