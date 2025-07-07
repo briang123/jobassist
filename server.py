@@ -209,18 +209,20 @@ def parse_resume_data(text):
         skills_lines = section_content['skills']
         current_category = None
         category_content = []
+        # Enhanced: recognize lines that look like category headings (e.g., 'Leadership & Strategy:', 'Technical Skills:', etc.)
         for idx, line in enumerate(skills_lines + ['']):
-            # New category if line ends with 'Skills:'
-            cat_match = re.match(r'(.+ Skills):$', line)
+            # New category if line ends with 'Skills:' or matches 'X & Y:' or 'X:' (bolded headings)
+            cat_match = re.match(r'(.+?)( Skills)?:$', line)
             if cat_match:
                 # Save previous category
                 if current_category and category_content:
                     data['skills'][current_category] = '\n'.join(category_content)
+                # Use the full heading as the category name (strip colon)
                 current_category = cat_match.group(1).strip()
                 category_content = []
             elif current_category:
                 # Stop at next section heading (shouldn't happen in skills block, but just in case)
-                if line in heading_map or re.match(r'.+ Skills:$', line):
+                if line in heading_map or re.match(r'.+ Skills:$', line) or re.match(r'.+:$', line):
                     continue
                 elif line:
                     category_content.append(line)
