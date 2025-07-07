@@ -1796,16 +1796,121 @@ class JobAutoFiller {
       .then((response) => response.json())
       .then((data) => {
         if (data.success) {
-          // Store the resume file for Chrome Extension
-          this.storeResumeFile(file, data.data);
+          // If there are no profiles, just create a new profile and import directly
+          if (!this.profiles || Object.keys(this.profiles).length === 0) {
+            const baseName = file.name.replace(/\.[^/.]+$/, '');
+            const timestamp = new Date().toLocaleString();
+            let suggestedName = `${baseName} (${timestamp})`;
+            // Ensure unique name (shouldn't be needed, but for safety)
+            let uniqueName = suggestedName;
+            let counter = 1;
+            while (this.profiles && this.profiles[uniqueName]) {
+              uniqueName = `${suggestedName} (${counter})`;
+              counter++;
+            }
+            this.profiles[uniqueName] = {
+              name: uniqueName,
+              experience: [],
+              skills: {},
+              createdAt: new Date().toISOString(),
+              lastModified: new Date().toISOString(),
+            };
+            this.currentProfile = uniqueName;
+            this.storeResumeFile(file, data.data);
+            this.populateProfileSelector();
+            this.updateProfileDisplay();
+            this.showToast(`Added resume as new profile: ${uniqueName}`, 'success');
+            this.displayExtractedDataPreview(data.data);
+            return;
+          }
+          // Show modal to ask user if they want to add as new profile or replace current
+          this._pendingResumeFile = file;
+          this._pendingExtractedData = data.data;
 
-          // Show detailed preview (preview only, not applied to forms)
-          this.displayExtractedDataPreview(data.data);
+          // Set modal message with current profile name
+          const modalMsg = document.getElementById('resumeImportProfileModalMessage');
+          let currentProfileName = this.currentProfile || 'No profile selected';
+          if (
+            this.currentProfile &&
+            this.profiles &&
+            this.profiles[this.currentProfile] &&
+            this.profiles[this.currentProfile].name
+          ) {
+            currentProfileName = this.profiles[this.currentProfile].name;
+          }
+          modalMsg.innerHTML = `You are currently working on profile: <strong>${currentProfileName}</strong>.<br><br>Would you like to <strong>add this resume as a new profile</strong> (recommended), or <strong>replace the current profile</strong> with the imported resume?`;
 
-          this.showToast(
-            'Document processed successfully! Resume stored for Chrome Extension.',
-            'success',
-          );
+          // Reset modal radio to default
+          document.getElementById('addNewProfileOption').checked = true;
+          document.getElementById('replaceCurrentProfileOption').checked = false;
+
+          // Show the modal
+          const modal = new bootstrap.Modal(document.getElementById('resumeImportProfileModal'));
+          modal.show();
+
+          // Set up confirm/cancel handlers (remove previous listeners first)
+          const confirmBtn = document.getElementById('resumeImportProfileConfirmBtn');
+          const cancelBtn = document.getElementById('resumeImportProfileCancelBtn');
+          if (this._resumeImportModalHandlers) {
+            confirmBtn.removeEventListener('click', this._resumeImportModalHandlers.confirm);
+            cancelBtn.removeEventListener('click', this._resumeImportModalHandlers.cancel);
+          }
+
+          this._resumeImportModalHandlers = {
+            confirm: () => {
+              // Determine user choice
+              const addNew = document.getElementById('addNewProfileOption').checked;
+              if (addNew) {
+                // Suggest a new profile name based on file name and time
+                const baseName = file.name.replace(/\.[^/.]+$/, '');
+                const timestamp = new Date().toLocaleString();
+                let suggestedName = `${baseName} (${timestamp})`;
+                // Ensure unique name
+                let uniqueName = suggestedName;
+                let counter = 1;
+                while (this.profiles && this.profiles[uniqueName]) {
+                  uniqueName = `${suggestedName} (${counter})`;
+                  counter++;
+                }
+                this.profiles[uniqueName] = {
+                  name: uniqueName,
+                  experience: [],
+                  skills: {},
+                  createdAt: new Date().toISOString(),
+                  lastModified: new Date().toISOString(),
+                };
+                this.currentProfile = uniqueName;
+                this.storeResumeFile(this._pendingResumeFile, this._pendingExtractedData);
+                this.populateProfileSelector();
+                this.updateProfileDisplay();
+                this.showToast(`Added resume as new profile: ${uniqueName}`, 'success');
+              } else {
+                // Replace current profile (just store resume file in current profile)
+                this.storeResumeFile(this._pendingResumeFile, this._pendingExtractedData);
+                this.showToast('Resume added to current profile.', 'success');
+              }
+              // Show preview as before
+              this.displayExtractedDataPreview(this._pendingExtractedData);
+              // Hide modal
+              const modalEl = document.getElementById('resumeImportProfileModal');
+              const modalInstance = bootstrap.Modal.getInstance(modalEl);
+              if (modalInstance) modalInstance.hide();
+              // Clean up
+              this._pendingResumeFile = null;
+              this._pendingExtractedData = null;
+            },
+            cancel: () => {
+              // Hide modal and abort
+              const modalEl = document.getElementById('resumeImportProfileModal');
+              const modalInstance = bootstrap.Modal.getInstance(modalEl);
+              if (modalInstance) modalInstance.hide();
+              this._pendingResumeFile = null;
+              this._pendingExtractedData = null;
+              this.showToast('Resume import cancelled.', 'info');
+            },
+          };
+          confirmBtn.addEventListener('click', this._resumeImportModalHandlers.confirm);
+          cancelBtn.addEventListener('click', this._resumeImportModalHandlers.cancel);
         } else {
           this.showToast('Error processing document: ' + (data.error || 'Unknown error'), 'error');
         }
