@@ -186,3 +186,28 @@ export function addInitialExperience(appInstance) {
   if (!container || container.children.length > 0) return;
   addExperienceEntry(appInstance);
 }
+
+export function collectExperienceData(app) {
+  app.data.experience = [];
+  const experienceEntries = document.querySelectorAll('.experience-entry');
+
+  experienceEntries.forEach((entry) => {
+    const jobTitle = entry.querySelector('.job-title')?.value || '';
+    const company = entry.querySelector('.company')?.value || '';
+    const startDate = entry.querySelector('.start-date')?.value || '';
+    const endDate = entry.querySelector('.end-date')?.value || '';
+    const current = entry.querySelector('.current-job')?.checked || false;
+    const description = entry.querySelector('.job-description')?.value || '';
+
+    if (jobTitle || company) {
+      app.data.experience.push({
+        jobTitle,
+        company,
+        startDate,
+        endDate: current ? 'Present' : endDate,
+        current,
+        description,
+      });
+    }
+  });
+}

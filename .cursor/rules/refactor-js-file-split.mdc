@@ -1,6 +1,6 @@
 # JavaScript File Split Refactor Rule
 
-When refactoring by moving functions from one JavaScript file to a new file:
+When refactoring app_new.js (we are not refactoring app.js) by moving functions from one JavaScript file to a new file:
 
 1. **Create the new JS file** and move the relevant functions into it.
 2. **Remove the migrated functions** from the original (source) file.
@@ -9,6 +9,7 @@ When refactoring by moving functions from one JavaScript file to a new file:
    - Mark the current refactor as complete.
    - Add a summary of what was changed.
    - Suggest the next logical refactor and add it as a new item in `refactor.md`.
+5. Don't forget to add html onclick handlers
 
 This ensures a clean, traceable, and iterative refactoring process for JavaScript files.
 alwaysApply: true

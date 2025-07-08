@@ -9,7 +9,16 @@ import {
   toggleCurrentJob,
   renderExperienceEntries,
   addInitialExperience,
+  collectExperienceData,
 } from './experience.js';
+import {
+  collectSkillsData,
+  renderSkillsEntries,
+  addSkillCategory,
+  removeSkillCategory,
+  moveSkillCategoryUp,
+  moveSkillCategoryDown,
+} from './skills.js';
 
 class JobAutoFiller {
   constructor() {
@@ -51,7 +60,7 @@ class JobAutoFiller {
       this.populateFields();
       renderExperienceEntries(this);
       this.renderEducationEntries();
-      this.renderSkillsEntries();
+      renderSkillsEntries(this);
     }
 
     this.updateDataPreview();
@@ -208,7 +217,7 @@ class JobAutoFiller {
     // Add skills button
     const addSkillBtn = document.getElementById('addSkillCategory');
     if (addSkillBtn) {
-      addSkillBtn.addEventListener('click', () => this.addSkillCategory());
+      addSkillBtn.addEventListener('click', () => addSkillCategory(this));
     }
 
     // Add education button
@@ -397,13 +406,13 @@ class JobAutoFiller {
     };
 
     // Collect experience data
-    this.collectExperienceData();
+    collectExperienceData(this);
 
     // Collect education data
     this.collectEducationData();
 
     // Collect skills data
-    this.collectSkillsData();
+    collectSkillsData(this);
 
     // Collect government compliance data
     this.collectGovernmentData();
@@ -417,31 +426,6 @@ class JobAutoFiller {
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.profiles[this.currentProfile].personal = { ...this.data.personal };
     }
-  }
-
-  collectExperienceData() {
-    this.data.experience = [];
-    const experienceEntries = document.querySelectorAll('.experience-entry');
-
-    experienceEntries.forEach((entry) => {
-      const jobTitle = entry.querySelector('.job-title')?.value || '';
-      const company = entry.querySelector('.company')?.value || '';
-      const startDate = entry.querySelector('.start-date')?.value || '';
-      const endDate = entry.querySelector('.end-date')?.value || '';
-      const current = entry.querySelector('.current-job')?.checked || false;
-      const description = entry.querySelector('.job-description')?.value || '';
-
-      if (jobTitle || company) {
-        this.data.experience.push({
-          jobTitle,
-          company,
-          startDate,
-          endDate: current ? 'Present' : endDate,
-          current,
-          description,
-        });
-      }
-    });
   }
 
   collectEducationData() {
@@ -631,7 +615,7 @@ class JobAutoFiller {
     this.loadProfileData();
     renderExperienceEntries(this);
     this.renderEducationEntries();
-    this.renderSkillsEntries();
+    renderSkillsEntries(this);
     this.updateExportPreview();
 
     // Clear the input
@@ -676,7 +660,7 @@ class JobAutoFiller {
     this.loadProfileData();
     renderExperienceEntries(this);
     this.renderEducationEntries();
-    this.renderSkillsEntries();
+    renderSkillsEntries(this);
     this.updateExportPreview();
 
     showToast(`Profile duplicated as "${trimmedName}"!`, 'success');
@@ -718,7 +702,7 @@ class JobAutoFiller {
       this.populateFields(); // Refresh personal info and custom fields
       renderExperienceEntries(this);
       this.renderEducationEntries();
-      this.renderSkillsEntries();
+      renderSkillsEntries(this);
       this.updateDataPreview();
       this.updateExportPreview();
     }
@@ -739,7 +723,7 @@ class JobAutoFiller {
       this.populateFields();
       renderExperienceEntries(this);
       this.renderEducationEntries();
-      this.renderSkillsEntries();
+      renderSkillsEntries(this);
       this.updateDataPreview();
       this.updateExportPreview();
     }
@@ -768,7 +752,7 @@ class JobAutoFiller {
     this.populateFields(); // refresh personal info and custom fields
     renderExperienceEntries(this);
     this.renderEducationEntries();
-    this.renderSkillsEntries();
+    renderSkillsEntries(this);
     this.updateDataPreview();
     this.updateExportPreview();
   }
@@ -874,7 +858,7 @@ class JobAutoFiller {
     this.renderEducationEntries();
 
     // Populate skills fields
-    this.renderSkillsEntries();
+    renderSkillsEntries(this);
 
     // Populate government fields
     Object.keys(this.data.government || {}).forEach((key) => {
@@ -1063,126 +1047,6 @@ class JobAutoFiller {
     } else {
       this.addEducationEntry();
     }
-  }
-
-  // Skills management
-  renderSkillsEntries() {
-    const container = document.getElementById('skillsContainer');
-    if (!container) return;
-
-    container.innerHTML = '';
-
-    if (this.data.skills && Object.keys(this.data.skills).length > 0) {
-      Object.entries(this.data.skills).forEach(([category, skills]) => {
-        this.addSkillCategory(category, Array.isArray(skills) ? skills.join(', ') : skills);
-      });
-    } else {
-      this.addSkillCategory('Technical Skills', '');
-    }
-
-    this.updateSkillMoveButtons();
-  }
-
-  addSkillCategory(categoryName = '', skillsList = '') {
-    const container = document.getElementById('skillsContainer');
-    if (!container) return;
-
-    // Get category name from input if not provided
-    if (!categoryName) {
-      const categoryInput = document.getElementById('newSkillCategoryName');
-      categoryName = categoryInput ? categoryInput.value.trim() : '';
-      if (!categoryName) {
-        categoryName = 'New Skills Category';
-      }
-      // Clear the input
-      if (categoryInput) {
-        categoryInput.value = '';
-      }
-    }
-
-    const categoryDiv = document.createElement('div');
-    categoryDiv.className = 'skill-category card mb-3';
-    categoryDiv.innerHTML = `
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <h6 class="card-title mb-0">Skills Category</h6>
-                    <div class="btn-group">
-                        <button type="button" class="btn btn-sm btn-outline-secondary skill-move-up" onclick="app.moveSkillCategoryUp(this)" title="Move Up">
-                            <i class="fas fa-arrow-up"></i>
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary skill-move-down" onclick="app.moveSkillCategoryDown(this)" title="Move Down">
-                            <i class="fas fa-arrow-down"></i>
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeSkillCategory(this)" title="Remove">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Category Name</label>
-                    <input type="text" class="form-control skill-category-name" value="${categoryName}" placeholder="e.g., Programming Languages">
-                </div>
-                <div>
-                    <label class="form-label">
-                        Skills (comma-separated)
-                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
-                            <i class="fas fa-clipboard"></i>
-                        </button>
-                    </label>
-                    <textarea class="form-control skills-list" rows="3" placeholder="e.g., JavaScript, Python, React, Node.js">${skillsList}</textarea>
-                </div>
-            </div>
-        `;
-
-    container.appendChild(categoryDiv);
-    this.updateSkillMoveButtons();
-  }
-
-  removeSkillCategory(button) {
-    const category = button.closest('.skill-category');
-    if (category) {
-      category.remove();
-      this.updateSkillMoveButtons();
-      this.collectData();
-      this.saveToLocalStorage();
-    }
-  }
-
-  moveSkillCategoryUp(button) {
-    const category = button.closest('.skill-category');
-    const previousCategory = category.previousElementSibling;
-    if (previousCategory) {
-      category.parentNode.insertBefore(category, previousCategory);
-      this.updateSkillMoveButtons();
-      this.collectData();
-      this.saveToLocalStorage();
-    }
-  }
-
-  moveSkillCategoryDown(button) {
-    const category = button.closest('.skill-category');
-    const nextCategory = category.nextElementSibling;
-    if (nextCategory) {
-      category.parentNode.insertBefore(nextCategory, category);
-      this.updateSkillMoveButtons();
-      this.collectData();
-      this.saveToLocalStorage();
-    }
-  }
-
-  updateSkillMoveButtons() {
-    const categories = document.querySelectorAll('.skill-category');
-    categories.forEach((category, index) => {
-      const upButton = category.querySelector('.skill-move-up');
-      const downButton = category.querySelector('.skill-move-down');
-
-      if (upButton) {
-        upButton.disabled = index === 0;
-      }
-      if (downButton) {
-        downButton.disabled = index === categories.length - 1;
-      }
-    });
   }
 
   // Custom fields management
@@ -2673,7 +2537,7 @@ class JobAutoFiller {
       case 'skills':
         if (this.extractedResumeData.skills) {
           this.data.skills = { ...this.extractedResumeData.skills };
-          this.renderSkillsEntries();
+          renderSkillsEntries(this);
           showToast('Skills applied!', 'success');
         }
         break;
@@ -3507,7 +3371,7 @@ class JobAutoFiller {
     // Ensure all section pages are updated
     renderExperienceEntries(this);
     this.renderEducationEntries();
-    this.renderSkillsEntries();
+    renderSkillsEntries(this);
   }
 
   // New method to update only specific sections without replacing the entire profile
@@ -3579,7 +3443,7 @@ class JobAutoFiller {
       // Ensure all section pages are updated
       renderExperienceEntries(this);
       this.renderEducationEntries();
-      this.renderSkillsEntries();
+      renderSkillsEntries(this);
       this.updateDataPreview();
       this.updateExportPreview();
     }
@@ -3589,6 +3453,17 @@ class JobAutoFiller {
 // Initialize the application when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
   window.app = new JobAutoFiller();
+
+  // Attach skills functions for HTML onclick handlers
+  window.app.moveSkillCategoryDown = function (button) {
+    moveSkillCategoryDown(window.app, button);
+  };
+  window.app.moveSkillCategoryUp = function (button) {
+    moveSkillCategoryUp(window.app, button);
+  };
+  window.app.removeSkillCategory = function (button) {
+    removeSkillCategory(window.app, button);
+  };
 
   // Set global handlers for experience actions after window.app is defined
   window.app.moveExperienceUp = function (button) {
