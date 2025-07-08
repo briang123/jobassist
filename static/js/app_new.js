@@ -700,23 +700,12 @@ class JobAutoFiller {
       return;
     }
     const profileData = this.profileManager.loadProfileData();
-    console.log('LOAD PROFILE DATA - full profileData:', profileData);
-    console.log('LOAD PROFILE DATA - profileData.personal:', profileData.personal);
-    console.log(
-      'LOAD PROFILE DATA - current profile from profiles:',
-      this.profiles[this.currentProfile],
-    );
-    console.log(
-      'LOAD PROFILE DATA - current profile personal:',
-      this.profiles[this.currentProfile]?.personal,
-    );
     this.data.personal = profileData.personal;
     delete this.data.personal.profileTitle;
     this.data.experience = profileData.experience;
     this.data.education = profileData.education;
     this.data.skills = profileData.skills;
     this.data.professionalSummary = profileData.professionalSummary;
-    console.log('LOAD PROFILE DATA: this.data.personal:', this.data.personal);
     this.populateFields();
   }
 
@@ -2855,26 +2844,15 @@ class JobAutoFiller {
   applyExtractedResumeData(extractedData) {
     if (!extractedData) return;
 
-    console.log('APPLY EXTRACTED RESUME DATA - full extractedData:', extractedData);
-    console.log('APPLY EXTRACTED RESUME DATA - extractedData.personal:', extractedData.personal);
-
     const extractedPersonal = { ...(extractedData.personal || {}) };
     if (extractedPersonal.portfolio && !extractedPersonal.website) {
       extractedPersonal.website = extractedPersonal.portfolio;
     }
-    console.log(
-      'APPLY EXTRACTED RESUME DATA - extractedPersonal after portfolio fix:',
-      extractedPersonal,
-    );
-
     const newPersonal = {};
     PERSONAL_FIELD_IDS.forEach((field) => {
       const value = getFieldOrEmpty(extractedPersonal, field);
       newPersonal[field] = value;
-      console.log(`APPLY EXTRACTED RESUME DATA - field ${field}: "${value}"`);
     });
-    console.log('EXTRACTED PERSONAL:', extractedData.personal);
-    console.log('NEW PERSONAL:', newPersonal);
     this.data.personal = newPersonal;
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.profiles[this.currentProfile].personal = { ...newPersonal };
@@ -2886,7 +2864,6 @@ class JobAutoFiller {
       this.profiles[this.currentProfile]
     ) {
       this.profiles[this.currentProfile].name = extractedData.personal.title;
-      // Update all UI elements that show the profile title
       const profileTitleElement = document.getElementById('profileTitle');
       if (profileTitleElement) profileTitleElement.value = extractedData.personal.title;
       const profileSelector = document.getElementById('profileSelector');
@@ -2901,45 +2878,30 @@ class JobAutoFiller {
       const currentProfileName = document.getElementById('currentProfileName');
       if (currentProfileName) currentProfileName.textContent = extractedData.personal.title;
     }
-    // Experience
     if (extractedData.experience) {
       this.data.experience = [...extractedData.experience];
       if (this.currentProfile && this.profiles[this.currentProfile]) {
         this.profiles[this.currentProfile].experience = [...extractedData.experience];
       }
     }
-    // Education
     if (extractedData.education) {
       this.data.education = [...extractedData.education];
       if (this.currentProfile && this.profiles[this.currentProfile]) {
         this.profiles[this.currentProfile].education = [...extractedData.education];
       }
     }
-    // Skills
     if (extractedData.skills) {
       this.data.skills = { ...extractedData.skills };
       if (this.currentProfile && this.profiles[this.currentProfile]) {
         this.profiles[this.currentProfile].skills = { ...extractedData.skills };
       }
     }
-    // Professional Summary (if present)
     if (extractedData.professionalSummary) {
       this.data.professionalSummary = extractedData.professionalSummary;
       if (this.currentProfile && this.profiles[this.currentProfile]) {
         this.profiles[this.currentProfile].professionalSummary = extractedData.professionalSummary;
       }
     }
-    // Save and update UI
-    console.log('SAVING PROFILE DATA:', this.profiles[this.currentProfile]);
-    console.log(
-      'SAVING PROFILE DATA - personal field:',
-      this.profiles[this.currentProfile].personal,
-    );
-    this.profileManager.saveToLocalStorage();
-    console.log(
-      'SAVE COMPLETE - checking localStorage:',
-      localStorage.getItem('jobAutoFillerProfiles'),
-    );
     this.populateFields();
     this.updateProfileStats();
     this.updateProfileDisplay();
@@ -2950,7 +2912,6 @@ class JobAutoFiller {
     ) {
       this.profiles[this.currentProfile].description = extractedData.professionalSummary;
     }
-    // Ensure all section pages are updated
     renderExperienceEntries(this);
     renderEducationEntries(this);
     renderSkillsEntries(this);
