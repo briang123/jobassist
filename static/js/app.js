@@ -30,6 +30,16 @@ class JobAutoFiller {
     this.cleanupDefaultProfile(); // Remove any leftover default profile data
     this.populateProfileSelector();
     this.populateExportProfileSelector();
+
+    // Load current profile data if one is selected
+    if (this.currentProfile && this.profiles[this.currentProfile]) {
+      this.loadProfileData();
+      this.populateFields();
+      this.renderExperienceEntries();
+      this.renderEducationEntries();
+      this.renderSkillsEntries();
+    }
+
     this.updateDataPreview();
     this.updateExportPreview();
     this.addInitialExperience();
@@ -601,9 +611,13 @@ class JobAutoFiller {
 
     // Ensure all sections reflect the current profile data
     if (remainingProfiles.length > 0) {
+      // Load the new profile data and update all UI sections
+      this.loadProfileData();
+      this.populateFields(); // Refresh personal info and custom fields
       this.renderExperienceEntries();
       this.renderEducationEntries();
       this.renderSkillsEntries();
+      this.updateDataPreview();
       this.updateExportPreview();
     }
 
@@ -613,6 +627,19 @@ class JobAutoFiller {
       const profileDescriptionElement = document.getElementById('profileDescription');
       if (profileTitleElement) profileTitleElement.value = '';
       if (profileDescriptionElement) profileDescriptionElement.value = '';
+
+      // Clear all form fields when no profiles remain
+      this.data.personal = {};
+      this.data.experience = [];
+      this.data.education = [];
+      this.data.skills = {};
+      this.data.professionalSummary = '';
+      this.populateFields();
+      this.renderExperienceEntries();
+      this.renderEducationEntries();
+      this.renderSkillsEntries();
+      this.updateDataPreview();
+      this.updateExportPreview();
     }
 
     this.showToast('Profile deleted successfully!', 'success');
@@ -634,11 +661,13 @@ class JobAutoFiller {
     this.saveToLocalStorage();
     this.updateProfileDisplay();
     this.updateProfileStats();
+
     // Refresh all profile-specific sections
+    this.populateFields(); // refresh personal info and custom fields
     this.renderExperienceEntries();
     this.renderEducationEntries();
     this.renderSkillsEntries();
-    this.populateFields(); // refresh personal info and custom fields
+    this.updateDataPreview();
     this.updateExportPreview();
   }
 
@@ -773,6 +802,11 @@ class JobAutoFiller {
       option.selected = name === this.currentProfile;
       selector.appendChild(option);
     });
+
+    // Ensure the selector reflects the current profile
+    if (this.currentProfile && profileNames.includes(this.currentProfile)) {
+      selector.value = this.currentProfile;
+    }
   }
 
   updateProfileDisplay() {
@@ -3406,6 +3440,81 @@ class JobAutoFiller {
     this.renderEducationEntries();
     this.renderSkillsEntries();
   }
+
+  // New method to update only specific sections without replacing the entire profile
+  updateProfileWithResumeData(extractedData) {
+    console.log('updateProfileWithResumeData called with:', extractedData);
+    if (!extractedData || !this.currentProfile || !this.profiles[this.currentProfile]) return;
+
+    const profile = this.profiles[this.currentProfile];
+    let hasChanges = false;
+
+    // Update Personal Information (only if data exists)
+    if (extractedData.personal) {
+      const extractedPersonal = { ...extractedData.personal };
+      if (extractedPersonal.portfolio && !extractedPersonal.website) {
+        extractedPersonal.website = extractedPersonal.portfolio;
+      }
+
+      // Only update fields that have data in the extracted resume
+      Object.entries(extractedPersonal).forEach(([key, value]) => {
+        if (value && value.trim() !== '') {
+          if (!this.data.personal) this.data.personal = {};
+          this.data.personal[key] = value;
+          if (!profile.personal) profile.personal = {};
+          profile.personal[key] = value;
+          hasChanges = true;
+        }
+      });
+    }
+
+    // Update Experience (replace if data exists)
+    if (extractedData.experience && extractedData.experience.length > 0) {
+      this.data.experience = [...extractedData.experience];
+      profile.experience = [...extractedData.experience];
+      hasChanges = true;
+    }
+
+    // Update Education (replace if data exists)
+    if (extractedData.education && extractedData.education.length > 0) {
+      this.data.education = [...extractedData.education];
+      profile.education = [...extractedData.education];
+      hasChanges = true;
+    }
+
+    // Update Skills (replace if data exists)
+    if (extractedData.skills && Object.keys(extractedData.skills).length > 0) {
+      this.data.skills = { ...extractedData.skills };
+      profile.skills = { ...extractedData.skills };
+      hasChanges = true;
+    }
+
+    // Update Professional Summary (only if data exists)
+    if (extractedData.professionalSummary && extractedData.professionalSummary.trim() !== '') {
+      this.data.professionalSummary = extractedData.professionalSummary;
+      profile.professionalSummary = extractedData.professionalSummary;
+      profile.description = extractedData.professionalSummary;
+      hasChanges = true;
+    }
+
+    if (hasChanges) {
+      // Update last modified timestamp
+      profile.lastModified = new Date().toISOString();
+
+      // Save and update UI
+      this.saveToLocalStorage();
+      this.populateFields();
+      this.updateProfileStats();
+      this.updateProfileDisplay();
+
+      // Ensure all section pages are updated
+      this.renderExperienceEntries();
+      this.renderEducationEntries();
+      this.renderSkillsEntries();
+      this.updateDataPreview();
+      this.updateExportPreview();
+    }
+  }
 }
 
 // Initialize the application when DOM is loaded
@@ -3460,10 +3569,8 @@ function removeSkillCategory(categoryKey) {
 window.handleResumeImportChoice = (action) => {
   if (action === 'replace') {
     if (window.app && window.app._pendingExtractedData) {
-      window.app.applyExtractedResumeData(window.app._pendingExtractedData);
-      window.app.showToast('Resume data applied to current profile.', 'success');
-      window.app.loadProfileData();
-      window.app.updateProfileDisplay();
+      window.app.updateProfileWithResumeData(window.app._pendingExtractedData);
+      window.app.showToast('Resume data updated in current profile.', 'success');
     }
   } else if (action === 'new') {
     if (window.app && window.app._pendingExtractedData && window.app._pendingResumeFile) {
