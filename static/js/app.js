@@ -206,17 +206,17 @@ class JobAutoFiller {
     // Resume export buttons
     const exportMarkdownBtn = document.getElementById('exportMarkdown');
     if (exportMarkdownBtn) {
-      exportMarkdownBtn.addEventListener('click', () => this.exportResume('md'));
+      exportMarkdownBtn.addEventListener('click', (e) => this.exportResume('md', e));
     }
 
     const exportPDFBtn = document.getElementById('exportPDF');
     if (exportPDFBtn) {
-      exportPDFBtn.addEventListener('click', () => this.exportResume('pdf'));
+      exportPDFBtn.addEventListener('click', (e) => this.exportResume('pdf', e));
     }
 
     const exportDOCXBtn = document.getElementById('exportDOCX');
     if (exportDOCXBtn) {
-      exportDOCXBtn.addEventListener('click', () => this.exportResume('docx'));
+      exportDOCXBtn.addEventListener('click', (e) => this.exportResume('docx', e));
     }
 
     // Profile import file input
@@ -299,6 +299,7 @@ class JobAutoFiller {
       zipCode: document.getElementById('zipCode')?.value || '',
       linkedin: document.getElementById('linkedin')?.value || '',
       website: document.getElementById('website')?.value || '',
+      profileTitle: document.getElementById('profileTitle')?.value || '',
     };
 
     // Collect experience data
@@ -3022,7 +3023,7 @@ class JobAutoFiller {
     this.showToast('Chrome Extension data exported successfully!', 'success');
   }
 
-  exportResume(format) {
+  exportResume(format, event) {
     this.collectData();
 
     if (!this.currentProfile || !this.profiles[this.currentProfile]) {
@@ -3032,12 +3033,18 @@ class JobAutoFiller {
 
     const profile = this.profiles[this.currentProfile];
 
+    // Ensure skills are sent as newline-separated strings
+    const skills = {};
+    Object.entries(profile.skills || {}).forEach(([category, value]) => {
+      skills[category] = Array.isArray(value) ? value.join('\n') : value;
+    });
+
     // Prepare data for export including professional summary
     const exportData = {
       personal: this.data.personal || {},
       experience: profile.experience || [],
       education: this.data.education || [],
-      skills: profile.skills || {},
+      skills: skills,
       professionalSummary: profile.professionalSummary || '',
       government: this.data.government || {},
       unemployment: this.data.unemployment || {},
@@ -3068,27 +3075,26 @@ class JobAutoFiller {
     })
       .then((response) => {
         if (response.ok) {
-          return response.blob();
+          // Try to get filename from Content-Disposition header
+          const disposition = response.headers.get('Content-Disposition');
+          let filename = '';
+          if (disposition && disposition.indexOf('filename=') !== -1) {
+            filename = disposition.split('filename=')[1].replace(/['";]/g, '').trim();
+          }
+          return response.blob().then((blob) => ({ blob, filename }));
         }
         throw new Error('Export failed');
       })
-      .then((blob) => {
+      .then(({ blob, filename }) => {
         // Create download link
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-
-        const name =
-          `${this.data.personal?.firstName || ''} ${this.data.personal?.lastName || ''}`.trim() ||
-          'Resume';
-        const extension = format === 'md' ? 'md' : format === 'pdf' ? 'pdf' : 'docx';
-        a.download = `${name.replace(/\s+/g, '_')}_Resume.${extension}`;
-
+        a.download = filename || 'resume.pdf';
         document.body.appendChild(a);
         a.click();
         URL.revokeObjectURL(url);
         document.body.removeChild(a);
-
         this.showToast(`Resume exported as ${format.toUpperCase()} successfully!`, 'success');
       })
       .catch((error) => {
