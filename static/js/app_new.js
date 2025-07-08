@@ -11,7 +11,6 @@ import {
   copyToClipboard,
   getCurrentIsoTimestamp,
   getEducationPreviewHTML,
-  getFieldOrEmpty,
   getFieldValue,
   getProfileTitleFromExtractedData,
   GovernmentQuestionsManager,
@@ -35,7 +34,7 @@ import {
   renderSkillsEntries,
   showToast,
   toggleCurrentJob,
-  UNEMPLOYMENT_FIELD_IDS,
+  UnemploymentQuestionsManager,
 } from './index.js';
 
 class JobAutoFiller {
@@ -53,6 +52,7 @@ class JobAutoFiller {
     this.profileManager = new ProfileManager();
     this.personalInfoManager = new PersonalInfoManager();
     this.governmentQuestionsManager = new GovernmentQuestionsManager();
+    this.unemploymentQuestionsManager = new UnemploymentQuestionsManager();
     this.customFields = {};
     this.coverLetters = {};
     this.coverLetterTemplates = {};
@@ -451,15 +451,8 @@ class JobAutoFiller {
   }
 
   collectUnemploymentData() {
-    this.data.unemployment = {};
-
-    // Collect unemployment benefit fields
-    UNEMPLOYMENT_FIELD_IDS.forEach((field) => {
-      const element = document.getElementById(field);
-      if (element) {
-        this.data.unemployment[field] = element.value || '';
-      }
-    });
+    // Use the unemployment questions manager to collect data
+    this.data.unemployment = this.unemploymentQuestionsManager.collectData();
   }
 
   collectCustomFieldsData() {
@@ -2656,10 +2649,7 @@ class JobAutoFiller {
 
     // Build complete government/unemployment objects
     const fullGovernment = this.governmentQuestionsManager.getAllData();
-    const fullUnemployment = {};
-    UNEMPLOYMENT_FIELD_IDS.forEach((field) => {
-      fullUnemployment[field] = getFieldOrEmpty(this.data.unemployment, field);
-    });
+    const fullUnemployment = this.unemploymentQuestionsManager.getAllData();
     // Build combined data object (remove top-level personal)
     let combinedData = {
       profiles: {},
@@ -2779,10 +2769,7 @@ class JobAutoFiller {
           }
           case 'unemployment': {
             // Always show all unemployment fields
-            const fullUnemployment = {};
-            UNEMPLOYMENT_FIELD_IDS.forEach((field) => {
-              fullUnemployment[field] = getFieldOrEmpty(this.data.unemployment, field);
-            });
+            const fullUnemployment = this.unemploymentQuestionsManager.getAllData();
             preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
             Object.entries(fullUnemployment).forEach(([key, value]) => {
               preview += `<p><strong>${key}:</strong> ${value}</p>`;
@@ -2842,6 +2829,19 @@ class JobAutoFiller {
 
   getGovernmentDataByCategory(category) {
     return this.governmentQuestionsManager.getDataByCategory(category);
+  }
+
+  // Unemployment questions utility methods
+  getUnemploymentDataSummary() {
+    return this.unemploymentQuestionsManager.getExportSummary();
+  }
+
+  validateUnemploymentData() {
+    return this.unemploymentQuestionsManager.validateData();
+  }
+
+  getUnemploymentDataByCategory(category) {
+    return this.unemploymentQuestionsManager.getDataByCategory(category);
   }
 
   // Test method to verify government data persistence
@@ -3057,8 +3057,8 @@ class JobAutoFiller {
     // Populate government fields using the manager
     this.governmentQuestionsManager.populateFields(this.data.government);
 
-    // Populate unemployment fields
-    populateFieldsFromObject(this.data.unemployment);
+    // Populate unemployment fields using the manager
+    this.unemploymentQuestionsManager.populateFields(this.data.unemployment);
 
     // Populate custom fields
     populateFieldsFromObject(this.data.custom, 'custom_');

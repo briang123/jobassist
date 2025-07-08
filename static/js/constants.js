@@ -24,15 +24,60 @@ export const EXPORT_ID = {
 };
 
 export const UNEMPLOYMENT_FIELD_IDS = [
-  'workSearchActivities',
-  'availableForWork',
+  'activelySearchedWork',
+  'ableAndAvailable',
   'refusedWork',
-  'earnedIncome',
-  'selfEmploymentIncome',
-  'pensionIncome',
-  'workDuringWeek',
-  'schoolAttendance',
+  'registeredWithEmploymentService',
+  'workedOrEarnedMoney',
+  'grossEarnings',
+  'attendingSchoolTraining',
+  'receivedOtherBenefits',
+  'movedOrChangedAddress',
+  'stillUnemployedSameReason',
+  'startedNewJob',
+  'sickorInjured',
+  'numberOfJobContacts',
+  'appliedForJobs',
+  'attendedJobInterviews',
+  'participatedInReemploymentActivities',
+  'receivedSeverancePay',
+  'startedSelfEmployment',
+  'filedWorkerCompClaim',
+  'leftStateOrCountry',
 ];
+
+// Unemployment benefits organized by category
+export const UNEMPLOYMENT_FIELD_CATEGORIES = {
+  WORK_SEARCH: [
+    'activelySearchedWork',
+    'ableAndAvailable',
+    'refusedWork',
+    'registeredWithEmploymentService',
+    'numberOfJobContacts',
+    'appliedForJobs',
+    'attendedJobInterviews',
+    'participatedInReemploymentActivities',
+  ],
+  INCOME_REPORTING: [
+    'workedOrEarnedMoney',
+    'grossEarnings',
+    'receivedOtherBenefits',
+    'receivedSeverancePay',
+    'startedSelfEmployment',
+  ],
+  STATUS_CHANGES: [
+    'attendingSchoolTraining',
+    'movedOrChangedAddress',
+    'stillUnemployedSameReason',
+    'startedNewJob',
+    'sickorInjured',
+    'filedWorkerCompClaim',
+    'leftStateOrCountry',
+  ],
+};
+
+// Flattened array of all unemployment field IDs for backward compatibility
+export const UNEMPLOYMENT_FIELD_IDS_FLAT = Object.values(UNEMPLOYMENT_FIELD_CATEGORIES).flat();
 
 // Government questions organized by category
 export const GOVERNMENT_FIELD_CATEGORIES = {
