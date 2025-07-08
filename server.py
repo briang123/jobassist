@@ -7,7 +7,7 @@ A simple Flask server to serve the static files for the job auto-filler applicat
 import os
 import json
 import re
-from flask import Flask, render_template, send_from_directory, request, jsonify, redirect, url_for, make_response
+from flask import Flask, render_template, send_from_directory, request, jsonify, redirect, url_for, make_response, send_file
 from werkzeug.utils import secure_filename
 import pdfplumber
 import PyPDF2
@@ -311,7 +311,19 @@ def index():
 @app.route('/static/<path:filename>')
 def static_files(filename):
     """Serve static files (CSS, JS, images)."""
-    return send_from_directory('static', filename)
+    file_path = os.path.join('static', filename)
+    if filename.endswith('.js'):
+        return send_file(file_path, mimetype='application/javascript')
+    return send_file(file_path)
+
+@app.route('/mystatic/<path:filename>')
+def mystatic_files(filename):
+    """Serve static files (CSS, JS, images) with correct MIME type for JS."""
+    file_path = os.path.join('static', filename)
+    print(f"Serving file: {file_path} (exists: {os.path.exists(file_path)})")  # Debug print
+    if filename.endswith('.js'):
+        return send_file(file_path, mimetype='application/javascript')
+    return send_file(file_path)
 
 @app.route('/api/upload-data', methods=['POST'])
 def upload_data():
