@@ -313,58 +313,6 @@ def static_files(filename):
     """Serve static files (CSS, JS, images)."""
     return send_from_directory('static', filename)
 
-@app.route('/api/save-data', methods=['POST'])
-def save_data():
-    """Save user data to a file on the server."""
-    try:
-        data = request.get_json()
-        
-        if not data:
-            return jsonify({'error': 'No data provided'}), 400
-        
-        # Generate a unique filename based on timestamp
-        import time
-        filename = f"autofiller_data_{int(time.time())}.json"
-        filepath = os.path.join(app.config['UPLOAD_FOLDER'], filename)
-        
-        # Save data to file
-        with open(filepath, 'w', encoding='utf-8') as f:
-            json.dump(data, f, indent=2, ensure_ascii=False)
-        
-        return jsonify({
-            'success': True,
-            'message': 'Data saved successfully',
-            'filename': filename
-        })
-    
-    except Exception as e:
-        app.logger.error(f"Error saving data: {str(e)}")
-        return jsonify({'error': 'Failed to save data'}), 500
-
-@app.route('/api/load-data/<filename>')
-def load_data(filename):
-    """Load user data from a file on the server."""
-    try:
-        # Secure the filename to prevent directory traversal
-        secure_name = secure_filename(filename)
-        filepath = os.path.join(app.config['UPLOAD_FOLDER'], secure_name)
-        
-        if not os.path.exists(filepath):
-            return jsonify({'error': 'File not found'}), 404
-        
-        # Load data from file
-        with open(filepath, 'r', encoding='utf-8') as f:
-            data = json.load(f)
-        
-        return jsonify({
-            'success': True,
-            'data': data
-        })
-    
-    except Exception as e:
-        app.logger.error(f"Error loading data: {str(e)}")
-        return jsonify({'error': 'Failed to load data'}), 500
-
 @app.route('/api/upload-data', methods=['POST'])
 def upload_data():
     """Handle file upload for importing data."""
@@ -442,59 +390,6 @@ def upload_data():
     except Exception as e:
         app.logger.error(f"Error uploading data: {str(e)}")
         return jsonify({'error': f'Failed to upload data: {str(e)}'}), 500
-
-@app.route('/api/list-files')
-def list_files():
-    """List all saved data files."""
-    try:
-        files = []
-        upload_dir = app.config['UPLOAD_FOLDER']
-        
-        if os.path.exists(upload_dir):
-            for filename in os.listdir(upload_dir):
-                if filename.endswith('.json'):
-                    filepath = os.path.join(upload_dir, filename)
-                    stat = os.stat(filepath)
-                    files.append({
-                        'filename': filename,
-                        'size': stat.st_size,
-                        'modified': stat.st_mtime,
-                        'created': stat.st_ctime
-                    })
-        
-        # Sort by modification time (newest first)
-        files.sort(key=lambda x: x['modified'], reverse=True)
-        
-        return jsonify({
-            'success': True,
-            'files': files
-        })
-    
-    except Exception as e:
-        app.logger.error(f"Error listing files: {str(e)}")
-        return jsonify({'error': 'Failed to list files'}), 500
-
-@app.route('/api/delete-file/<filename>', methods=['DELETE'])
-def delete_file(filename):
-    """Delete a saved data file."""
-    try:
-        # Secure the filename to prevent directory traversal
-        secure_name = secure_filename(filename)
-        filepath = os.path.join(app.config['UPLOAD_FOLDER'], secure_name)
-        
-        if not os.path.exists(filepath):
-            return jsonify({'error': 'File not found'}), 404
-        
-        os.remove(filepath)
-        
-        return jsonify({
-            'success': True,
-            'message': 'File deleted successfully'
-        })
-    
-    except Exception as e:
-        app.logger.error(f"Error deleting file: {str(e)}")
-        return jsonify({'error': 'Failed to delete file'}), 500
 
 @app.route('/api/export-cover-letter/<format>', methods=['POST'])
 def export_cover_letter(format):

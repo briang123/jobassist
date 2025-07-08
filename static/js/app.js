@@ -181,17 +181,6 @@ class JobAutoFiller {
       profileSelector.addEventListener('change', (e) => this.switchProfile(e.target.value));
     }
 
-    // Save and load data
-    const saveDataBtn = document.getElementById('saveData');
-    if (saveDataBtn) {
-      saveDataBtn.addEventListener('click', () => this.saveDataToServer());
-    }
-
-    const loadDataBtn = document.getElementById('loadData');
-    if (loadDataBtn) {
-      loadDataBtn.addEventListener('click', () => this.loadDataFromServer());
-    }
-
     // Export functionality
     const exportDataBtn = document.getElementById('exportData');
     if (exportDataBtn) {
