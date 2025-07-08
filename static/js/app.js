@@ -245,6 +245,43 @@ class JobAutoFiller {
 
     // Auto-save on form changes
     this.setupAutoSave();
+
+    // --- Add blur event listeners for profile title and description ---
+    const profileTitleInput = document.getElementById('profileTitle');
+    if (profileTitleInput) {
+      profileTitleInput.addEventListener('blur', () => {
+        if (this.currentProfile && this.profiles[this.currentProfile]) {
+          const newTitle = profileTitleInput.value.trim();
+          const oldKey = this.currentProfile;
+          if (newTitle && newTitle !== oldKey) {
+            // Rename the key in the profiles object
+            this.profiles[newTitle] = {
+              ...this.profiles[oldKey],
+              name: newTitle,
+            };
+            delete this.profiles[oldKey];
+            this.currentProfile = newTitle;
+          } else {
+            this.profiles[oldKey].name = newTitle;
+          }
+          this.saveProfileData();
+          this.populateProfileSelector();
+          this.updateProfileDisplay();
+        }
+      });
+    }
+    const profileDescriptionInput = document.getElementById('profileDescription');
+    if (profileDescriptionInput) {
+      profileDescriptionInput.addEventListener('blur', () => {
+        if (this.currentProfile && this.profiles[this.currentProfile]) {
+          // Save the new description to the profile and update UI
+          const newDesc = profileDescriptionInput.value.trim();
+          this.profiles[this.currentProfile].professionalSummary = newDesc;
+          this.saveProfileData();
+          this.updateProfileDisplay();
+        }
+      });
+    }
   }
 
   setupAutoSave() {
@@ -701,16 +738,20 @@ class JobAutoFiller {
     if (!this.currentProfile) {
       return;
     }
-
+    // Save the latest title and description from the UI
+    const profileTitleInput = document.getElementById('profileTitle');
+    const profileDescriptionInput = document.getElementById('profileDescription');
+    const newTitle = profileTitleInput ? profileTitleInput.value.trim() : '';
+    const newDesc = profileDescriptionInput ? profileDescriptionInput.value.trim() : '';
     this.collectData();
     this.profiles[this.currentProfile] = {
       ...this.profiles[this.currentProfile],
+      name: newTitle,
+      professionalSummary: newDesc,
       experience: this.data.experience,
       skills: this.data.skills,
-      professionalSummary: this.data.professionalSummary,
       lastModified: new Date().toISOString(),
     };
-
     this.saveToLocalStorage();
   }
 
