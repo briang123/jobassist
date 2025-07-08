@@ -1,0 +1,16 @@
+# JavaScript File Split Refactor Rule
+
+When refactoring by moving functions from one JavaScript file to a new file:
+
+1. **Create the new JS file** and move the relevant functions into it.
+2. **Remove the migrated functions** from the original (source) file.
+3. **Patch the source file** so it works correctly without the migrated functions (e.g., update imports/exports, references, etc.).
+4. **Update `refactor.md`**:
+   - Mark the current refactor as complete.
+   - Add a summary of what was changed.
+   - Suggest the next logical refactor and add it as a new item in `refactor.md`.
+
+This ensures a clean, traceable, and iterative refactoring process for JavaScript files.
+alwaysApply: true
+
+---
