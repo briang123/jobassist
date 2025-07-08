@@ -92,8 +92,9 @@ export function getCurrentIsoTimestamp() {
  * @param {string} [prefix] - Optional prefix for element IDs.
  */
 export function populateFieldsFromObject(obj, prefix = '') {
-  Object.keys(obj || {}).forEach((key) => {
-    const element = document.getElementById(prefix + key);
+  if (!obj) return;
+  Object.keys(obj).forEach((key) => {
+    const element = document.getElementById(`${prefix}${key}`);
     if (element) {
       element.value = obj[key] || '';
     }

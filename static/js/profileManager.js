@@ -1,7 +1,6 @@
 // ProfileManager module for handling all profile management logic
 
-import { getCurrentIsoTimestamp, getFieldOrEmpty } from './utils.js';
-import { PERSONAL_FIELD_IDS, GOVERNMENT_FIELD_IDS, UNEMPLOYMENT_FIELD_IDS } from './constants.js';
+import { getCurrentIsoTimestamp } from './utils.js';
 
 export class ProfileManager {
   constructor() {
@@ -79,7 +78,7 @@ export class ProfileManager {
   }
 
   loadProfileData() {
-    if (!this.currentProfile || !this.profiles[this.currentProfile])
+    if (!this.currentProfile || !this.profiles[this.currentProfile]) {
       return {
         personal: {},
         experience: [],
@@ -87,14 +86,16 @@ export class ProfileManager {
         skills: {},
         professionalSummary: '',
       };
+    }
     const profileData = this.profiles[this.currentProfile];
-    return {
+    const result = {
       personal: profileData.personal ? { ...profileData.personal } : {},
       experience: profileData.experience ? [...profileData.experience] : [],
       education: profileData.education ? [...profileData.education] : [],
       skills: profileData.skills ? { ...profileData.skills } : {},
       professionalSummary: profileData.professionalSummary || '',
     };
+    return result;
   }
 
   populateProfileSelector(selector) {

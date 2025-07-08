@@ -1,13 +1,13 @@
 // Job Application Auto-Filler JavaScript
-import { UNEMPLOYMENT_FIELD_IDS, GOVERNMENT_FIELD_IDS, PERSONAL_FIELD_IDS } from './constants.js';
 import {
+  UNEMPLOYMENT_FIELD_IDS,
+  GOVERNMENT_FIELD_IDS,
+  PERSONAL_FIELD_IDS,
   showToast,
   addCopyButtonsToTextareas,
   copyToClipboard,
   initializeBackToTop,
   initializeResponsiveNavigation,
-} from './ui.js';
-import {
   getProfileTitleFromExtractedData,
   isCheckedById,
   isCheckedInArray,
@@ -15,8 +15,6 @@ import {
   getFieldOrEmpty,
   getCurrentIsoTimestamp,
   populateFieldsFromObject,
-} from './utils.js';
-import {
   addExperienceEntry,
   removeExperienceEntry,
   moveExperienceUp,
@@ -25,23 +23,20 @@ import {
   renderExperienceEntries,
   addInitialExperience,
   collectExperienceData,
-} from './experience.js';
-import {
   collectSkillsData,
   renderSkillsEntries,
   addSkillCategory,
   removeSkillCategory,
   moveSkillCategoryUp,
   moveSkillCategoryDown,
-} from './skills.js';
-import {
   addInitialEducation,
   addEducationEntry,
   removeEducationEntry,
   renderEducationEntries,
   collectEducationData,
   getEducationPreviewHTML,
-} from './education.js';
+  ProfileManager,
+} from './index.js';
 
 class JobAutoFiller {
   constructor() {
@@ -55,22 +50,32 @@ class JobAutoFiller {
       unemployment: {},
       custom: {},
     };
-    this.profiles = {};
-    this.currentProfile = null;
+    this.profileManager = new ProfileManager();
     this.customFields = {};
     this.coverLetters = {};
     this.coverLetterTemplates = {};
     this.lastJsonTree = null; // Store last rendered JSON tree
     // Make instance available globally for onclick handlers
     window.app = this;
+    this.isInitializing = true; // <-- Add initialization guard
     this.init();
+  }
+
+  get profiles() {
+    return this.profileManager.profiles;
+  }
+  get currentProfile() {
+    return this.profileManager.currentProfile;
+  }
+  set currentProfile(val) {
+    this.profileManager.currentProfile = val;
   }
 
   init() {
     initializeResponsiveNavigation();
     initializeBackToTop();
     this.bindEvents();
-    this.loadFromLocalStorage();
+    // No need to call loadFromLocalStorage for profiles, handled by ProfileManager
     this.cleanupDefaultProfile(); // Remove any leftover default profile data
     this.populateProfileSelector();
     this.populateExportProfileSelector();
@@ -126,6 +131,10 @@ class JobAutoFiller {
         if (this.lastJsonTree) jsonview.collapse(this.lastJsonTree);
       });
     }
+
+    // Move auto-save setup here, after all UI and data population
+    this.setupAutoSave();
+    this.isInitializing = false; // <-- Initialization complete
   }
 
   copyCurrentProfileJson() {
@@ -362,6 +371,23 @@ class JobAutoFiller {
   }
 
   collectData() {
+    if (this.isInitializing) {
+      // console.log('collectData blocked during initialization');
+      return;
+    }
+    // console.log('collectData called');
+    // console.log('Current field values:', {
+    //   firstName: getFieldValue('firstName'),
+    //   lastName: getFieldValue('lastName'),
+    //   email: getFieldValue('email'),
+    //   phone: getFieldValue('phone'),
+    //   address: getFieldValue('address'),
+    //   city: getFieldValue('city'),
+    //   state: getFieldValue('state'),
+    //   zipCode: getFieldValue('zipCode'),
+    //   linkedin: getFieldValue('linkedin'),
+    //   website: getFieldValue('website'),
+    // });
     // Collect personal information
     this.data.personal = {
       firstName: getFieldValue('firstName'),
@@ -528,43 +554,33 @@ class JobAutoFiller {
       alert('Please enter a profile name');
       return;
     }
-
     if (this.profiles[profileName]) {
       alert('A profile with this name already exists');
       return;
     }
-
-    // Create new profile with current data
     this.collectData();
-    const personalForNewProfile = { ...this.data.personal };
-    delete personalForNewProfile.profileTitle;
-    this.profiles[profileName] = {
-      name: profileName,
-      personal: personalForNewProfile,
-      experience: [...this.data.experience],
-      education: [...this.data.education],
-      skills: { ...this.data.skills },
-      professionalSummary: this.data.professionalSummary || '',
-      createdAt: getCurrentIsoTimestamp(),
-      lastModified: getCurrentIsoTimestamp(),
-    };
-
-    this.currentProfile = profileName;
-    this.saveToLocalStorage();
+    try {
+      this.profileManager.createProfile(
+        profileName,
+        this.data.personal,
+        this.data.experience,
+        this.data.education,
+        this.data.skills,
+        this.data.professionalSummary || '',
+      );
+    } catch (e) {
+      alert(e.message);
+      return;
+    }
     this.populateProfileSelector();
     this.updateProfileDisplay();
     this.updateProfileStats();
-
-    // Ensure all sections reflect the new profile data
     this.loadProfileData();
     renderExperienceEntries(this);
     renderEducationEntries(this);
     renderSkillsEntries(this);
     this.updateExportPreview();
-
-    // Clear the input
     document.getElementById('newProfileName').value = '';
-
     showToast(`Profile "${profileName}" created successfully!`, 'success');
   }
 
@@ -573,40 +589,29 @@ class JobAutoFiller {
       alert('Please select a profile to duplicate');
       return;
     }
-
     const newName = prompt(`Enter name for duplicate of "${this.currentProfile}":`);
     if (!newName || !newName.trim()) {
       return;
     }
-
     const trimmedName = newName.trim();
     if (this.profiles[trimmedName]) {
       alert('A profile with this name already exists');
       return;
     }
-
-    // Duplicate current profile
-    const currentProfileData = this.profiles[this.currentProfile];
-    this.profiles[trimmedName] = {
-      ...currentProfileData,
-      name: trimmedName,
-      createdAt: getCurrentIsoTimestamp(),
-      lastModified: getCurrentIsoTimestamp(),
-    };
-
-    this.currentProfile = trimmedName;
-    this.saveToLocalStorage();
+    try {
+      this.profileManager.duplicateProfile(trimmedName);
+    } catch (e) {
+      alert(e.message);
+      return;
+    }
     this.populateProfileSelector();
     this.updateProfileDisplay();
     this.updateProfileStats();
-
-    // Ensure all sections reflect the duplicated profile data
     this.loadProfileData();
     renderExperienceEntries(this);
     renderEducationEntries(this);
     renderSkillsEntries(this);
     this.updateExportPreview();
-
     showToast(`Profile duplicated as "${trimmedName}"!`, 'success');
   }
 
@@ -615,50 +620,36 @@ class JobAutoFiller {
       alert('Please select a profile to delete');
       return;
     }
-
     const confirmDelete = confirm(
       `Are you sure you want to delete the profile "${this.currentProfile}"? This action cannot be undone.`,
     );
     if (!confirmDelete) {
       return;
     }
-
-    delete this.profiles[this.currentProfile];
-    this.currentProfile = null;
-
-    // If there are other profiles, switch to the first one
-    const remainingProfiles = Object.keys(this.profiles);
-    if (remainingProfiles.length > 0) {
-      this.currentProfile = remainingProfiles[0];
-      this.loadProfileData();
+    try {
+      this.profileManager.deleteProfile();
+    } catch (e) {
+      alert(e.message);
+      return;
     }
-
-    this.saveToLocalStorage();
     this.populateProfileSelector();
     this.updateProfileDisplay();
     this.updateProfileStats();
     this.populateExportProfileSelector();
-
-    // Ensure all sections reflect the current profile data
-    if (remainingProfiles.length > 0) {
-      // Load the new profile data and update all UI sections
+    if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.loadProfileData();
-      this.populateFields(); // Refresh personal info and custom fields
+      this.populateFields();
       renderExperienceEntries(this);
       renderEducationEntries(this);
       renderSkillsEntries(this);
       this.updateDataPreview();
       this.updateExportPreview();
-    }
-
-    // Clear profile fields if no profiles remain
-    if (remainingProfiles.length === 0) {
+    } else {
+      // Clear all form fields when no profiles remain
       const profileTitleElement = document.getElementById('profileTitle');
       const profileDescriptionElement = document.getElementById('profileDescription');
       if (profileTitleElement) profileTitleElement.value = '';
       if (profileDescriptionElement) profileDescriptionElement.value = '';
-
-      // Clear all form fields when no profiles remain
       this.data.personal = {};
       this.data.experience = [];
       this.data.education = [];
@@ -671,7 +662,6 @@ class JobAutoFiller {
       this.updateDataPreview();
       this.updateExportPreview();
     }
-
     showToast('Profile deleted successfully!', 'success');
   }
 
@@ -679,21 +669,20 @@ class JobAutoFiller {
     if (!profileName || !this.profiles[profileName]) {
       return;
     }
-
-    // Save current data before switching
     if (this.currentProfile) {
       this.collectData();
       this.saveProfileData();
     }
-
-    this.currentProfile = profileName;
+    try {
+      this.profileManager.switchProfile(profileName);
+    } catch (e) {
+      alert(e.message);
+      return;
+    }
     this.loadProfileData();
-    this.saveToLocalStorage();
     this.updateProfileDisplay();
     this.updateProfileStats();
-
-    // Refresh all profile-specific sections
-    this.populateFields(); // refresh personal info and custom fields
+    this.populateFields();
     renderExperienceEntries(this);
     renderEducationEntries(this);
     renderSkillsEntries(this);
@@ -703,31 +692,39 @@ class JobAutoFiller {
 
   loadProfileData() {
     // Only reset profile-specific fields
-    this.data.personal = {};
     this.data.experience = [];
     this.data.education = [];
     this.data.skills = {};
     this.data.professionalSummary = '';
-
     if (!this.currentProfile || !this.profiles[this.currentProfile]) {
       return;
     }
-
-    const profileData = this.profiles[this.currentProfile];
-
-    // Load profile-specific data
-    this.data.personal = profileData.personal ? { ...profileData.personal } : {};
+    const profileData = this.profileManager.loadProfileData();
+    console.log('LOAD PROFILE DATA - full profileData:', profileData);
+    console.log('LOAD PROFILE DATA - profileData.personal:', profileData.personal);
+    console.log(
+      'LOAD PROFILE DATA - current profile from profiles:',
+      this.profiles[this.currentProfile],
+    );
+    console.log(
+      'LOAD PROFILE DATA - current profile personal:',
+      this.profiles[this.currentProfile]?.personal,
+    );
+    this.data.personal = profileData.personal;
     delete this.data.personal.profileTitle;
-    this.data.experience = profileData.experience ? [...profileData.experience] : [];
-    this.data.education = profileData.education ? [...profileData.education] : [];
-    this.data.skills = profileData.skills ? { ...profileData.skills } : {};
-    this.data.professionalSummary = profileData.professionalSummary || '';
-
-    // Populate forms with loaded data
+    this.data.experience = profileData.experience;
+    this.data.education = profileData.education;
+    this.data.skills = profileData.skills;
+    this.data.professionalSummary = profileData.professionalSummary;
+    console.log('LOAD PROFILE DATA: this.data.personal:', this.data.personal);
     this.populateFields();
   }
 
   saveProfileData() {
+    if (this.isInitializing) {
+      // console.log('saveProfileData blocked during initialization');
+      return;
+    }
     if (!this.currentProfile) {
       return;
     }
@@ -737,111 +734,29 @@ class JobAutoFiller {
     const newTitle = profileTitleInput ? profileTitleInput.value.trim() : '';
     const newDesc = profileDescriptionInput ? profileDescriptionInput.value.trim() : '';
     this.collectData();
-    const personalCopy = { ...this.data.personal };
-    delete personalCopy.profileTitle;
-    this.profiles[this.currentProfile] = {
-      ...this.profiles[this.currentProfile],
-      name: newTitle,
-      personal: personalCopy,
-      professionalSummary: newDesc,
-      experience: this.data.experience,
-      skills: this.data.skills,
-      lastModified: getCurrentIsoTimestamp(),
-    };
-    this.saveToLocalStorage();
-  }
-
-  populateFields() {
-    // Clear all personal info fields
-    PERSONAL_FIELD_IDS.forEach((key) => {
-      const element = document.getElementById(key);
-      if (element) {
-        element.value = '';
-      }
-    });
-
-    // Populate personal information from profile
-    let personalData = this.data.personal;
-    if (
-      this.currentProfile &&
-      this.profiles[this.currentProfile] &&
-      this.profiles[this.currentProfile].personal
-    ) {
-      personalData = this.profiles[this.currentProfile].personal;
-    }
-    Object.keys(personalData).forEach((key) => {
-      const element = document.getElementById(key);
-      if (element) {
-        element.value = personalData[key] || '';
-      }
-    });
-
-    // Populate professional summary
-    const summaryElement = document.getElementById('professionalSummary');
-    if (summaryElement) {
-      summaryElement.value = this.data.professionalSummary || '';
-    }
-
-    // Populate experience fields
-    renderExperienceEntries(this);
-
-    // Populate education fields
-    renderEducationEntries(this);
-
-    // Populate skills fields
-    renderSkillsEntries(this);
-
-    // Populate government fields
-    populateFieldsFromObject(this.data.government);
-
-    // Populate unemployment fields
-    populateFieldsFromObject(this.data.unemployment);
-
-    // Populate custom fields
-    populateFieldsFromObject(this.data.custom, 'custom_');
+    this.profileManager.saveProfileData(
+      this.data.personal,
+      this.data.experience,
+      this.data.education,
+      this.data.skills,
+      newDesc,
+    );
   }
 
   populateProfileSelector() {
     const selector = document.getElementById('profileSelector');
-    if (!selector) return;
-
-    selector.innerHTML = '';
-
-    const profileNames = Object.keys(this.profiles);
-    if (profileNames.length === 0) {
-      selector.innerHTML = '<option value="" disabled selected>No profiles created yet</option>';
-      return;
-    }
-
-    profileNames.forEach((name) => {
-      const option = document.createElement('option');
-      option.value = name;
-      option.textContent = name;
-      option.selected = name === this.currentProfile;
-      selector.appendChild(option);
-    });
-
-    // Ensure the selector reflects the current profile
-    if (this.currentProfile && profileNames.includes(this.currentProfile)) {
-      selector.value = this.currentProfile;
-    }
+    this.profileManager.populateProfileSelector(selector);
   }
 
   updateProfileDisplay() {
     const profileNameElement = document.getElementById('currentProfileName');
     const profileTitleElement = document.getElementById('profileTitle');
     const profileDescriptionElement = document.getElementById('profileDescription');
-
-    if (this.currentProfile && this.profiles[this.currentProfile]) {
-      const profile = this.profiles[this.currentProfile];
-      if (profileNameElement)
-        profileNameElement.textContent = profile.name || 'No profile selected';
-      if (profileTitleElement) profileTitleElement.value = profile.name || '';
-      if (profileDescriptionElement)
-        profileDescriptionElement.value = profile.professionalSummary || '';
-    } else {
-      if (profileNameElement) profileNameElement.textContent = 'No profile selected';
-    }
+    this.profileManager.updateProfileDisplay(
+      profileNameElement,
+      profileTitleElement,
+      profileDescriptionElement,
+    );
   }
 
   updateProfileStats() {
@@ -849,42 +764,11 @@ class JobAutoFiller {
     const skillsCount = document.getElementById('profileSkillsCount');
     const resumeCount = document.getElementById('profileResumeCount');
     const lastModified = document.getElementById('profileLastModified');
-
-    if (this.currentProfile && this.profiles[this.currentProfile]) {
-      const profile = this.profiles[this.currentProfile];
-
-      if (experienceCount) {
-        experienceCount.textContent = (profile.experience || []).length;
-      }
-
-      if (skillsCount) {
-        skillsCount.textContent = Object.keys(profile.skills || {}).length;
-      }
-
-      if (resumeCount) {
-        resumeCount.textContent = (profile.resumeFiles || []).length;
-      }
-
-      if (lastModified) {
-        const date = new Date(profile.lastModified);
-        lastModified.textContent = date.toLocaleDateString();
-      }
-    } else {
-      if (experienceCount) experienceCount.textContent = '0';
-      if (skillsCount) skillsCount.textContent = '0';
-      if (resumeCount) resumeCount.textContent = '0';
-      if (lastModified) lastModified.textContent = 'Never';
-    }
+    this.profileManager.updateProfileStats(experienceCount, skillsCount, resumeCount, lastModified);
   }
 
   cleanupDefaultProfile() {
-    // Remove any existing default profile data from localStorage
-    const keys = Object.keys(localStorage);
-    keys.forEach((key) => {
-      if (key.startsWith('jobAutoFiller') && key.includes('default')) {
-        localStorage.removeItem(key);
-      }
-    });
+    this.profileManager.cleanupDefaultProfile();
   }
 
   // Custom fields management
@@ -2971,15 +2855,26 @@ class JobAutoFiller {
   applyExtractedResumeData(extractedData) {
     if (!extractedData) return;
 
+    console.log('APPLY EXTRACTED RESUME DATA - full extractedData:', extractedData);
+    console.log('APPLY EXTRACTED RESUME DATA - extractedData.personal:', extractedData.personal);
+
     const extractedPersonal = { ...(extractedData.personal || {}) };
     if (extractedPersonal.portfolio && !extractedPersonal.website) {
       extractedPersonal.website = extractedPersonal.portfolio;
     }
+    console.log(
+      'APPLY EXTRACTED RESUME DATA - extractedPersonal after portfolio fix:',
+      extractedPersonal,
+    );
+
     const newPersonal = {};
     PERSONAL_FIELD_IDS.forEach((field) => {
-      newPersonal[field] =
-        extractedPersonal && extractedPersonal[field] !== undefined ? extractedPersonal[field] : '';
+      const value = getFieldOrEmpty(extractedPersonal, field);
+      newPersonal[field] = value;
+      console.log(`APPLY EXTRACTED RESUME DATA - field ${field}: "${value}"`);
     });
+    console.log('EXTRACTED PERSONAL:', extractedData.personal);
+    console.log('NEW PERSONAL:', newPersonal);
     this.data.personal = newPersonal;
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.profiles[this.currentProfile].personal = { ...newPersonal };
@@ -3035,7 +2930,16 @@ class JobAutoFiller {
       }
     }
     // Save and update UI
-    this.saveToLocalStorage();
+    console.log('SAVING PROFILE DATA:', this.profiles[this.currentProfile]);
+    console.log(
+      'SAVING PROFILE DATA - personal field:',
+      this.profiles[this.currentProfile].personal,
+    );
+    this.profileManager.saveToLocalStorage();
+    console.log(
+      'SAVE COMPLETE - checking localStorage:',
+      localStorage.getItem('jobAutoFillerProfiles'),
+    );
     this.populateFields();
     this.updateProfileStats();
     this.updateProfileDisplay();
@@ -3112,7 +3016,7 @@ class JobAutoFiller {
       profile.lastModified = getCurrentIsoTimestamp();
 
       // Save and update UI
-      this.saveToLocalStorage();
+      this.profileManager.saveToLocalStorage();
       this.populateFields();
       this.updateProfileStats();
       this.updateProfileDisplay();
@@ -3124,6 +3028,51 @@ class JobAutoFiller {
       this.updateDataPreview();
       this.updateExportPreview();
     }
+  }
+
+  populateFields() {
+    // Clear all personal info fields
+    PERSONAL_FIELD_IDS.forEach((key) => {
+      const element = document.getElementById(key);
+      if (element) {
+        element.value = '';
+      }
+    });
+
+    // Populate personal information from profile
+    let personalData = this.data.personal;
+    if (
+      this.currentProfile &&
+      this.profiles[this.currentProfile] &&
+      this.profiles[this.currentProfile].personal
+    ) {
+      personalData = this.profiles[this.currentProfile].personal;
+    }
+    populateFieldsFromObject(personalData);
+
+    // Populate professional summary
+    const summaryElement = document.getElementById('professionalSummary');
+    if (summaryElement) {
+      summaryElement.value = this.data.professionalSummary || '';
+    }
+
+    // Populate experience fields
+    renderExperienceEntries(this);
+
+    // Populate education fields
+    renderEducationEntries(this);
+
+    // Populate skills fields
+    renderSkillsEntries(this);
+
+    // Populate government fields
+    populateFieldsFromObject(this.data.government);
+
+    // Populate unemployment fields
+    populateFieldsFromObject(this.data.unemployment);
+
+    // Populate custom fields
+    populateFieldsFromObject(this.data.custom, 'custom_');
   }
 }
 
