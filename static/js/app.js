@@ -17,6 +17,7 @@ class JobAutoFiller {
     this.customFields = {};
     this.coverLetters = {};
     this.coverLetterTemplates = {};
+    this.lastJsonTree = null; // Store last rendered JSON tree
     // Make instance available globally for onclick handlers
     window.app = this;
     this.init();
@@ -61,6 +62,41 @@ class JobAutoFiller {
     setTimeout(() => {
       this.renderResumeFiles();
     }, 100);
+
+    // Attach copy JSON data event
+    const copyBtn = document.getElementById('copyJsonDataBtn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => this.copyCurrentProfileJson());
+    }
+    // Attach expand/collapse all events
+    const expandBtn = document.getElementById('expandJsonBtn');
+    if (expandBtn) {
+      expandBtn.addEventListener('click', () => {
+        if (this.lastJsonTree) jsonview.expand(this.lastJsonTree);
+      });
+    }
+    const collapseBtn = document.getElementById('collapseJsonBtn');
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', () => {
+        if (this.lastJsonTree) jsonview.collapse(this.lastJsonTree);
+      });
+    }
+  }
+
+  copyCurrentProfileJson() {
+    if (this.currentProfile && this.profiles[this.currentProfile]) {
+      const json = JSON.stringify(this.profiles[this.currentProfile], null, 2);
+      navigator.clipboard.writeText(json).then(
+        () => {
+          this.showToast('Profile JSON copied to clipboard!', 'success');
+        },
+        () => {
+          this.showToast('Failed to copy JSON.', 'error');
+        },
+      );
+    } else {
+      this.showToast('No profile selected to copy.', 'warning');
+    }
   }
 
   // Initialize responsive navigation
@@ -267,6 +303,8 @@ class JobAutoFiller {
           this.saveProfileData();
           this.populateProfileSelector();
           this.updateProfileDisplay();
+          this.updateDataPreview();
+          this.populateExportProfileSelector();
         }
       });
     }
@@ -321,6 +359,11 @@ class JobAutoFiller {
 
     // Update URL hash
     window.location.hash = tabName;
+
+    // Update export preview when export tab is shown
+    if (tabName === 'export') {
+      this.updateExportPreview();
+    }
   }
 
   collectData() {
@@ -3161,46 +3204,24 @@ class JobAutoFiller {
   updateDataPreview() {
     this.collectData();
 
-    const previewElement = document.getElementById('dataPreview');
+    const previewElement = document.getElementById('jsonDataPreview');
     if (!previewElement) return;
 
-    let preview = '';
+    // Clear previous content
+    previewElement.innerHTML = '';
 
-    // Personal Information
-    if (this.data.personal && Object.keys(this.data.personal).length > 0) {
-      preview += '<h6><i class="fas fa-user"></i> Personal Information</h6>';
-      Object.entries(this.data.personal).forEach(([key, value]) => {
-        if (value) {
-          preview += `<p><strong>${key}:</strong> ${value}</p>`;
-        }
-      });
-    }
-
-    // Current Profile Experience
     if (this.currentProfile && this.profiles[this.currentProfile]) {
-      const profile = this.profiles[this.currentProfile];
-      if (profile.experience && profile.experience.length > 0) {
-        preview += `<h6><i class="fas fa-briefcase"></i> Experience (${this.currentProfile})</h6>`;
-        profile.experience.forEach((exp) => {
-          preview += `<p><strong>${exp.jobTitle}</strong> at ${exp.company} (${exp.startDate} - ${exp.endDate})</p>`;
-        });
-      }
+      // Use jsonview.js to render the JSON tree
+      const jsonData = this.profiles[this.currentProfile];
+      // jsonview expects a string or object
+      const tree = jsonview.create(jsonData);
+      jsonview.render(tree, previewElement);
+      jsonview.expand(tree); // Optionally expand all by default
+      this.lastJsonTree = tree; // Store for expand/collapse all
+    } else {
+      previewElement.textContent = 'No profile selected.';
+      this.lastJsonTree = null;
     }
-
-    // Education
-    if (this.data.education && this.data.education.length > 0) {
-      preview += '<h6><i class="fas fa-graduation-cap"></i> Education</h6>';
-      this.data.education.forEach((edu) => {
-        preview += `<p><strong>${edu.degree}</strong> from ${edu.school} (${edu.graduationDate})</p>`;
-      });
-    }
-
-    if (!preview) {
-      preview =
-        '<p class="text-muted">No data to preview. Fill out the forms to see a preview here.</p>';
-    }
-
-    previewElement.innerHTML = preview;
   }
 
   updateExportPreview() {
