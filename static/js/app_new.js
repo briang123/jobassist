@@ -1,42 +1,41 @@
-// Job Application Auto-Filler JavaScript
 import {
-  UNEMPLOYMENT_FIELD_IDS,
-  GOVERNMENT_FIELD_IDS,
-  PERSONAL_FIELD_IDS,
-  showToast,
   addCopyButtonsToTextareas,
-  copyToClipboard,
-  initializeBackToTop,
-  initializeResponsiveNavigation,
-  getProfileTitleFromExtractedData,
-  isCheckedById,
-  isCheckedInArray,
-  getFieldValue,
-  getFieldOrEmpty,
-  getCurrentIsoTimestamp,
-  populateFieldsFromObject,
+  addEducationEntry,
   addExperienceEntry,
-  removeExperienceEntry,
-  moveExperienceUp,
-  moveExperienceDown,
-  toggleCurrentJob,
-  renderExperienceEntries,
+  addInitialEducation,
   addInitialExperience,
+  addSkillCategory,
+  collectEducationData,
   collectExperienceData,
   collectSkillsData,
-  renderSkillsEntries,
-  addSkillCategory,
-  removeSkillCategory,
-  moveSkillCategoryUp,
-  moveSkillCategoryDown,
-  addInitialEducation,
-  addEducationEntry,
-  removeEducationEntry,
-  renderEducationEntries,
-  collectEducationData,
+  copyToClipboard,
+  getCurrentIsoTimestamp,
   getEducationPreviewHTML,
-  ProfileManager,
+  getFieldOrEmpty,
+  getFieldValue,
+  getProfileTitleFromExtractedData,
+  GOVERNMENT_FIELD_IDS,
+  initializeBackToTop,
+  initializeResponsiveNavigation,
+  isCheckedById,
+  isCheckedInArray,
+  moveExperienceDown,
+  moveExperienceUp,
+  moveSkillCategoryDown,
+  moveSkillCategoryUp,
+  PERSONAL_FIELD_IDS,
   PersonalInfoManager,
+  populateFieldsFromObject,
+  ProfileManager,
+  removeEducationEntry,
+  removeExperienceEntry,
+  removeSkillCategory,
+  renderEducationEntries,
+  renderExperienceEntries,
+  renderSkillsEntries,
+  showToast,
+  toggleCurrentJob,
+  UNEMPLOYMENT_FIELD_IDS,
 } from './index.js';
 
 class JobAutoFiller {
@@ -373,10 +372,7 @@ class JobAutoFiller {
   }
 
   collectData() {
-    if (this.isInitializing) {
-      // console.log('collectData blocked during initialization');
-      return;
-    }
+    if (this.isInitializing) return;
 
     // Collect personal information using the personal info manager
     this.data.personal = this.personalInfoManager.collectPersonalData();
@@ -689,13 +685,8 @@ class JobAutoFiller {
   }
 
   saveProfileData() {
-    if (this.isInitializing) {
-      // console.log('saveProfileData blocked during initialization');
-      return;
-    }
-    if (!this.currentProfile) {
-      return;
-    }
+    if (this.isInitializing || !this.currentProfile) return;
+
     // Save the latest title and description from the UI
     const profileTitleInput = document.getElementById('profileTitle');
     const profileDescriptionInput = document.getElementById('profileDescription');
