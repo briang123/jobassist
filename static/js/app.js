@@ -501,7 +501,9 @@ class JobAutoFiller {
     this.collectData();
     this.profiles[profileName] = {
       name: profileName,
+      personal: { ...this.data.personal },
       experience: [...this.data.experience],
+      education: [...this.data.education],
       skills: { ...this.data.skills },
       professionalSummary: this.data.professionalSummary || '',
       createdAt: new Date().toISOString(),
@@ -513,6 +515,13 @@ class JobAutoFiller {
     this.populateProfileSelector();
     this.updateProfileDisplay();
     this.updateProfileStats();
+
+    // Ensure all sections reflect the new profile data
+    this.loadProfileData();
+    this.renderExperienceEntries();
+    this.renderEducationEntries();
+    this.renderSkillsEntries();
+    this.updateExportPreview();
 
     // Clear the input
     document.getElementById('newProfileName').value = '';
@@ -546,8 +555,19 @@ class JobAutoFiller {
       lastModified: new Date().toISOString(),
     };
 
+    this.currentProfile = trimmedName;
     this.saveToLocalStorage();
     this.populateProfileSelector();
+    this.updateProfileDisplay();
+    this.updateProfileStats();
+
+    // Ensure all sections reflect the duplicated profile data
+    this.loadProfileData();
+    this.renderExperienceEntries();
+    this.renderEducationEntries();
+    this.renderSkillsEntries();
+    this.updateExportPreview();
+
     this.showToast(`Profile duplicated as "${trimmedName}"!`, 'success');
   }
 
@@ -579,6 +599,22 @@ class JobAutoFiller {
     this.updateProfileDisplay();
     this.updateProfileStats();
 
+    // Ensure all sections reflect the current profile data
+    if (remainingProfiles.length > 0) {
+      this.renderExperienceEntries();
+      this.renderEducationEntries();
+      this.renderSkillsEntries();
+      this.updateExportPreview();
+    }
+
+    // Clear profile fields if no profiles remain
+    if (remainingProfiles.length === 0) {
+      const profileTitleElement = document.getElementById('profileTitle');
+      const profileDescriptionElement = document.getElementById('profileDescription');
+      if (profileTitleElement) profileTitleElement.value = '';
+      if (profileDescriptionElement) profileDescriptionElement.value = '';
+    }
+
     this.showToast('Profile deleted successfully!', 'success');
   }
 
@@ -598,9 +634,22 @@ class JobAutoFiller {
     this.saveToLocalStorage();
     this.updateProfileDisplay();
     this.updateProfileStats();
+    // Refresh all profile-specific sections
+    this.renderExperienceEntries();
+    this.renderEducationEntries();
+    this.renderSkillsEntries();
+    this.populateFields(); // refresh personal info and custom fields
+    this.updateExportPreview();
   }
 
   loadProfileData() {
+    // Only reset profile-specific fields
+    this.data.personal = {};
+    this.data.experience = [];
+    this.data.education = [];
+    this.data.skills = {};
+    this.data.professionalSummary = '';
+
     if (!this.currentProfile || !this.profiles[this.currentProfile]) {
       return;
     }
@@ -608,8 +657,10 @@ class JobAutoFiller {
     const profileData = this.profiles[this.currentProfile];
 
     // Load profile-specific data
-    this.data.experience = profileData.experience || [];
-    this.data.skills = profileData.skills || {};
+    this.data.personal = profileData.personal ? { ...profileData.personal } : {};
+    this.data.experience = profileData.experience ? [...profileData.experience] : [];
+    this.data.education = profileData.education ? [...profileData.education] : [];
+    this.data.skills = profileData.skills ? { ...profileData.skills } : {};
     this.data.professionalSummary = profileData.professionalSummary || '';
 
     // Populate forms with loaded data
@@ -634,6 +685,27 @@ class JobAutoFiller {
   }
 
   populateFields() {
+    // List all personal info field IDs you want to clear
+    const personalFields = [
+      'firstName',
+      'lastName',
+      'email',
+      'phone',
+      'address',
+      'city',
+      'state',
+      'zipCode',
+      'linkedin',
+      'website', // add any others you use
+    ];
+    // Clear all personal info fields
+    personalFields.forEach((key) => {
+      const element = document.getElementById(key);
+      if (element) {
+        element.value = '';
+      }
+    });
+
     // Populate personal information
     Object.keys(this.data.personal).forEach((key) => {
       const element = document.getElementById(key);
@@ -705,17 +777,18 @@ class JobAutoFiller {
 
   updateProfileDisplay() {
     const profileNameElement = document.getElementById('currentProfileName');
-    if (profileNameElement) {
-      profileNameElement.textContent = this.currentProfile || 'No profile selected';
-    }
-
     const profileTitleElement = document.getElementById('profileTitle');
     const profileDescriptionElement = document.getElementById('profileDescription');
 
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       const profile = this.profiles[this.currentProfile];
+      if (profileNameElement)
+        profileNameElement.textContent = profile.name || 'No profile selected';
       if (profileTitleElement) profileTitleElement.value = profile.name || '';
-      if (profileDescriptionElement) profileDescriptionElement.value = profile.description || '';
+      if (profileDescriptionElement)
+        profileDescriptionElement.value = profile.professionalSummary || '';
+    } else {
+      if (profileNameElement) profileNameElement.textContent = 'No profile selected';
     }
   }
 
@@ -1770,7 +1843,20 @@ class JobAutoFiller {
 
   // File upload handling
   uploadFile(event) {
-    const file = event.target.files[0];
+    console.log('uploadFile called', event);
+    console.log('event.target:', event.target);
+    let file = null;
+    if (event.target && event.target.files) {
+      console.log('event.target.files:', event.target.files);
+      file = event.target.files[0];
+      if (file) {
+        console.log('Selected file:', file.name, file.type);
+      } else {
+        console.log('No file selected');
+      }
+    } else {
+      console.log('No files property on event.target');
+    }
     if (!file) return;
 
     const allowedTypes = [
@@ -1807,11 +1893,11 @@ class JobAutoFiller {
             const baseName = file.name.replace(/\.[^/.]+$/, '');
             const timestamp = new Date().toLocaleString();
             let suggestedName = `${baseName} (${timestamp})`;
-            // Ensure unique name (shouldn't be needed, but for safety)
-            let uniqueName = suggestedName;
+            // Use extracted job title header if available
+            let uniqueName = getProfileTitleFromExtractedData(data.data, suggestedName);
             let counter = 1;
             while (this.profiles && this.profiles[uniqueName]) {
-              uniqueName = `${suggestedName} (${counter})`;
+              uniqueName = `${getProfileTitleFromExtractedData(data.data, suggestedName)} (${counter})`;
               counter++;
             }
             this.profiles[uniqueName] = {
@@ -1822,13 +1908,21 @@ class JobAutoFiller {
               lastModified: new Date().toISOString(),
             };
             this.currentProfile = uniqueName;
+            console.log('Profile after creation:', this.profiles[this.currentProfile]);
             this.storeResumeFile(file, data.data);
             this.populateProfileSelector();
             this.updateProfileDisplay();
             // --- Apply extracted data directly ---
             this.applyExtractedResumeData(data.data);
+            console.log(
+              'Profile after applyExtractedResumeData:',
+              this.profiles[this.currentProfile],
+            );
+            console.log('this.data.personal after import:', this.data.personal);
+            // Use the final profile title after extraction for the toast
+            const finalProfileName = this.profiles[this.currentProfile]?.name || uniqueName;
             this.showToast(
-              `Added resume as new profile and applied extracted data: ${uniqueName}`,
+              `Added resume as new profile and applied extracted data: ${finalProfileName}`,
               'success',
             );
             return;
@@ -1836,10 +1930,8 @@ class JobAutoFiller {
           // Show modal to ask user if they want to add as new profile or replace current
           this._pendingResumeFile = file;
           this._pendingExtractedData = data.data;
-          // --- Apply extracted data directly to current profile ---
-          this.applyExtractedResumeData(data.data);
-          this.showToast('Resume added to current profile and extracted data applied.', 'success');
-          // (Skip preview/modal logic)
+          const modal = new bootstrap.Modal(document.getElementById('resumeImportProfileModal'));
+          modal.show();
           return;
         }
         this.showToast('Failed to extract data from resume.', 'error');
@@ -2077,6 +2169,7 @@ class JobAutoFiller {
     reader.onload = (e) => {
       try {
         const data = JSON.parse(e.target.result);
+        console.log('Imported resume data:', data); // Debug: log imported data
 
         console.log('Importing profile data:', data);
 
@@ -2324,8 +2417,15 @@ class JobAutoFiller {
             this.updateProfileDisplay();
           } else {
             // Use job title from resume header or fallback
-            const profileName =
+            let profileName =
               data.personal && data.personal.title ? data.personal.title : 'Imported Profile';
+            // Ensure unique profile name
+            let baseName = profileName;
+            let counter = 2;
+            while (this.profiles[profileName]) {
+              profileName = `${baseName} (${counter})`;
+              counter++;
+            }
             const profileDescription = data.professionalSummary || '';
             this.profiles[profileName] = {
               name: profileName,
@@ -2336,10 +2436,18 @@ class JobAutoFiller {
               createdAt: new Date().toISOString(),
               lastModified: new Date().toISOString(),
             };
-            // ... existing code ...
+            if (data.professionalSummary) {
+              this.profiles[profileName].description = data.professionalSummary;
+            }
             this.currentProfile = profileName;
             this.loadProfileData();
             this.updateProfileDisplay();
+            // ... existing code ...
+            // Add this after setting this.currentProfile = profileName;
+            if (data.professionalSummary) {
+              this.profiles[profileName].description = data.professionalSummary;
+            }
+            // ... existing code ...
           }
         } else {
           // Full data export
@@ -3191,26 +3299,85 @@ class JobAutoFiller {
 
   // Add a new method to apply all extracted data at once:
   applyExtractedResumeData(extractedData) {
+    console.log('applyExtractedResumeData called with:', extractedData);
     if (!extractedData) return;
     // Personal Info
-    if (extractedData.personal) {
-      this.data.personal = { ...this.data.personal, ...extractedData.personal };
+    const allPersonalFields = [
+      'firstName',
+      'lastName',
+      'email',
+      'phone',
+      'address',
+      'city',
+      'state',
+      'zipCode',
+      'linkedin',
+      'website',
+    ];
+    const extractedPersonal = { ...(extractedData.personal || {}) };
+    if (extractedPersonal.portfolio && !extractedPersonal.website) {
+      extractedPersonal.website = extractedPersonal.portfolio;
+    }
+    const newPersonal = {};
+    allPersonalFields.forEach((field) => {
+      newPersonal[field] =
+        extractedPersonal && extractedPersonal[field] !== undefined ? extractedPersonal[field] : '';
+    });
+    this.data.personal = newPersonal;
+    if (this.currentProfile && this.profiles[this.currentProfile]) {
+      this.profiles[this.currentProfile].personal = { ...newPersonal };
+    }
+    if (
+      extractedData.personal &&
+      extractedData.personal.title &&
+      this.currentProfile &&
+      this.profiles[this.currentProfile]
+    ) {
+      this.profiles[this.currentProfile].name = extractedData.personal.title;
+      // Update all UI elements that show the profile title
+      const profileTitleElement = document.getElementById('profileTitle');
+      if (profileTitleElement) profileTitleElement.value = extractedData.personal.title;
+      const profileSelector = document.getElementById('profileSelector');
+      if (profileSelector) {
+        const options = profileSelector.options;
+        for (let i = 0; i < options.length; i++) {
+          if (options[i].value === this.currentProfile) {
+            options[i].text = extractedData.personal.title;
+          }
+        }
+      }
+      const currentProfileName = document.getElementById('currentProfileName');
+      if (currentProfileName) currentProfileName.textContent = extractedData.personal.title;
+      console.log('Profile name set to:', extractedData.personal.title);
     }
     // Experience
     if (extractedData.experience) {
       this.data.experience = [...extractedData.experience];
+      if (this.currentProfile && this.profiles[this.currentProfile]) {
+        this.profiles[this.currentProfile].experience = [...extractedData.experience];
+      }
     }
     // Education
     if (extractedData.education) {
       this.data.education = [...extractedData.education];
+      if (this.currentProfile && this.profiles[this.currentProfile]) {
+        this.profiles[this.currentProfile].education = [...extractedData.education];
+      }
     }
     // Skills
     if (extractedData.skills) {
       this.data.skills = { ...extractedData.skills };
+      if (this.currentProfile && this.profiles[this.currentProfile]) {
+        this.profiles[this.currentProfile].skills = { ...extractedData.skills };
+      }
     }
     // Professional Summary (if present)
     if (extractedData.professionalSummary) {
       this.data.professionalSummary = extractedData.professionalSummary;
+      if (this.currentProfile && this.profiles[this.currentProfile]) {
+        this.profiles[this.currentProfile].professionalSummary = extractedData.professionalSummary;
+        console.log('Profile professionalSummary set to:', extractedData.professionalSummary);
+      }
       // Optionally add to custom fields if you want
       const summaryFieldId = 'professional_summary';
       if (!this.customFields[summaryFieldId]) {
@@ -3227,6 +3394,17 @@ class JobAutoFiller {
     this.populateFields();
     this.updateProfileStats();
     this.updateProfileDisplay();
+    if (
+      extractedData.professionalSummary &&
+      this.currentProfile &&
+      this.profiles[this.currentProfile]
+    ) {
+      this.profiles[this.currentProfile].description = extractedData.professionalSummary;
+    }
+    // Ensure all section pages are updated
+    this.renderExperienceEntries();
+    this.renderEducationEntries();
+    this.renderSkillsEntries();
   }
 }
 
@@ -3276,4 +3454,111 @@ function removeSkillCategory(categoryKey) {
   if (window.app) {
     window.app.removeSkillCategory(categoryKey);
   }
+}
+
+// Add global handlers for modal buttons (replace or create new)
+window.handleResumeImportChoice = (action) => {
+  if (action === 'replace') {
+    if (window.app && window.app._pendingExtractedData) {
+      window.app.applyExtractedResumeData(window.app._pendingExtractedData);
+      window.app.showToast('Resume data applied to current profile.', 'success');
+      window.app.loadProfileData();
+      window.app.updateProfileDisplay();
+    }
+  } else if (action === 'new') {
+    if (window.app && window.app._pendingExtractedData && window.app._pendingResumeFile) {
+      // Use extracted job title header if available
+      const baseName = window.app._pendingResumeFile.name.replace(/\.[^/.]+$/, '');
+      const timestamp = new Date().toLocaleString();
+      let suggestedName = `${baseName} (${timestamp})`;
+      let uniqueName = getProfileTitleFromExtractedData(
+        window.app._pendingExtractedData,
+        suggestedName,
+      );
+      let counter = 1;
+      while (window.app.profiles && window.app.profiles[uniqueName]) {
+        uniqueName = `${getProfileTitleFromExtractedData(window.app._pendingExtractedData, suggestedName)} (${counter})`;
+        counter++;
+      }
+      // Initialize new profile with extracted data if available
+      const extractedPersonal = { ...(window.app._pendingExtractedData.personal || {}) };
+      if (extractedPersonal.portfolio && !extractedPersonal.website) {
+        extractedPersonal.website = extractedPersonal.portfolio;
+      }
+      const allPersonalFields = [
+        'firstName',
+        'lastName',
+        'email',
+        'phone',
+        'address',
+        'city',
+        'state',
+        'zipCode',
+        'linkedin',
+        'website',
+      ];
+      const personal = {};
+      allPersonalFields.forEach((field) => {
+        personal[field] =
+          extractedPersonal && extractedPersonal[field] !== undefined
+            ? extractedPersonal[field]
+            : '';
+      });
+      window.app.profiles[uniqueName] = {
+        name: uniqueName,
+        personal,
+        experience: window.app._pendingExtractedData.experience
+          ? [...window.app._pendingExtractedData.experience]
+          : [],
+        education: window.app._pendingExtractedData.education
+          ? [...window.app._pendingExtractedData.education]
+          : [],
+        skills: window.app._pendingExtractedData.skills
+          ? { ...window.app._pendingExtractedData.skills }
+          : {},
+        professionalSummary: window.app._pendingExtractedData.professionalSummary || '',
+        createdAt: new Date().toISOString(),
+        lastModified: new Date().toISOString(),
+      };
+      window.app.currentProfile = uniqueName;
+      window.app.storeResumeFile(window.app._pendingResumeFile, window.app._pendingExtractedData);
+      window.app.populateProfileSelector();
+      window.app.updateProfileDisplay();
+      window.app.applyExtractedResumeData(window.app._pendingExtractedData);
+      window.app.loadProfileData();
+      window.app.updateProfileDisplay();
+
+      // Ensure all sections reflect the new profile data
+      window.app.renderExperienceEntries();
+      window.app.renderEducationEntries();
+      window.app.renderSkillsEntries();
+      window.app.updateExportPreview();
+
+      // Use the final profile title after extraction for the toast
+      const finalProfileName = window.app.profiles[window.app.currentProfile]?.name || uniqueName;
+      window.app.showToast(
+        `Added resume as new profile and applied extracted data: ${finalProfileName}`,
+        'success',
+      );
+    }
+  }
+  // Hide the modal
+  const modalEl = document.getElementById('resumeImportProfileModal');
+  if (modalEl) {
+    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+    if (modalInstance) modalInstance.hide();
+  }
+  // Clear pending data
+  if (window.app) {
+    window.app._pendingResumeFile = null;
+    window.app._pendingExtractedData = null;
+  }
+};
+
+// Helper to get profile title from extracted data
+function getProfileTitleFromExtractedData(extractedData, fallbackName) {
+  if (extractedData && extractedData.personal && extractedData.personal.title) {
+    return extractedData.personal.title;
+  }
+  return fallbackName;
 }

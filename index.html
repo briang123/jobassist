@@ -196,7 +196,7 @@
                   </div>
                   <div class="card-body">
                     <div class="row">
-                      <div class="col-md-6">
+                      <div class="col-12">
                         <div class="mb-3">
                           <label for="profileTitle" class="form-label">Profile Title</label>
                           <input
@@ -207,15 +207,17 @@
                           />
                         </div>
                       </div>
-                      <div class="col-md-6">
+                      <div class="col-12">
                         <div class="mb-3">
-                          <label for="profileDescription" class="form-label">Description</label>
-                          <input
-                            type="text"
+                          <label for="profileDescription" class="form-label"
+                            >Profile Description</label
+                          >
+                          <textarea
                             class="form-control"
                             id="profileDescription"
+                            rows="4"
                             placeholder="Brief description of this profile"
-                          />
+                          ></textarea>
                         </div>
                       </div>
                     </div>
@@ -438,8 +440,8 @@
                   </div>
                   <div class="col-md-6">
                     <div class="mb-3">
-                      <label for="portfolio" class="form-label">Portfolio/Website</label>
-                      <input type="url" class="form-control" id="portfolio" name="portfolio" />
+                      <label for="website" class="form-label">Portfolio/Website</label>
+                      <input type="url" class="form-control" id="website" name="website" />
                     </div>
                   </div>
                 </div>
@@ -2501,9 +2503,7 @@
       <div class="modal-dialog">
         <div class="modal-content">
           <div class="modal-header">
-            <h5 class="modal-title" id="resumeImportProfileModalLabel">
-              <i class="fas fa-file-import me-2"></i>Resume Import: Profile Options
-            </h5>
+            <h5 class="modal-title" id="resumeImportProfileModalLabel">Profile Import</h5>
             <button
               type="button"
               class="btn-close"
@@ -2513,45 +2513,28 @@
           </div>
           <div class="modal-body">
             <p id="resumeImportProfileModalMessage">
-              <!-- Message will be set dynamically with current profile name -->
+              A profile is loaded, would you like to replace the content of the existing profile, or
+              create a new profile?
             </p>
-            <div class="form-check mb-2">
-              <input
-                class="form-check-input"
-                type="radio"
-                name="resumeImportProfileOption"
-                id="addNewProfileOption"
-                value="add"
-                checked
-              />
-              <label class="form-check-label" for="addNewProfileOption">
-                Add as <strong>new profile</strong> (recommended)
-              </label>
-            </div>
-            <div class="form-check mb-2">
-              <input
-                class="form-check-input"
-                type="radio"
-                name="resumeImportProfileOption"
-                id="replaceCurrentProfileOption"
-                value="replace"
-              />
-              <label class="form-check-label" for="replaceCurrentProfileOption">
-                Replace <strong>current profile</strong>
-              </label>
-            </div>
           </div>
           <div class="modal-footer">
             <button
               type="button"
               class="btn btn-secondary"
-              id="resumeImportProfileCancelBtn"
               data-bs-dismiss="modal"
+              id="resumeImportProfileCancelBtn"
             >
               Cancel
             </button>
-            <button type="button" class="btn btn-primary" id="resumeImportProfileConfirmBtn">
-              Continue
+            <button
+              type="button"
+              class="btn btn-primary"
+              onclick="handleResumeImportChoice('replace')"
+            >
+              Replace
+            </button>
+            <button type="button" class="btn btn-success" onclick="handleResumeImportChoice('new')">
+              Create New
             </button>
           </div>
         </div>
