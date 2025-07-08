@@ -31,6 +31,8 @@ class JobAutoFiller {
     this.cleanupDefaultProfile(); // Remove any leftover default profile data
     this.populateProfileSelector();
     this.populateExportProfileSelector();
+    this.updateDataPreview();
+    this.updateExportPreview();
 
     // Load current profile data if one is selected
     if (this.currentProfile && this.profiles[this.currentProfile]) {
@@ -360,7 +362,9 @@ class JobAutoFiller {
 
     // Update export preview when export tab is shown
     if (tabName === 'export') {
+      this.populateExportProfileSelector();
       this.updateExportPreview();
+      this.updateDataPreview();
     }
   }
 
@@ -377,7 +381,6 @@ class JobAutoFiller {
       zipCode: document.getElementById('zipCode')?.value || '',
       linkedin: document.getElementById('linkedin')?.value || '',
       website: document.getElementById('website')?.value || '',
-      profileTitle: document.getElementById('profileTitle')?.value || '',
     };
 
     // Collect experience data
@@ -397,6 +400,10 @@ class JobAutoFiller {
 
     // Collect custom fields
     this.collectCustomFieldsData();
+
+    if (this.currentProfile && this.profiles[this.currentProfile]) {
+      this.profiles[this.currentProfile].personal = { ...this.data.personal };
+    }
   }
 
   collectExperienceData() {
@@ -588,9 +595,11 @@ class JobAutoFiller {
 
     // Create new profile with current data
     this.collectData();
+    const personalForNewProfile = { ...this.data.personal };
+    delete personalForNewProfile.profileTitle;
     this.profiles[profileName] = {
       name: profileName,
-      personal: { ...this.data.personal },
+      personal: personalForNewProfile,
       experience: [...this.data.experience],
       education: [...this.data.education],
       skills: { ...this.data.skills },
@@ -687,6 +696,7 @@ class JobAutoFiller {
     this.populateProfileSelector();
     this.updateProfileDisplay();
     this.updateProfileStats();
+    this.populateExportProfileSelector();
 
     // Ensure all sections reflect the current profile data
     if (remainingProfiles.length > 0) {
@@ -766,6 +776,7 @@ class JobAutoFiller {
 
     // Load profile-specific data
     this.data.personal = profileData.personal ? { ...profileData.personal } : {};
+    delete this.data.personal.profileTitle;
     this.data.experience = profileData.experience ? [...profileData.experience] : [];
     this.data.education = profileData.education ? [...profileData.education] : [];
     this.data.skills = profileData.skills ? { ...profileData.skills } : {};
@@ -785,9 +796,12 @@ class JobAutoFiller {
     const newTitle = profileTitleInput ? profileTitleInput.value.trim() : '';
     const newDesc = profileDescriptionInput ? profileDescriptionInput.value.trim() : '';
     this.collectData();
+    const personalCopy = { ...this.data.personal };
+    delete personalCopy.profileTitle;
     this.profiles[this.currentProfile] = {
       ...this.profiles[this.currentProfile],
       name: newTitle,
+      personal: personalCopy,
       professionalSummary: newDesc,
       experience: this.data.experience,
       skills: this.data.skills,
@@ -808,7 +822,7 @@ class JobAutoFiller {
       'state',
       'zipCode',
       'linkedin',
-      'website', // add any others you use
+      'website',
     ];
     // Clear all personal info fields
     personalFields.forEach((key) => {
@@ -818,11 +832,19 @@ class JobAutoFiller {
       }
     });
 
-    // Populate personal information
-    Object.keys(this.data.personal).forEach((key) => {
+    // Populate personal information from profile
+    let personalData = this.data.personal;
+    if (
+      this.currentProfile &&
+      this.profiles[this.currentProfile] &&
+      this.profiles[this.currentProfile].personal
+    ) {
+      personalData = this.profiles[this.currentProfile].personal;
+    }
+    Object.keys(personalData).forEach((key) => {
       const element = document.getElementById(key);
       if (element) {
-        element.value = this.data.personal[key] || '';
+        element.value = personalData[key] || '';
       }
     });
 
@@ -1325,7 +1347,7 @@ class JobAutoFiller {
         '<p class="text-muted">No custom fields added yet. Click "Add Custom Field" to create one.</p>';
       return;
     }
-
+    console.log('renderCustomFields', this.customFields);
     Object.entries(this.customFields).forEach(([fieldId, field]) => {
       const fieldDiv = document.createElement('div');
       fieldDiv.className = 'custom-field-entry card mb-3';
@@ -2802,27 +2824,27 @@ class JobAutoFiller {
         }
         break;
 
-      case 'professionalSummary':
-        if (this.extractedResumeData.professionalSummary) {
-          this.data.professionalSummary = this.extractedResumeData.professionalSummary;
+      // case 'professionalSummary':
+      //   if (this.extractedResumeData.professionalSummary) {
+      //     this.data.professionalSummary = this.extractedResumeData.professionalSummary;
 
-          // Add to custom fields if not already there
-          const summaryFieldId = 'professional_summary';
-          if (!this.customFields[summaryFieldId]) {
-            this.customFields[summaryFieldId] = {
-              name: 'Professional Summary',
-              description:
-                'A brief overview of your professional background and key qualifications',
-              createdAt: new Date().toISOString(),
-            };
-          }
-          this.data.custom[summaryFieldId] = this.extractedResumeData.professionalSummary;
+      //     // Add to custom fields if not already there
+      //     const summaryFieldId = 'professional_summary';
+      //     if (!this.customFields[summaryFieldId]) {
+      //       this.customFields[summaryFieldId] = {
+      //         name: 'Professional Summary',
+      //         description:
+      //           'A brief overview of your professional background and key qualifications',
+      //         createdAt: new Date().toISOString(),
+      //       };
+      //     }
+      //     this.data.custom[summaryFieldId] = this.extractedResumeData.professionalSummary;
 
-          this.renderCustomFields();
-          this.populateFields();
-          this.showToast('Professional summary applied!', 'success');
-        }
-        break;
+      //     this.renderCustomFields();
+      //     this.populateFields();
+      //     this.showToast('Professional summary applied!', 'success');
+      //   }
+      // break;
     }
 
     this.collectData();
@@ -2997,8 +3019,7 @@ class JobAutoFiller {
         exportedAt: new Date().toISOString(),
       };
 
-      // Add shared data based on options
-      if (exportOptions.personal) dataToExport.sharedData.personal = this.data.personal;
+      // Add shared data based on options (remove personal)
       if (exportOptions.education) dataToExport.sharedData.education = this.data.education;
       if (exportOptions.government) dataToExport.sharedData.government = this.data.government;
       if (exportOptions.unemployment) dataToExport.sharedData.unemployment = this.data.unemployment;
@@ -3022,8 +3043,7 @@ class JobAutoFiller {
         exportedAt: new Date().toISOString(),
       };
 
-      // Add shared data
-      if (exportOptions.personal) dataToExport.personal = this.data.personal;
+      // Add shared data (remove personal)
       if (exportOptions.education) dataToExport.education = this.data.education;
       if (exportOptions.government) dataToExport.government = this.data.government;
       if (exportOptions.unemployment) dataToExport.unemployment = this.data.unemployment;
@@ -3229,23 +3249,65 @@ class JobAutoFiller {
       this.lastJsonTree = null;
       return;
     }
-    if (profilesToShow.length === 1) {
-      const jsonData = this.profiles[profilesToShow[0]];
-      const tree = jsonview.create(jsonData);
-      jsonview.render(tree, previewElement);
-      jsonview.expand(tree);
-      this.lastJsonTree = tree;
-    } else {
-      // Show all profiles as a JSON object
-      const allData = {};
-      profilesToShow.forEach((key) => {
-        allData[key] = this.profiles[key];
-      });
-      const tree = jsonview.create(allData);
-      jsonview.render(tree, previewElement);
-      jsonview.expand(tree);
-      this.lastJsonTree = tree;
-    }
+    // Government and unemployment field lists
+    const governmentFields = [
+      'workAuthorization',
+      'visaSponsorship',
+      'veteranStatus',
+      'disabilityStatus',
+      'race',
+      'gender',
+      'securityClearance',
+      'clearanceLevel',
+      'currentCompany',
+      'remoteWork',
+      'willingToRelocate',
+      'salaryRange',
+      'startDate',
+    ];
+    const unemploymentFields = [
+      'workSearchActivities',
+      'availableForWork',
+      'refusedWork',
+      'earnedIncome',
+      'selfEmploymentIncome',
+      'pensionIncome',
+      'workDuringWeek',
+      'schoolAttendance',
+    ];
+    // Build complete government/unemployment objects
+    const fullGovernment = {};
+    governmentFields.forEach((field) => {
+      fullGovernment[field] =
+        this.data.government && this.data.government[field] !== undefined
+          ? this.data.government[field]
+          : '';
+    });
+    const fullUnemployment = {};
+    unemploymentFields.forEach((field) => {
+      fullUnemployment[field] =
+        this.data.unemployment && this.data.unemployment[field] !== undefined
+          ? this.data.unemployment[field]
+          : '';
+    });
+    // Build combined data object (remove top-level personal)
+    let combinedData = {
+      profiles: {},
+      education: this.data.education,
+      government: fullGovernment,
+      unemployment: fullUnemployment,
+      customFields: this.customFields,
+      custom: this.data.custom,
+      coverLetters: this.coverLetters,
+      coverLetterTemplates: this.coverLetterTemplates,
+    };
+    profilesToShow.forEach((key) => {
+      combinedData.profiles[key] = this.profiles[key];
+    });
+    const tree = jsonview.create(combinedData);
+    jsonview.render(tree, previewElement);
+    jsonview.expand(tree);
+    this.lastJsonTree = tree;
   }
 
   updateExportPreview() {
@@ -3254,135 +3316,194 @@ class JobAutoFiller {
     const previewElement = document.getElementById('exportDataPreview');
     if (!previewElement) return;
     let preview = '';
-    // Get selected profile(s)
+
     const profileSelector = document.getElementById('exportProfileSelector');
     let selected = profileSelector ? profileSelector.value : 'all';
     let profilesToShow = [];
     if (selected === 'all') {
       profilesToShow = Object.keys(this.profiles);
-    } else if (this.profiles[selected]) {
+    } else if (selected && this.profiles[selected]) {
       profilesToShow = [selected];
     }
-    // For each profile to show, render preview
+
+    // Government and unemployment field lists
+    const governmentFields = [
+      'workAuthorization',
+      'visaSponsorship',
+      'veteranStatus',
+      'disabilityStatus',
+      'race',
+      'gender',
+      'securityClearance',
+      'clearanceLevel',
+      'currentCompany',
+      'remoteWork',
+      'willingToRelocate',
+      'salaryRange',
+      'startDate',
+    ];
+    const unemploymentFields = [
+      'workSearchActivities',
+      'availableForWork',
+      'refusedWork',
+      'earnedIncome',
+      'selfEmploymentIncome',
+      'pensionIncome',
+      'workDuringWeek',
+      'schoolAttendance',
+    ];
+
+    // Render all profiles (profile-specific data only)
     profilesToShow.forEach((profileKey, idx) => {
       const profile = this.profiles[profileKey];
       if (profilesToShow.length > 1) {
         preview += `<hr/><h5><i class='fas fa-user-tie'></i> Profile: ${profileKey}</h5>`;
       }
-      checkboxes.forEach((checkbox) => {
-        if (checkbox.checked) {
-          const section = checkbox.id.replace('export', '').toLowerCase();
-          switch (section) {
-            case 'personal':
-              if (this.data.personal && Object.keys(this.data.personal).length > 0) {
-                preview += '<h6><i class="fas fa-user"></i> Personal Information</h6>';
-                Object.entries(this.data.personal).forEach(([key, value]) => {
-                  if (value) {
-                    preview += `<p><strong>${key}:</strong> ${value}</p>`;
-                  }
-                });
-              } else {
-                preview +=
-                  '<h6><i class="fas fa-user"></i> Personal Information</h6><p class="text-muted">No data available</p>';
-              }
-              break;
-            case 'experience':
-              if (profile && profile.experience) {
-                const experiences = profile.experience;
-                preview += `<h6><i class="fas fa-briefcase"></i> Work Experience (${experiences.length} entries)</h6>`;
-                experiences.forEach((exp) => {
-                  preview += `<p><strong>${exp.jobTitle}</strong> at ${exp.company} (${exp.startDate} - ${exp.endDate})</p>`;
-                });
-              } else {
-                preview +=
-                  '<h6><i class="fas fa-briefcase"></i> Work Experience</h6><p class="text-muted">No data available</p>';
-              }
-              break;
-            case 'education':
-              if (this.data.education && this.data.education.length > 0) {
-                preview += `<h6><i class="fas fa-graduation-cap"></i> Education (${this.data.education.length} entries)</h6>`;
-                this.data.education.forEach((edu) => {
-                  preview += `<p><strong>${edu.degree}</strong> from ${edu.school} (${edu.graduationDate})</p>`;
-                });
-              } else {
-                preview +=
-                  '<h6><i class="fas fa-graduation-cap"></i> Education</h6><p class="text-muted">No data available</p>';
-              }
-              break;
-            case 'skills':
-              if (profile && profile.skills && Object.keys(profile.skills).length > 0) {
-                preview += `<h6><i class="fas fa-cogs"></i> Skills (${Object.keys(profile.skills).length} categories)</h6>`;
-                Object.entries(profile.skills).forEach(([category, skills]) => {
-                  preview += `<p><strong>${category}:</strong> ${skills}</p>`;
-                });
-              } else {
-                preview +=
-                  '<h6><i class="fas fa-cogs"></i> Skills</h6><p class="text-muted">No data available</p>';
-              }
-              break;
-            case 'government':
-              if (Object.keys(this.data.government).length > 0) {
-                preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
-                Object.entries(this.data.government).forEach(([key, value]) => {
-                  preview += `<p><strong>${key}:</strong> ${value}</p>`;
-                });
-              } else {
-                preview +=
-                  '<h6><i class="fas fa-building"></i> Government Compliance</h6><p class="text-muted">No data available</p>';
-              }
-              break;
-            case 'unemployment':
-              if (Object.keys(this.data.unemployment).length > 0) {
-                preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
-                Object.entries(this.data.unemployment).forEach(([key, value]) => {
-                  preview += `<p><strong>${key}:</strong> ${value}</p>`;
-                });
-              } else {
-                preview +=
-                  '<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6><p class="text-muted">No data available</p>';
-              }
-              break;
-            case 'customfields':
-              if (Object.keys(this.customFields).length > 0) {
-                preview += `<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6>`;
-                Object.entries(this.customFields).forEach(([fieldId, field]) => {
-                  preview += `<p><strong>${field.name}:</strong> ${field.description}</p>`;
-                });
-              } else {
-                preview +=
-                  '<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6><p class="text-muted">No data available</p>';
-              }
-              break;
-            case 'coverletters':
-              if (Object.keys(this.coverLetters).length > 0) {
-                preview += `<h6><i class="fas fa-envelope"></i> Cover Letters</h6>`;
-                Object.entries(this.coverLetters).forEach(([letterId, letter]) => {
-                  preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
-                });
-              } else {
-                preview +=
-                  '<h6><i class="fas fa-envelope"></i> Cover Letters</h6><p class="text-muted">No data available</p>';
-              }
-              break;
-            case 'templates':
-              if (Object.keys(this.coverLetterTemplates).length > 0) {
-                preview += `<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6>`;
-                Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
-                  preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
-                });
-              } else {
-                preview +=
-                  '<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';
-              }
-              break;
-          }
+      // 1. Personal Information (profile-specific)
+      const personalChecked = Array.from(checkboxes).find(
+        (cb) => cb.id === 'exportPersonal' && cb.checked,
+      );
+      if (personalChecked) {
+        if (profile.personal && Object.keys(profile.personal).length > 0) {
+          preview += '<h6><i class="fas fa-user"></i> Personal Information</h6>';
+          Object.entries(profile.personal).forEach(([key, value]) => {
+            if (value) {
+              preview += `<p><strong>${key}:</strong> ${value}</p>`;
+            }
+          });
+        } else {
+          preview +=
+            '<h6><i class="fas fa-user"></i> Personal Information</h6><p class="text-muted">No data available</p>';
         }
-      });
+      }
+      // 2. Professional Summary
+      const summary = profile.professionalSummary;
+      if (summary && summary.trim()) {
+        preview += '<h6><i class="fas fa-info-circle"></i> Professional Summary</h6>';
+        preview += `<p>${summary}</p>`;
+      }
+      // 3. Work Experience
+      const experienceChecked = Array.from(checkboxes).find(
+        (cb) => cb.id === 'exportExperience' && cb.checked,
+      );
+      if (experienceChecked) {
+        if (profile && profile.experience && profile.experience.length > 0) {
+          preview += `<h6><i class="fas fa-briefcase"></i> Work Experience (${profile.experience.length} entries)</h6>`;
+          profile.experience.forEach((exp) => {
+            preview += `<p><strong>${exp.jobTitle}</strong> at ${exp.company} (${exp.startDate} - ${exp.endDate})</p>`;
+          });
+        } else {
+          preview +=
+            '<h6><i class="fas fa-briefcase"></i> Work Experience</h6><p class="text-muted">No data available</p>';
+        }
+      }
+      // 4. Skills
+      const skillsChecked = Array.from(checkboxes).find(
+        (cb) => cb.id === 'exportSkills' && cb.checked,
+      );
+      if (skillsChecked) {
+        if (profile && profile.skills && Object.keys(profile.skills).length > 0) {
+          preview += `<h6><i class="fas fa-cogs"></i> Skills (${Object.keys(profile.skills).length} categories)</h6>`;
+          Object.entries(profile.skills).forEach(([category, skills]) => {
+            preview += `<p><strong>${category}:</strong> ${skills}</p>`;
+          });
+        } else {
+          preview +=
+            '<h6><i class="fas fa-cogs"></i> Skills</h6><p class="text-muted">No data available</p>';
+        }
+      }
+      // 5. Education
+      const educationChecked = Array.from(checkboxes).find(
+        (cb) => cb.id === 'exportEducation' && cb.checked,
+      );
+      if (educationChecked) {
+        if (this.data.education && this.data.education.length > 0) {
+          preview += `<h6><i class="fas fa-graduation-cap"></i> Education (${this.data.education.length} entries)</h6>`;
+          this.data.education.forEach((edu) => {
+            preview += `<p><strong>${edu.degree}</strong> from ${edu.school} (${edu.graduationDate})</p>`;
+          });
+        } else {
+          preview +=
+            '<h6><i class="fas fa-graduation-cap"></i> Education</h6><p class="text-muted">No data available</p>';
+        }
+      }
+    });
+    // After all profiles, render person-level data once
+    checkboxes.forEach((checkbox) => {
+      if (checkbox.checked) {
+        const section = checkbox.id.replace('export', '').toLowerCase();
+        switch (section) {
+          case 'government': {
+            // Always show all government fields
+            const fullGovernment = {};
+            governmentFields.forEach((field) => {
+              fullGovernment[field] =
+                this.data.government && this.data.government[field] !== undefined
+                  ? this.data.government[field]
+                  : '';
+            });
+            preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
+            Object.entries(fullGovernment).forEach(([key, value]) => {
+              preview += `<p><strong>${key}:</strong> ${value}</p>`;
+            });
+            break;
+          }
+          case 'unemployment': {
+            // Always show all unemployment fields
+            const fullUnemployment = {};
+            unemploymentFields.forEach((field) => {
+              fullUnemployment[field] =
+                this.data.unemployment && this.data.unemployment[field] !== undefined
+                  ? this.data.unemployment[field]
+                  : '';
+            });
+            preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
+            Object.entries(fullUnemployment).forEach(([key, value]) => {
+              preview += `<p><strong>${key}:</strong> ${value}</p>`;
+            });
+            break;
+          }
+          case 'customfields':
+            if (Object.keys(this.customFields).length > 0) {
+              preview += `<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6>`;
+              Object.entries(this.customFields).forEach(([fieldId, field]) => {
+                preview += `<p><strong>${field.name}:</strong> ${field.description}</p>`;
+              });
+            } else {
+              preview +=
+                '<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6><p class="text-muted">No data available</p>';
+            }
+            break;
+          case 'coverletters':
+            if (Object.keys(this.coverLetters).length > 0) {
+              preview += `<h6><i class="fas fa-envelope"></i> Cover Letters</h6>`;
+              Object.entries(this.coverLetters).forEach(([letterId, letter]) => {
+                preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
+              });
+            } else {
+              preview +=
+                '<h6><i class="fas fa-envelope"></i> Cover Letters</h6><p class="text-muted">No data available</p>';
+            }
+            break;
+          case 'templates':
+            if (Object.keys(this.coverLetterTemplates).length > 0) {
+              preview += `<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6>`;
+              Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
+                preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
+              });
+            } else {
+              preview +=
+                '<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';
+            }
+            break;
+        }
+      }
     });
     if (profilesToShow.length === 0) {
       preview = '<p class="text-muted">No profile selected or available for preview.</p>';
     }
     previewElement.innerHTML = preview;
+    console.log('[ExportPreview] Preview HTML set:', preview);
   }
 
   // Utility functions
@@ -3506,16 +3627,16 @@ class JobAutoFiller {
         this.profiles[this.currentProfile].professionalSummary = extractedData.professionalSummary;
         console.log('Profile professionalSummary set to:', extractedData.professionalSummary);
       }
-      // Optionally add to custom fields if you want
-      const summaryFieldId = 'professional_summary';
-      if (!this.customFields[summaryFieldId]) {
-        this.customFields[summaryFieldId] = {
-          name: 'Professional Summary',
-          value: extractedData.professionalSummary,
-        };
-      } else {
-        this.customFields[summaryFieldId].value = extractedData.professionalSummary;
-      }
+      // // Optionally add to custom fields if you want
+      // const summaryFieldId = 'professional_summary';
+      // if (!this.customFields[summaryFieldId]) {
+      //   this.customFields[summaryFieldId] = {
+      //     name: 'Professional Summary',
+      //     value: extractedData.professionalSummary,
+      //   };
+      // } else {
+      //   this.customFields[summaryFieldId].value = extractedData.professionalSummary;
+      // }
     }
     // Save and update UI
     this.saveToLocalStorage();
