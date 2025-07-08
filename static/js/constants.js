@@ -34,21 +34,36 @@ export const UNEMPLOYMENT_FIELD_IDS = [
   'schoolAttendance',
 ];
 
-export const GOVERNMENT_FIELD_IDS = [
-  'workAuthorization',
-  'visaSponsorship',
-  'veteranStatus',
-  'disabilityStatus',
-  'race',
-  'gender',
-  'securityClearance',
-  'clearanceLevel',
-  'currentCompany',
-  'remoteWork',
-  'willingToRelocate',
-  'salaryRange',
-  'startDate',
-];
+// Government questions organized by category
+export const GOVERNMENT_FIELD_CATEGORIES = {
+  ELIGIBILITY: [
+    'usCitizen',
+    'workAuthorized',
+    'selectiveService',
+    'dualCitizenship',
+    'renouncedCitizenship',
+    'visaSponsorship',
+  ],
+  FEDERAL_EMPLOYMENT: [
+    'previousFederalWork',
+    'militaryService',
+    'reinstatementEligibility',
+    'activeDuty',
+  ],
+  PREFERENCES: ['veteransPreference', 'specialAuthority', 'serviceAlumni'],
+  SECURITY: ['felonyConviction', 'firedFromFederal', 'debarred', 'federalDebt'],
+  EDUCATION: ['highestEducation', 'meetsQualifications', 'englishProficiency'],
+  LOCATION: ['willingToRelocate', 'travelRequirements', 'workSchedule'],
+  SALARY: ['salaryExpectation', 'salaryWithinRange'],
+  SELF_IDENTIFICATION: ['gender', 'hispanic', 'race'],
+  VETERAN_STATUS: ['veteranStatus'],
+  DISABILITY: ['disabilityStatus'],
+  SECURITY_CLEARANCE: ['securityClearance', 'clearanceLevel', 'clearanceDate', 'polygraphStatus'],
+  ADDITIONAL: ['currentCompany', 'noticePeriod', 'remoteWork'],
+};
+
+// Flattened array of all government field IDs for backward compatibility
+export const GOVERNMENT_FIELD_IDS = Object.values(GOVERNMENT_FIELD_CATEGORIES).flat();
 
 export const PERSONAL_FIELD_IDS = [
   'firstName',

@@ -14,7 +14,7 @@ import {
   getFieldOrEmpty,
   getFieldValue,
   getProfileTitleFromExtractedData,
-  GOVERNMENT_FIELD_IDS,
+  GovernmentQuestionsManager,
   initializeBackToTop,
   initializeResponsiveNavigation,
   isCheckedById,
@@ -52,6 +52,7 @@ class JobAutoFiller {
     };
     this.profileManager = new ProfileManager();
     this.personalInfoManager = new PersonalInfoManager();
+    this.governmentQuestionsManager = new GovernmentQuestionsManager();
     this.customFields = {};
     this.coverLetters = {};
     this.coverLetterTemplates = {};
@@ -76,6 +77,10 @@ class JobAutoFiller {
     initializeResponsiveNavigation();
     initializeBackToTop();
     this.bindEvents();
+
+    // Load shared data (government, unemployment, custom fields, etc.) from localStorage
+    this.loadFromLocalStorage();
+
     // No need to call loadFromLocalStorage for profiles, handled by ProfileManager
     this.cleanupDefaultProfile(); // Remove any leftover default profile data
     this.populateProfileSelector();
@@ -86,11 +91,13 @@ class JobAutoFiller {
     // Load current profile data if one is selected
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.loadProfileData();
-      this.populateFields();
       renderExperienceEntries(this);
       renderEducationEntries(this);
       renderSkillsEntries(this);
     }
+
+    // Always populate fields after loading data (including government fields)
+    this.populateFields();
 
     this.updateDataPreview();
     this.updateExportPreview();
@@ -439,15 +446,8 @@ class JobAutoFiller {
   }
 
   collectGovernmentData() {
-    this.data.government = {};
-
-    // Collect all government compliance fields
-    GOVERNMENT_FIELD_IDS.forEach((field) => {
-      const element = document.getElementById(field);
-      if (element) {
-        this.data.government[field] = element.value || '';
-      }
-    });
+    // Use the government questions manager to collect data
+    this.data.government = this.governmentQuestionsManager.collectData();
   }
 
   collectUnemploymentData() {
@@ -493,15 +493,8 @@ class JobAutoFiller {
         this.data = JSON.parse(savedData);
       }
 
-      const savedProfiles = localStorage.getItem('jobAutoFillerProfiles');
-      if (savedProfiles) {
-        this.profiles = JSON.parse(savedProfiles);
-      }
-
-      const savedCurrentProfile = localStorage.getItem('jobAutoFillerCurrentProfile');
-      if (savedCurrentProfile) {
-        this.currentProfile = savedCurrentProfile;
-      }
+      // Note: Profiles are handled by ProfileManager, not loaded here
+      // The ProfileManager handles its own localStorage loading
 
       const savedCustomFields = localStorage.getItem('jobAutoFillerCustomFields');
       if (savedCustomFields) {
@@ -681,7 +674,9 @@ class JobAutoFiller {
     this.data.education = profileData.education;
     this.data.skills = profileData.skills;
     this.data.professionalSummary = profileData.professionalSummary;
-    this.populateFields();
+
+    // Government and unemployment data are shared across profiles, so we don't reset them
+    // They will be loaded from localStorage in the init() method
   }
 
   saveProfileData() {
@@ -1964,7 +1959,21 @@ class JobAutoFiller {
           }
         } else {
           // Full data export
-          this.profiles = data.profiles;
+          // Import profiles using ProfileManager methods
+          if (data.profiles) {
+            Object.entries(data.profiles).forEach(([profileName, profileData]) => {
+              // Create each profile using the ProfileManager
+              this.profileManager.createProfile(
+                profileName,
+                profileData.personal || {},
+                profileData.experience || [],
+                profileData.education || [],
+                profileData.skills || {},
+                profileData.professionalSummary || '',
+              );
+            });
+          }
+
           this.data = data.sharedData || {};
           this.customFields = data.customFields || {};
           this.coverLetters = data.coverLetters || {};
@@ -2330,7 +2339,21 @@ class JobAutoFiller {
           // Import the loaded data
           const importedData = data.data;
 
-          this.profiles = importedData.profiles || {};
+          // Import profiles using ProfileManager methods
+          if (importedData.profiles) {
+            Object.entries(importedData.profiles).forEach(([profileName, profileData]) => {
+              // Create each profile using the ProfileManager
+              this.profileManager.createProfile(
+                profileName,
+                profileData.personal || {},
+                profileData.experience || [],
+                profileData.education || [],
+                profileData.skills || {},
+                profileData.professionalSummary || '',
+              );
+            });
+          }
+
           this.currentProfile = importedData.currentProfile || null;
           this.data = importedData.sharedData || {};
           this.customFields = importedData.customFields || {};
@@ -2632,10 +2655,7 @@ class JobAutoFiller {
     }
 
     // Build complete government/unemployment objects
-    const fullGovernment = {};
-    GOVERNMENT_FIELD_IDS.forEach((field) => {
-      fullGovernment[field] = getFieldOrEmpty(this.data.government, field);
-    });
+    const fullGovernment = this.governmentQuestionsManager.getAllData();
     const fullUnemployment = {};
     UNEMPLOYMENT_FIELD_IDS.forEach((field) => {
       fullUnemployment[field] = getFieldOrEmpty(this.data.unemployment, field);
@@ -2750,10 +2770,7 @@ class JobAutoFiller {
         switch (section) {
           case 'government': {
             // Always show all government fields
-            const fullGovernment = {};
-            GOVERNMENT_FIELD_IDS.forEach((field) => {
-              fullGovernment[field] = getFieldOrEmpty(this.data.government, field);
-            });
+            const fullGovernment = this.governmentQuestionsManager.getAllData();
             preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
             Object.entries(fullGovernment).forEach(([key, value]) => {
               preview += `<p><strong>${key}:</strong> ${value}</p>`;
@@ -2812,6 +2829,46 @@ class JobAutoFiller {
       preview = '<p class="text-muted">No profile selected or available for preview.</p>';
     }
     previewElement.innerHTML = preview;
+  }
+
+  // Government questions utility methods
+  getGovernmentDataSummary() {
+    return this.governmentQuestionsManager.getExportSummary();
+  }
+
+  validateGovernmentData() {
+    return this.governmentQuestionsManager.validateData();
+  }
+
+  getGovernmentDataByCategory(category) {
+    return this.governmentQuestionsManager.getDataByCategory(category);
+  }
+
+  // Test method to verify government data persistence
+  testGovernmentDataPersistence() {
+    console.log('Testing government data persistence...');
+
+    // Test 1: Check if data is being collected
+    const collectedData = this.governmentQuestionsManager.collectData();
+    console.log('Collected government data:', collectedData);
+
+    // Test 2: Check if data is being saved to localStorage
+    this.collectData();
+    this.saveToLocalStorage();
+    console.log('Saved data to localStorage');
+
+    // Test 3: Check if data can be loaded from localStorage
+    const savedData = localStorage.getItem('jobAutoFillerData');
+    if (savedData) {
+      const parsedData = JSON.parse(savedData);
+      console.log('Loaded government data from localStorage:', parsedData.government);
+    }
+
+    // Test 4: Check if data can be populated back to fields
+    this.governmentQuestionsManager.populateFields(this.data.government);
+    console.log('Populated fields with government data');
+
+    return true;
   }
 
   // Add a new method to apply all extracted data at once:
@@ -2997,8 +3054,8 @@ class JobAutoFiller {
     // Populate skills fields
     renderSkillsEntries(this);
 
-    // Populate government fields
-    populateFieldsFromObject(this.data.government);
+    // Populate government fields using the manager
+    this.governmentQuestionsManager.populateFields(this.data.government);
 
     // Populate unemployment fields
     populateFieldsFromObject(this.data.unemployment);
@@ -3011,6 +3068,15 @@ class JobAutoFiller {
 // Initialize the application when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
   window.app = new JobAutoFiller();
+
+  // Add test function to global scope for debugging
+  window.testGovernmentData = () => {
+    if (window.app) {
+      return window.app.testGovernmentDataPersistence();
+    }
+    console.error('App not initialized');
+    return false;
+  };
 
   // Attach skills functions for HTML onclick handlers
   window.app.moveSkillCategoryDown = function (button) {

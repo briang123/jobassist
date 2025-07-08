@@ -10,8 +10,9 @@ When refactoring app_new.js (we are not refactoring app.js) by moving functions 
    - Add a summary of what was changed.
    - Suggest the next logical refactor and add it as a new item in `refactor.md`.
 5. Don't forget to add html onclick handlers
+6. Imports into app_new should be sorted alphabetically
 
-This ensures a clean, traceable, and iterative refactoring process for JavaScript files.
-alwaysApply: true
+   This ensures a clean, traceable, and iterative refactoring process for JavaScript files.
+   alwaysApply: true
 
 ---
