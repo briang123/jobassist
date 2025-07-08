@@ -1,6 +1,15 @@
 // Job Application Auto-Filler JavaScript
 import { showToast, addCopyButtonsToTextareas, copyToClipboard } from './ui.js';
 import { getProfileTitleFromExtractedData } from './utils.js';
+import {
+  addExperienceEntry,
+  removeExperienceEntry,
+  moveExperienceUp,
+  moveExperienceDown,
+  toggleCurrentJob,
+  renderExperienceEntries,
+  addInitialExperience,
+} from './experience.js';
 
 class JobAutoFiller {
   constructor() {
@@ -40,14 +49,14 @@ class JobAutoFiller {
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.loadProfileData();
       this.populateFields();
-      this.renderExperienceEntries();
+      renderExperienceEntries(this);
       this.renderEducationEntries();
       this.renderSkillsEntries();
     }
 
     this.updateDataPreview();
     this.updateExportPreview();
-    this.addInitialExperience();
+    addInitialExperience(this);
     this.addInitialEducation();
     this.updateProfileStats();
     this.updateProfileDisplay();
@@ -202,12 +211,6 @@ class JobAutoFiller {
       addSkillBtn.addEventListener('click', () => this.addSkillCategory());
     }
 
-    // Add experience button
-    const addExperienceBtn = document.getElementById('addExperience');
-    if (addExperienceBtn) {
-      addExperienceBtn.addEventListener('click', () => this.addExperienceEntry());
-    }
-
     // Add education button
     const addEducationBtn = document.getElementById('addEducation');
     if (addEducationBtn) {
@@ -320,6 +323,14 @@ class JobAutoFiller {
       exportProfileSelector.addEventListener('change', () => {
         this.updateExportPreview();
         this.updateDataPreview();
+      });
+    }
+
+    // Add experience button
+    const addExperienceBtn = document.getElementById('addExperience');
+    if (addExperienceBtn) {
+      addExperienceBtn.addEventListener('click', () => {
+        addExperienceEntry(this);
       });
     }
   }
@@ -618,7 +629,7 @@ class JobAutoFiller {
 
     // Ensure all sections reflect the new profile data
     this.loadProfileData();
-    this.renderExperienceEntries();
+    renderExperienceEntries(this);
     this.renderEducationEntries();
     this.renderSkillsEntries();
     this.updateExportPreview();
@@ -663,7 +674,7 @@ class JobAutoFiller {
 
     // Ensure all sections reflect the duplicated profile data
     this.loadProfileData();
-    this.renderExperienceEntries();
+    renderExperienceEntries(this);
     this.renderEducationEntries();
     this.renderSkillsEntries();
     this.updateExportPreview();
@@ -705,7 +716,7 @@ class JobAutoFiller {
       // Load the new profile data and update all UI sections
       this.loadProfileData();
       this.populateFields(); // Refresh personal info and custom fields
-      this.renderExperienceEntries();
+      renderExperienceEntries(this);
       this.renderEducationEntries();
       this.renderSkillsEntries();
       this.updateDataPreview();
@@ -726,7 +737,7 @@ class JobAutoFiller {
       this.data.skills = {};
       this.data.professionalSummary = '';
       this.populateFields();
-      this.renderExperienceEntries();
+      renderExperienceEntries(this);
       this.renderEducationEntries();
       this.renderSkillsEntries();
       this.updateDataPreview();
@@ -755,7 +766,7 @@ class JobAutoFiller {
 
     // Refresh all profile-specific sections
     this.populateFields(); // refresh personal info and custom fields
-    this.renderExperienceEntries();
+    renderExperienceEntries(this);
     this.renderEducationEntries();
     this.renderSkillsEntries();
     this.updateDataPreview();
@@ -857,7 +868,7 @@ class JobAutoFiller {
     }
 
     // Populate experience fields
-    this.renderExperienceEntries();
+    renderExperienceEntries(this);
 
     // Populate education fields
     this.renderEducationEntries();
@@ -974,165 +985,6 @@ class JobAutoFiller {
         localStorage.removeItem(key);
       }
     });
-  }
-
-  // Experience management
-  addInitialExperience() {
-    const container = document.getElementById('experienceContainer');
-    if (!container || container.children.length > 0) return;
-
-    this.addExperienceEntry();
-  }
-
-  addExperienceEntry() {
-    const container = document.getElementById('experienceContainer');
-    if (!container) return;
-
-    const entryDiv = document.createElement('div');
-    entryDiv.className = 'experience-entry card mb-3';
-    entryDiv.innerHTML = `
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <h6 class="card-title mb-0">Work Experience</h6>
-                    <div class="btn-group">
-                        <button type="button" class="btn btn-sm btn-outline-secondary move-up" onclick="app.moveExperienceUp(this)" title="Move Up">
-                            <i class="fas fa-arrow-up"></i>
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary move-down" onclick="app.moveExperienceDown(this)" title="Move Down">
-                            <i class="fas fa-arrow-down"></i>
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeExperienceEntry(this)" title="Remove">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <label class="form-label">Job Title</label>
-                        <input type="text" class="form-control job-title" placeholder="e.g., Software Engineer">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">Company</label>
-                        <input type="text" class="form-control company" placeholder="e.g., Tech Corp">
-                    </div>
-                </div>
-                <div class="row mt-3">
-                    <div class="col-md-4">
-                        <label class="form-label">Start Date</label>
-                        <input type="month" class="form-control start-date">
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label">End Date</label>
-                        <input type="month" class="form-control end-date">
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-check mt-4">
-                            <input class="form-check-input current-job" type="checkbox" onchange="app.toggleCurrentJob(this)">
-                            <label class="form-check-label">Current Position</label>
-                        </div>
-                    </div>
-                </div>
-                <div class="mt-3">
-                    <label class="form-label">
-                        Job Description
-                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
-                            <i class="fas fa-clipboard"></i>
-                        </button>
-                    </label>
-                    <textarea class="form-control job-description" rows="4" placeholder="• Describe your key responsibilities and achievements..."></textarea>
-                </div>
-            </div>
-        `;
-
-    container.appendChild(entryDiv);
-    this.updateMoveButtons();
-  }
-
-  removeExperienceEntry(button) {
-    const entry = button.closest('.experience-entry');
-    if (entry) {
-      entry.remove();
-      this.updateMoveButtons();
-      this.collectData();
-      this.saveToLocalStorage();
-    }
-  }
-
-  moveExperienceUp(button) {
-    const entry = button.closest('.experience-entry');
-    const previousEntry = entry.previousElementSibling;
-    if (previousEntry) {
-      entry.parentNode.insertBefore(entry, previousEntry);
-      this.updateMoveButtons();
-      this.collectData();
-      this.saveToLocalStorage();
-    }
-  }
-
-  moveExperienceDown(button) {
-    const entry = button.closest('.experience-entry');
-    const nextEntry = entry.nextElementSibling;
-    if (nextEntry) {
-      entry.parentNode.insertBefore(nextEntry, entry);
-      this.updateMoveButtons();
-      this.collectData();
-      this.saveToLocalStorage();
-    }
-  }
-
-  updateMoveButtons() {
-    const entries = document.querySelectorAll('.experience-entry');
-    entries.forEach((entry, index) => {
-      const upButton = entry.querySelector('.move-up');
-      const downButton = entry.querySelector('.move-down');
-
-      if (upButton) {
-        upButton.disabled = index === 0;
-      }
-      if (downButton) {
-        downButton.disabled = index === entries.length - 1;
-      }
-    });
-  }
-
-  toggleCurrentJob(checkbox) {
-    const endDateInput = checkbox.closest('.experience-entry').querySelector('.end-date');
-    if (checkbox.checked) {
-      endDateInput.disabled = true;
-      endDateInput.value = '';
-    } else {
-      endDateInput.disabled = false;
-    }
-  }
-
-  renderExperienceEntries() {
-    const container = document.getElementById('experienceContainer');
-    if (!container) return;
-
-    container.innerHTML = '';
-
-    if (this.data.experience && this.data.experience.length > 0) {
-      this.data.experience.forEach((exp) => {
-        this.addExperienceEntry();
-        const lastEntry = container.lastElementChild;
-
-        lastEntry.querySelector('.job-title').value = exp.jobTitle || '';
-        lastEntry.querySelector('.company').value = exp.company || '';
-        lastEntry.querySelector('.start-date').value = exp.startDate || '';
-        lastEntry.querySelector('.end-date').value =
-          exp.endDate === 'Present' ? '' : exp.endDate || '';
-        lastEntry.querySelector('.current-job').checked = exp.current || false;
-        lastEntry.querySelector('.job-description').value = exp.description || '';
-
-        if (exp.current) {
-          lastEntry.querySelector('.end-date').disabled = true;
-        }
-      });
-    } else {
-      this.addExperienceEntry();
-    }
-
-    this.updateMoveButtons();
   }
 
   // Education management
@@ -2805,7 +2657,7 @@ class JobAutoFiller {
       case 'experience':
         if (this.extractedResumeData.experience) {
           this.data.experience = [...this.extractedResumeData.experience];
-          this.renderExperienceEntries();
+          renderExperienceEntries(this);
           showToast('Work experience applied!', 'success');
         }
         break;
@@ -3653,7 +3505,7 @@ class JobAutoFiller {
       this.profiles[this.currentProfile].description = extractedData.professionalSummary;
     }
     // Ensure all section pages are updated
-    this.renderExperienceEntries();
+    renderExperienceEntries(this);
     this.renderEducationEntries();
     this.renderSkillsEntries();
   }
@@ -3725,7 +3577,7 @@ class JobAutoFiller {
       this.updateProfileDisplay();
 
       // Ensure all section pages are updated
-      this.renderExperienceEntries();
+      renderExperienceEntries(this);
       this.renderEducationEntries();
       this.renderSkillsEntries();
       this.updateDataPreview();
@@ -3737,144 +3589,24 @@ class JobAutoFiller {
 // Initialize the application when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
   window.app = new JobAutoFiller();
+
+  // Set global handlers for experience actions after window.app is defined
+  window.app.moveExperienceUp = function (button) {
+    const entryDiv = button.closest('.experience-entry');
+    moveExperienceUp(window.app, entryDiv);
+  };
+  window.app.moveExperienceDown = function (button) {
+    const entryDiv = button.closest('.experience-entry');
+    moveExperienceDown(window.app, entryDiv);
+  };
+  window.app.removeExperienceEntry = function (button) {
+    const entryDiv = button.closest('.experience-entry');
+    removeExperienceEntry(window.app, entryDiv);
+  };
+  window.app.toggleCurrentJob = function (checkbox) {
+    toggleCurrentJob(window.app, checkbox);
+  };
+  window.app.renderExperienceEntries = function () {
+    renderExperienceEntries(window.app);
+  };
 });
-
-// Global functions for onclick handlers in HTML
-function addExperienceEntry() {
-  if (window.app) {
-    window.app.addExperienceEntry();
-  }
-}
-
-function addEducationEntry() {
-  if (window.app) {
-    window.app.addEducationEntry();
-  }
-}
-
-function addSkillCategory() {
-  if (window.app) {
-    window.app.addSkillCategory();
-  }
-}
-
-function uploadFile() {
-  if (window.app) {
-    window.app.uploadFile();
-  }
-}
-
-function createCoverLetter() {
-  if (window.app) {
-    window.app.createCoverLetter();
-  }
-}
-
-function exportResume(format) {
-  if (window.app) {
-    window.app.exportResume(format);
-  }
-}
-
-function removeSkillCategory(categoryKey) {
-  if (window.app) {
-    window.app.removeSkillCategory(categoryKey);
-  }
-}
-
-// Add global handlers for modal buttons (replace or create new)
-window.handleResumeImportChoice = (action) => {
-  if (action === 'replace') {
-    if (window.app && window.app._pendingExtractedData) {
-      window.app.updateProfileWithResumeData(window.app._pendingExtractedData);
-      showToast('Resume data updated in current profile.', 'success');
-    }
-  } else if (action === 'new') {
-    if (window.app && window.app._pendingExtractedData && window.app._pendingResumeFile) {
-      // Use extracted job title header if available
-      const baseName = window.app._pendingResumeFile.name.replace(/\.[^/.]+$/, '');
-      const timestamp = new Date().toLocaleString();
-      let suggestedName = `${baseName} (${timestamp})`;
-      let uniqueName = getProfileTitleFromExtractedData(
-        window.app._pendingExtractedData,
-        suggestedName,
-      );
-      let counter = 1;
-      while (window.app.profiles && window.app.profiles[uniqueName]) {
-        uniqueName = `${getProfileTitleFromExtractedData(window.app._pendingExtractedData, suggestedName)} (${counter})`;
-        counter++;
-      }
-      // Initialize new profile with extracted data if available
-      const extractedPersonal = { ...(window.app._pendingExtractedData.personal || {}) };
-      if (extractedPersonal.portfolio && !extractedPersonal.website) {
-        extractedPersonal.website = extractedPersonal.portfolio;
-      }
-      const allPersonalFields = [
-        'firstName',
-        'lastName',
-        'email',
-        'phone',
-        'address',
-        'city',
-        'state',
-        'zipCode',
-        'linkedin',
-        'website',
-      ];
-      const personal = {};
-      allPersonalFields.forEach((field) => {
-        personal[field] =
-          extractedPersonal && extractedPersonal[field] !== undefined
-            ? extractedPersonal[field]
-            : '';
-      });
-      window.app.profiles[uniqueName] = {
-        name: uniqueName,
-        personal,
-        experience: window.app._pendingExtractedData.experience
-          ? [...window.app._pendingExtractedData.experience]
-          : [],
-        education: window.app._pendingExtractedData.education
-          ? [...window.app._pendingExtractedData.education]
-          : [],
-        skills: window.app._pendingExtractedData.skills
-          ? { ...window.app._pendingExtractedData.skills }
-          : {},
-        professionalSummary: window.app._pendingExtractedData.professionalSummary || '',
-        createdAt: new Date().toISOString(),
-        lastModified: new Date().toISOString(),
-      };
-      window.app.currentProfile = uniqueName;
-      window.app.storeResumeFile(window.app._pendingResumeFile, window.app._pendingExtractedData);
-      window.app.populateProfileSelector();
-      window.app.updateProfileDisplay();
-      window.app.applyExtractedResumeData(window.app._pendingExtractedData);
-      window.app.loadProfileData();
-      window.app.updateProfileDisplay();
-
-      // Ensure all sections reflect the new profile data
-      window.app.renderExperienceEntries();
-      window.app.renderEducationEntries();
-      window.app.renderSkillsEntries();
-      window.app.updateExportPreview();
-
-      // Use the final profile title after extraction for the toast
-      const finalProfileName = window.app.profiles[window.app.currentProfile]?.name || uniqueName;
-      showToast(
-        `Added resume as new profile and applied extracted data: ${finalProfileName}`,
-        'success',
-      );
-    }
-  }
-  // Hide the modal
-  const modalEl = document.getElementById('resumeImportProfileModal');
-  if (modalEl) {
-    const modalInstance = bootstrap.Modal.getInstance(modalEl);
-    if (modalInstance) modalInstance.hide();
-  }
-  // Clear pending data
-  if (window.app) {
-    window.app._pendingResumeFile = null;
-    window.app._pendingExtractedData = null;
-  }
-};

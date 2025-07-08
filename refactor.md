@@ -39,6 +39,32 @@ static/js/
 
 ---
 
+## 2a. Recommended Next Refactor Step
+
+**Next module to extract:**
+
+- **experience.js** (Experience Management)
+  - **Status:** ✅ **Completed** — The experience management logic has been refactored into `experience.js` and integrated into the app.
+
+**What should be next?**
+
+- **skills.js** (Skills Management)
+  - **Next to refactor.**
+  - **Reasoning:**
+    - The skills management logic is a distinct, self-contained area, similar to experience.
+    - It includes methods like `addSkillCategory`, `removeSkillCategory`, `moveSkillCategoryUp/Down`, `updateSkillMoveButtons`, and `renderSkillsEntries`.
+    - Extracting this next will further clarify the main app logic and reduce complexity.
+
+**Updated Priority for next modules to extract:**
+
+| Priority | Module       | Reason for Priority                |
+| -------- | ------------ | ---------------------------------- |
+| 1        | skills.js    | Similar structure, easy to extract |
+| 2        | education.js | Modular, follows same pattern      |
+| 3        | profile.js   | More intertwined, do after others  |
+
+---
+
 ## 3. Refactoring Steps
 
 ### a. Convert to ES6 Modules
