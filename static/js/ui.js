@@ -87,3 +87,64 @@ export function copyTextareaToClipboard(fieldId, copyToClipboardFn) {
     copyToClipboardFn(textarea);
   }
 }
+
+/**
+ * Initializes the back to top button behavior.
+ * @param {string} [btnId='backToTopBtn'] - The id of the back to top button.
+ */
+export function initializeBackToTop(btnId = 'backToTopBtn') {
+  const backToTopBtn = document.getElementById(btnId);
+  if (!backToTopBtn) return;
+
+  // Show/hide button based on scroll position
+  window.addEventListener('scroll', () => {
+    if (window.pageYOffset > 300) {
+      backToTopBtn.classList.remove('d-none');
+    } else {
+      backToTopBtn.classList.add('d-none');
+    }
+  });
+
+  // Smooth scroll to top
+  backToTopBtn.addEventListener('click', () => {
+    const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    window.scrollTo({
+      top: 0,
+      behavior: prefersReducedMotion ? 'auto' : 'smooth',
+    });
+  });
+}
+
+/**
+ * Initializes responsive navigation (mobile sidebar, toggler, etc).
+ * @param {string} [togglerSelector='.navbar-toggler'] - Selector for the navbar toggler.
+ * @param {string} [sidebarId='mobileSidebar'] - ID for the mobile sidebar.
+ */
+export function initializeResponsiveNavigation(
+  togglerSelector = '.navbar-toggler',
+  sidebarId = 'mobileSidebar',
+) {
+  const navbarToggler = document.querySelector(togglerSelector);
+  const mobileSidebar = document.getElementById(sidebarId);
+
+  if (navbarToggler && mobileSidebar) {
+    navbarToggler.addEventListener('click', () => {
+      mobileSidebar.classList.toggle('show');
+    });
+
+    // Close mobile menu when clicking outside
+    document.addEventListener('click', (e) => {
+      if (!navbarToggler.contains(e.target) && !mobileSidebar.contains(e.target)) {
+        mobileSidebar.classList.remove('show');
+      }
+    });
+
+    // Close mobile menu when clicking on nav links
+    const navLinks = mobileSidebar.querySelectorAll('.nav-link');
+    navLinks.forEach((link) => {
+      link.addEventListener('click', () => {
+        mobileSidebar.classList.remove('show');
+      });
+    });
+  }
+}

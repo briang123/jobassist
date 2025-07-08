@@ -1,6 +1,18 @@
 // Job Application Auto-Filler JavaScript
-import { showToast, addCopyButtonsToTextareas, copyToClipboard } from './ui.js';
-import { getProfileTitleFromExtractedData } from './utils.js';
+import { UNEMPLOYMENT_FIELD_IDS, GOVERNMENT_FIELD_IDS, PERSONAL_FIELD_IDS } from './constants.js';
+import {
+  showToast,
+  addCopyButtonsToTextareas,
+  copyToClipboard,
+  initializeBackToTop,
+  initializeResponsiveNavigation,
+} from './ui.js';
+import {
+  getProfileTitleFromExtractedData,
+  isCheckedById,
+  isCheckedInArray,
+  getFieldValue,
+} from './utils.js';
 import {
   addExperienceEntry,
   removeExperienceEntry,
@@ -19,6 +31,14 @@ import {
   moveSkillCategoryUp,
   moveSkillCategoryDown,
 } from './skills.js';
+import {
+  addInitialEducation,
+  addEducationEntry,
+  removeEducationEntry,
+  renderEducationEntries,
+  collectEducationData,
+  getEducationPreviewHTML,
+} from './education.js';
 
 class JobAutoFiller {
   constructor() {
@@ -44,8 +64,8 @@ class JobAutoFiller {
   }
 
   init() {
-    this.initializeResponsiveNavigation();
-    this.initializeBackToTop();
+    initializeResponsiveNavigation();
+    initializeBackToTop();
     this.bindEvents();
     this.loadFromLocalStorage();
     this.cleanupDefaultProfile(); // Remove any leftover default profile data
@@ -59,14 +79,14 @@ class JobAutoFiller {
       this.loadProfileData();
       this.populateFields();
       renderExperienceEntries(this);
-      this.renderEducationEntries();
+      renderEducationEntries(this);
       renderSkillsEntries(this);
     }
 
     this.updateDataPreview();
     this.updateExportPreview();
     addInitialExperience(this);
-    this.addInitialEducation();
+    addInitialEducation(this);
     this.updateProfileStats();
     this.updateProfileDisplay();
     this.loadCustomFields();
@@ -121,58 +141,6 @@ class JobAutoFiller {
     }
   }
 
-  // Initialize responsive navigation
-  initializeResponsiveNavigation() {
-    const navbarToggler = document.querySelector('.navbar-toggler');
-    const mobileSidebar = document.getElementById('mobileSidebar');
-
-    if (navbarToggler && mobileSidebar) {
-      navbarToggler.addEventListener('click', () => {
-        mobileSidebar.classList.toggle('show');
-      });
-
-      // Close mobile menu when clicking outside
-      document.addEventListener('click', (e) => {
-        if (!navbarToggler.contains(e.target) && !mobileSidebar.contains(e.target)) {
-          mobileSidebar.classList.remove('show');
-        }
-      });
-
-      // Close mobile menu when clicking on nav links
-      const navLinks = mobileSidebar.querySelectorAll('.nav-link');
-      navLinks.forEach((link) => {
-        link.addEventListener('click', () => {
-          mobileSidebar.classList.remove('show');
-        });
-      });
-    }
-  }
-
-  // Initialize back to top button
-  initializeBackToTop() {
-    const backToTopBtn = document.getElementById('backToTopBtn');
-    if (!backToTopBtn) return;
-
-    // Show/hide button based on scroll position
-    window.addEventListener('scroll', () => {
-      if (window.pageYOffset > 300) {
-        backToTopBtn.classList.remove('d-none');
-      } else {
-        backToTopBtn.classList.add('d-none');
-      }
-    });
-
-    // Smooth scroll to top
-    backToTopBtn.addEventListener('click', () => {
-      const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-      window.scrollTo({
-        top: 0,
-        behavior: prefersReducedMotion ? 'auto' : 'smooth',
-      });
-    });
-  }
-
   bindEvents() {
     // Tab navigation
     document.querySelectorAll('[data-tab]').forEach((tab) => {
@@ -223,7 +191,7 @@ class JobAutoFiller {
     // Add education button
     const addEducationBtn = document.getElementById('addEducation');
     if (addEducationBtn) {
-      addEducationBtn.addEventListener('click', () => this.addEducationEntry());
+      addEducationBtn.addEventListener('click', () => addEducationEntry(this));
     }
 
     // File upload
@@ -393,23 +361,23 @@ class JobAutoFiller {
   collectData() {
     // Collect personal information
     this.data.personal = {
-      firstName: document.getElementById('firstName')?.value || '',
-      lastName: document.getElementById('lastName')?.value || '',
-      email: document.getElementById('email')?.value || '',
-      phone: document.getElementById('phone')?.value || '',
-      address: document.getElementById('address')?.value || '',
-      city: document.getElementById('city')?.value || '',
-      state: document.getElementById('state')?.value || '',
-      zipCode: document.getElementById('zipCode')?.value || '',
-      linkedin: document.getElementById('linkedin')?.value || '',
-      website: document.getElementById('website')?.value || '',
+      firstName: getFieldValue('firstName'),
+      lastName: getFieldValue('lastName'),
+      email: getFieldValue('email'),
+      phone: getFieldValue('phone'),
+      address: getFieldValue('address'),
+      city: getFieldValue('city'),
+      state: getFieldValue('state'),
+      zipCode: getFieldValue('zipCode'),
+      linkedin: getFieldValue('linkedin'),
+      website: getFieldValue('website'),
     };
 
     // Collect experience data
     collectExperienceData(this);
 
     // Collect education data
-    this.collectEducationData();
+    collectEducationData(this);
 
     // Collect skills data
     collectSkillsData(this);
@@ -433,10 +401,10 @@ class JobAutoFiller {
     const educationEntries = document.querySelectorAll('.education-entry');
 
     educationEntries.forEach((entry) => {
-      const degree = entry.querySelector('.degree')?.value || '';
-      const school = entry.querySelector('.school')?.value || '';
-      const graduationDate = entry.querySelector('.graduation-date')?.value || '';
-      const gpa = entry.querySelector('.gpa')?.value || '';
+      const degree = getFieldValue('.degree', entry);
+      const school = getFieldValue('.school', entry);
+      const graduationDate = getFieldValue('.graduation-date', entry);
+      const gpa = getFieldValue('.gpa', entry);
 
       if (degree || school) {
         this.data.education.push({
@@ -454,8 +422,8 @@ class JobAutoFiller {
     const skillCategories = document.querySelectorAll('.skill-category');
 
     skillCategories.forEach((category) => {
-      const categoryName = category.querySelector('.skill-category-name')?.value || '';
-      const skillsList = category.querySelector('.skills-list')?.value || '';
+      const categoryName = getFieldValue('.skill-category-name', category);
+      const skillsList = getFieldValue('.skills-list', category);
 
       if (categoryName && skillsList) {
         this.data.skills[categoryName] = skillsList
@@ -470,23 +438,7 @@ class JobAutoFiller {
     this.data.government = {};
 
     // Collect all government compliance fields
-    const governmentFields = [
-      'workAuthorization',
-      'visaSponsorship',
-      'veteranStatus',
-      'disabilityStatus',
-      'race',
-      'gender',
-      'securityClearance',
-      'clearanceLevel',
-      'currentCompany',
-      'remoteWork',
-      'willingToRelocate',
-      'salaryRange',
-      'startDate',
-    ];
-
-    governmentFields.forEach((field) => {
+    GOVERNMENT_FIELD_IDS.forEach((field) => {
       const element = document.getElementById(field);
       if (element) {
         this.data.government[field] = element.value || '';
@@ -498,18 +450,7 @@ class JobAutoFiller {
     this.data.unemployment = {};
 
     // Collect unemployment benefit fields
-    const unemploymentFields = [
-      'workSearchActivities',
-      'availableForWork',
-      'refusedWork',
-      'earnedIncome',
-      'selfEmploymentIncome',
-      'pensionIncome',
-      'workDuringWeek',
-      'schoolAttendance',
-    ];
-
-    unemploymentFields.forEach((field) => {
+    UNEMPLOYMENT_FIELD_IDS.forEach((field) => {
       const element = document.getElementById(field);
       if (element) {
         this.data.unemployment[field] = element.value || '';
@@ -614,7 +555,7 @@ class JobAutoFiller {
     // Ensure all sections reflect the new profile data
     this.loadProfileData();
     renderExperienceEntries(this);
-    this.renderEducationEntries();
+    renderEducationEntries(this);
     renderSkillsEntries(this);
     this.updateExportPreview();
 
@@ -659,7 +600,7 @@ class JobAutoFiller {
     // Ensure all sections reflect the duplicated profile data
     this.loadProfileData();
     renderExperienceEntries(this);
-    this.renderEducationEntries();
+    renderEducationEntries(this);
     renderSkillsEntries(this);
     this.updateExportPreview();
 
@@ -701,7 +642,7 @@ class JobAutoFiller {
       this.loadProfileData();
       this.populateFields(); // Refresh personal info and custom fields
       renderExperienceEntries(this);
-      this.renderEducationEntries();
+      renderEducationEntries(this);
       renderSkillsEntries(this);
       this.updateDataPreview();
       this.updateExportPreview();
@@ -722,7 +663,7 @@ class JobAutoFiller {
       this.data.professionalSummary = '';
       this.populateFields();
       renderExperienceEntries(this);
-      this.renderEducationEntries();
+      renderEducationEntries(this);
       renderSkillsEntries(this);
       this.updateDataPreview();
       this.updateExportPreview();
@@ -751,7 +692,7 @@ class JobAutoFiller {
     // Refresh all profile-specific sections
     this.populateFields(); // refresh personal info and custom fields
     renderExperienceEntries(this);
-    this.renderEducationEntries();
+    renderEducationEntries(this);
     renderSkillsEntries(this);
     this.updateDataPreview();
     this.updateExportPreview();
@@ -855,7 +796,7 @@ class JobAutoFiller {
     renderExperienceEntries(this);
 
     // Populate education fields
-    this.renderEducationEntries();
+    renderEducationEntries(this);
 
     // Populate skills fields
     renderSkillsEntries(this);
@@ -969,84 +910,6 @@ class JobAutoFiller {
         localStorage.removeItem(key);
       }
     });
-  }
-
-  // Education management
-  addInitialEducation() {
-    const container = document.getElementById('educationContainer');
-    if (!container || container.children.length > 0) return;
-
-    this.addEducationEntry();
-  }
-
-  addEducationEntry() {
-    const container = document.getElementById('educationContainer');
-    if (!container) return;
-
-    const entryDiv = document.createElement('div');
-    entryDiv.className = 'education-entry card mb-3';
-    entryDiv.innerHTML = `
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <h6 class="card-title mb-0">Education</h6>
-                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeEducationEntry(this)" title="Remove">
-                        <i class="fas fa-times"></i>
-                    </button>
-                </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <label class="form-label">Degree</label>
-                        <input type="text" class="form-control degree" placeholder="e.g., Bachelor of Science in Computer Science">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">School/University</label>
-                        <input type="text" class="form-control school" placeholder="e.g., University of Technology">
-                    </div>
-                </div>
-                <div class="row mt-3">
-                    <div class="col-md-6">
-                        <label class="form-label">Graduation Date</label>
-                        <input type="month" class="form-control graduation-date">
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label">GPA (Optional)</label>
-                        <input type="text" class="form-control gpa" placeholder="e.g., 3.8/4.0">
-                    </div>
-                </div>
-            </div>
-        `;
-
-    container.appendChild(entryDiv);
-  }
-
-  removeEducationEntry(button) {
-    const entry = button.closest('.education-entry');
-    if (entry) {
-      entry.remove();
-      this.collectData();
-      this.saveToLocalStorage();
-    }
-  }
-
-  renderEducationEntries() {
-    const container = document.getElementById('educationContainer');
-    if (!container) return;
-
-    container.innerHTML = '';
-
-    if (this.data.education && this.data.education.length > 0) {
-      this.data.education.forEach((edu) => {
-        this.addEducationEntry();
-        const lastEntry = container.lastElementChild;
-
-        lastEntry.querySelector('.degree').value = edu.degree || '';
-        lastEntry.querySelector('.school').value = edu.school || '';
-        lastEntry.querySelector('.graduation-date').value = edu.graduationDate || '';
-        lastEntry.querySelector('.gpa').value = edu.gpa || '';
-      });
-    } else {
-      this.addEducationEntry();
-    }
   }
 
   // Custom fields management
@@ -2484,6 +2347,9 @@ class JobAutoFiller {
             `;
     }
 
+    // Education preview
+    html += getEducationPreviewHTML(extractedData, this);
+
     html += `
                     <div class="mt-4">
                         <button class="btn btn-success me-2" onclick="app.applyAllExtractedData()">
@@ -2529,7 +2395,7 @@ class JobAutoFiller {
       case 'education':
         if (this.extractedResumeData.education) {
           this.data.education = [...this.extractedResumeData.education];
-          this.renderEducationEntries();
+          renderEducationEntries(this);
           showToast('Education applied!', 'success');
         }
         break;
@@ -2706,15 +2572,15 @@ class JobAutoFiller {
     this.collectData();
 
     const exportOptions = {
-      personal: document.getElementById('exportPersonal')?.checked ?? true,
-      experience: document.getElementById('exportExperience')?.checked ?? true,
-      education: document.getElementById('exportEducation')?.checked ?? true,
-      skills: document.getElementById('exportSkills')?.checked ?? true,
-      government: document.getElementById('exportGovernment')?.checked ?? true,
-      unemployment: document.getElementById('exportUnemployment')?.checked ?? true,
-      customFields: document.getElementById('exportCustomFields')?.checked ?? true,
-      coverLetters: document.getElementById('exportCoverLetters')?.checked ?? true,
-      templates: document.getElementById('exportTemplates')?.checked ?? true,
+      personal: isCheckedById('exportPersonal'),
+      experience: isCheckedById('exportExperience'),
+      education: isCheckedById('exportEducation'),
+      skills: isCheckedById('exportSkills'),
+      government: isCheckedById('exportGovernment'),
+      unemployment: isCheckedById('exportUnemployment'),
+      customFields: isCheckedById('exportCustomFields'),
+      coverLetters: isCheckedById('exportCoverLetters'),
+      templates: isCheckedById('exportTemplates'),
     };
 
     const profileSelector = document.getElementById('exportProfileSelector');
@@ -2967,42 +2833,17 @@ class JobAutoFiller {
       this.lastJsonTree = null;
       return;
     }
-    // Government and unemployment field lists
-    const governmentFields = [
-      'workAuthorization',
-      'visaSponsorship',
-      'veteranStatus',
-      'disabilityStatus',
-      'race',
-      'gender',
-      'securityClearance',
-      'clearanceLevel',
-      'currentCompany',
-      'remoteWork',
-      'willingToRelocate',
-      'salaryRange',
-      'startDate',
-    ];
-    const unemploymentFields = [
-      'workSearchActivities',
-      'availableForWork',
-      'refusedWork',
-      'earnedIncome',
-      'selfEmploymentIncome',
-      'pensionIncome',
-      'workDuringWeek',
-      'schoolAttendance',
-    ];
+
     // Build complete government/unemployment objects
     const fullGovernment = {};
-    governmentFields.forEach((field) => {
+    GOVERNMENT_FIELD_IDS.forEach((field) => {
       fullGovernment[field] =
         this.data.government && this.data.government[field] !== undefined
           ? this.data.government[field]
           : '';
     });
     const fullUnemployment = {};
-    unemploymentFields.forEach((field) => {
+    UNEMPLOYMENT_FIELD_IDS.forEach((field) => {
       fullUnemployment[field] =
         this.data.unemployment && this.data.unemployment[field] !== undefined
           ? this.data.unemployment[field]
@@ -3044,33 +2885,6 @@ class JobAutoFiller {
       profilesToShow = [selected];
     }
 
-    // Government and unemployment field lists
-    const governmentFields = [
-      'workAuthorization',
-      'visaSponsorship',
-      'veteranStatus',
-      'disabilityStatus',
-      'race',
-      'gender',
-      'securityClearance',
-      'clearanceLevel',
-      'currentCompany',
-      'remoteWork',
-      'willingToRelocate',
-      'salaryRange',
-      'startDate',
-    ];
-    const unemploymentFields = [
-      'workSearchActivities',
-      'availableForWork',
-      'refusedWork',
-      'earnedIncome',
-      'selfEmploymentIncome',
-      'pensionIncome',
-      'workDuringWeek',
-      'schoolAttendance',
-    ];
-
     // Render all profiles (profile-specific data only)
     profilesToShow.forEach((profileKey, idx) => {
       const profile = this.profiles[profileKey];
@@ -3078,9 +2892,7 @@ class JobAutoFiller {
         preview += `<hr/><h5><i class='fas fa-user-tie'></i> Profile: ${profileKey}</h5>`;
       }
       // 1. Personal Information (profile-specific)
-      const personalChecked = Array.from(checkboxes).find(
-        (cb) => cb.id === 'exportPersonal' && cb.checked,
-      );
+      const personalChecked = isCheckedInArray(checkboxes, 'exportPersonal');
       if (personalChecked) {
         if (profile.personal && Object.keys(profile.personal).length > 0) {
           preview += '<h6><i class="fas fa-user"></i> Personal Information</h6>';
@@ -3101,9 +2913,7 @@ class JobAutoFiller {
         preview += `<p>${summary}</p>`;
       }
       // 3. Work Experience
-      const experienceChecked = Array.from(checkboxes).find(
-        (cb) => cb.id === 'exportExperience' && cb.checked,
-      );
+      const experienceChecked = isCheckedInArray(checkboxes, 'exportExperience');
       if (experienceChecked) {
         if (profile && profile.experience && profile.experience.length > 0) {
           preview += `<h6><i class="fas fa-briefcase"></i> Work Experience (${profile.experience.length} entries)</h6>`;
@@ -3116,9 +2926,7 @@ class JobAutoFiller {
         }
       }
       // 4. Skills
-      const skillsChecked = Array.from(checkboxes).find(
-        (cb) => cb.id === 'exportSkills' && cb.checked,
-      );
+      const skillsChecked = isCheckedInArray(checkboxes, 'exportSkills');
       if (skillsChecked) {
         if (profile && profile.skills && Object.keys(profile.skills).length > 0) {
           preview += `<h6><i class="fas fa-cogs"></i> Skills (${Object.keys(profile.skills).length} categories)</h6>`;
@@ -3131,9 +2939,7 @@ class JobAutoFiller {
         }
       }
       // 5. Education
-      const educationChecked = Array.from(checkboxes).find(
-        (cb) => cb.id === 'exportEducation' && cb.checked,
-      );
+      const educationChecked = isCheckedInArray(checkboxes, 'exportEducation');
       if (educationChecked) {
         if (this.data.education && this.data.education.length > 0) {
           preview += `<h6><i class="fas fa-graduation-cap"></i> Education (${this.data.education.length} entries)</h6>`;
@@ -3154,7 +2960,7 @@ class JobAutoFiller {
           case 'government': {
             // Always show all government fields
             const fullGovernment = {};
-            governmentFields.forEach((field) => {
+            GOVERNMENT_FIELD_IDS.forEach((field) => {
               fullGovernment[field] =
                 this.data.government && this.data.government[field] !== undefined
                   ? this.data.government[field]
@@ -3169,7 +2975,7 @@ class JobAutoFiller {
           case 'unemployment': {
             // Always show all unemployment fields
             const fullUnemployment = {};
-            unemploymentFields.forEach((field) => {
+            UNEMPLOYMENT_FIELD_IDS.forEach((field) => {
               fullUnemployment[field] =
                 this.data.unemployment && this.data.unemployment[field] !== undefined
                   ? this.data.unemployment[field]
@@ -3268,25 +3074,13 @@ class JobAutoFiller {
   applyExtractedResumeData(extractedData) {
     console.log('applyExtractedResumeData called with:', extractedData);
     if (!extractedData) return;
-    // Personal Info
-    const allPersonalFields = [
-      'firstName',
-      'lastName',
-      'email',
-      'phone',
-      'address',
-      'city',
-      'state',
-      'zipCode',
-      'linkedin',
-      'website',
-    ];
+
     const extractedPersonal = { ...(extractedData.personal || {}) };
     if (extractedPersonal.portfolio && !extractedPersonal.website) {
       extractedPersonal.website = extractedPersonal.portfolio;
     }
     const newPersonal = {};
-    allPersonalFields.forEach((field) => {
+    PERSONAL_FIELD_IDS.forEach((field) => {
       newPersonal[field] =
         extractedPersonal && extractedPersonal[field] !== undefined ? extractedPersonal[field] : '';
     });
@@ -3345,16 +3139,6 @@ class JobAutoFiller {
         this.profiles[this.currentProfile].professionalSummary = extractedData.professionalSummary;
         console.log('Profile professionalSummary set to:', extractedData.professionalSummary);
       }
-      // // Optionally add to custom fields if you want
-      // const summaryFieldId = 'professional_summary';
-      // if (!this.customFields[summaryFieldId]) {
-      //   this.customFields[summaryFieldId] = {
-      //     name: 'Professional Summary',
-      //     value: extractedData.professionalSummary,
-      //   };
-      // } else {
-      //   this.customFields[summaryFieldId].value = extractedData.professionalSummary;
-      // }
     }
     // Save and update UI
     this.saveToLocalStorage();
@@ -3370,7 +3154,7 @@ class JobAutoFiller {
     }
     // Ensure all section pages are updated
     renderExperienceEntries(this);
-    this.renderEducationEntries();
+    renderEducationEntries(this);
     renderSkillsEntries(this);
   }
 
@@ -3442,7 +3226,7 @@ class JobAutoFiller {
 
       // Ensure all section pages are updated
       renderExperienceEntries(this);
-      this.renderEducationEntries();
+      renderEducationEntries(this);
       renderSkillsEntries(this);
       this.updateDataPreview();
       this.updateExportPreview();
@@ -3483,5 +3267,8 @@ document.addEventListener('DOMContentLoaded', () => {
   };
   window.app.renderExperienceEntries = function () {
     renderExperienceEntries(window.app);
+  };
+  window.app.removeEducationEntry = function (button) {
+    removeEducationEntry(window.app, button);
   };
 });
