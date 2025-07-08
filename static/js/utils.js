@@ -67,3 +67,35 @@ export function getFieldValue(selectorOrId, context = document) {
   const el = context.querySelector(selectorOrId);
   return el?.value || '';
 }
+
+/**
+ * Safely get a value from an object by key, returning an empty string if the value is undefined.
+ * @param {Object} obj - The object to retrieve the value from.
+ * @param {string} key - The key to look up in the object.
+ * @returns {string|*} The value at the given key, or an empty string if undefined.
+ */
+export function getFieldOrEmpty(obj, key) {
+  return obj && obj[key] !== undefined ? obj[key] : '';
+}
+
+/**
+ * Get the current date and time as an ISO string.
+ * @returns {string} The current date/time in ISO 8601 format.
+ */
+export function getCurrentIsoTimestamp() {
+  return new Date().toISOString();
+}
+
+/**
+ * Populate input fields from an object by setting element values by key.
+ * @param {Object} obj - The source object.
+ * @param {string} [prefix] - Optional prefix for element IDs.
+ */
+export function populateFieldsFromObject(obj, prefix = '') {
+  Object.keys(obj || {}).forEach((key) => {
+    const element = document.getElementById(prefix + key);
+    if (element) {
+      element.value = obj[key] || '';
+    }
+  });
+}

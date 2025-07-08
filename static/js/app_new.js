@@ -12,6 +12,9 @@ import {
   isCheckedById,
   isCheckedInArray,
   getFieldValue,
+  getFieldOrEmpty,
+  getCurrentIsoTimestamp,
+  populateFieldsFromObject,
 } from './utils.js';
 import {
   addExperienceEntry,
@@ -542,8 +545,8 @@ class JobAutoFiller {
       education: [...this.data.education],
       skills: { ...this.data.skills },
       professionalSummary: this.data.professionalSummary || '',
-      createdAt: new Date().toISOString(),
-      lastModified: new Date().toISOString(),
+      createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
     };
 
     this.currentProfile = profileName;
@@ -587,8 +590,8 @@ class JobAutoFiller {
     this.profiles[trimmedName] = {
       ...currentProfileData,
       name: trimmedName,
-      createdAt: new Date().toISOString(),
-      lastModified: new Date().toISOString(),
+      createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
     };
 
     this.currentProfile = trimmedName;
@@ -743,27 +746,14 @@ class JobAutoFiller {
       professionalSummary: newDesc,
       experience: this.data.experience,
       skills: this.data.skills,
-      lastModified: new Date().toISOString(),
+      lastModified: getCurrentIsoTimestamp(),
     };
     this.saveToLocalStorage();
   }
 
   populateFields() {
-    // List all personal info field IDs you want to clear
-    const personalFields = [
-      'firstName',
-      'lastName',
-      'email',
-      'phone',
-      'address',
-      'city',
-      'state',
-      'zipCode',
-      'linkedin',
-      'website',
-    ];
     // Clear all personal info fields
-    personalFields.forEach((key) => {
+    PERSONAL_FIELD_IDS.forEach((key) => {
       const element = document.getElementById(key);
       if (element) {
         element.value = '';
@@ -802,28 +792,13 @@ class JobAutoFiller {
     renderSkillsEntries(this);
 
     // Populate government fields
-    Object.keys(this.data.government || {}).forEach((key) => {
-      const element = document.getElementById(key);
-      if (element) {
-        element.value = this.data.government[key] || '';
-      }
-    });
+    populateFieldsFromObject(this.data.government);
 
     // Populate unemployment fields
-    Object.keys(this.data.unemployment || {}).forEach((key) => {
-      const element = document.getElementById(key);
-      if (element) {
-        element.value = this.data.unemployment[key] || '';
-      }
-    });
+    populateFieldsFromObject(this.data.unemployment);
 
     // Populate custom fields
-    Object.keys(this.data.custom || {}).forEach((key) => {
-      const element = document.getElementById(`custom_${key}`);
-      if (element) {
-        element.value = this.data.custom[key] || '';
-      }
-    });
+    populateFieldsFromObject(this.data.custom, 'custom_');
   }
 
   populateProfileSelector() {
@@ -928,7 +903,6 @@ class JobAutoFiller {
         '<p class="text-muted">No custom fields added yet. Click "Add Custom Field" to create one.</p>';
       return;
     }
-    console.log('renderCustomFields', this.customFields);
     Object.entries(this.customFields).forEach(([fieldId, field]) => {
       const fieldDiv = document.createElement('div');
       fieldDiv.className = 'custom-field-entry card mb-3';
@@ -980,7 +954,7 @@ class JobAutoFiller {
     this.customFields[fieldId] = {
       name: fieldName.trim(),
       description: fieldDescription.trim(),
-      createdAt: new Date().toISOString(),
+      createdAt: getCurrentIsoTimestamp(),
     };
 
     this.saveToLocalStorage();
@@ -1173,8 +1147,8 @@ class JobAutoFiller {
     this.coverLetters[letterId] = {
       name: name,
       content: content,
-      createdAt: new Date().toISOString(),
-      lastModified: new Date().toISOString(),
+      createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
     };
 
     this.saveToLocalStorage();
@@ -1201,8 +1175,8 @@ class JobAutoFiller {
     this.coverLetters[newLetterId] = {
       ...originalLetter,
       name: `${originalLetter.name} (Copy)`,
-      createdAt: new Date().toISOString(),
-      lastModified: new Date().toISOString(),
+      createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
     };
 
     this.saveToLocalStorage();
@@ -1233,7 +1207,7 @@ class JobAutoFiller {
     }
 
     this.coverLetters[letterId].name = newName.trim();
-    this.coverLetters[letterId].lastModified = new Date().toISOString();
+    this.coverLetters[letterId].lastModified = getCurrentIsoTimestamp();
     this.saveToLocalStorage();
     this.renderCoverLetters();
 
@@ -1253,7 +1227,7 @@ class JobAutoFiller {
     this.coverLetterTemplates[templateId] = {
       name: templateName.trim(),
       content: this.restorePlaceholders(letter.content),
-      createdAt: new Date().toISOString(),
+      createdAt: getCurrentIsoTimestamp(),
     };
 
     this.saveToLocalStorage();
@@ -1563,19 +1537,9 @@ class JobAutoFiller {
 
   // File upload handling
   uploadFile(event) {
-    console.log('uploadFile called', event);
-    console.log('event.target:', event.target);
     let file = null;
     if (event.target && event.target.files) {
-      console.log('event.target.files:', event.target.files);
       file = event.target.files[0];
-      if (file) {
-        console.log('Selected file:', file.name, file.type);
-      } else {
-        console.log('No file selected');
-      }
-    } else {
-      console.log('No files property on event.target');
     }
     if (!file) return;
 
@@ -1624,21 +1588,15 @@ class JobAutoFiller {
               name: uniqueName,
               experience: [],
               skills: {},
-              createdAt: new Date().toISOString(),
-              lastModified: new Date().toISOString(),
+              createdAt: getCurrentIsoTimestamp(),
+              lastModified: getCurrentIsoTimestamp(),
             };
             this.currentProfile = uniqueName;
-            console.log('Profile after creation:', this.profiles[this.currentProfile]);
             this.storeResumeFile(file, data.data);
             this.populateProfileSelector();
             this.updateProfileDisplay();
             // --- Apply extracted data directly ---
             this.applyExtractedResumeData(data.data);
-            console.log(
-              'Profile after applyExtractedResumeData:',
-              this.profiles[this.currentProfile],
-            );
-            console.log('this.data.personal after import:', this.data.personal);
             // Use the final profile title after extraction for the toast
             const finalProfileName = this.profiles[this.currentProfile]?.name || uniqueName;
             showToast(
@@ -1677,8 +1635,8 @@ class JobAutoFiller {
         name: profileName,
         experience: [],
         skills: {},
-        createdAt: new Date().toISOString(),
-        lastModified: new Date().toISOString(),
+        createdAt: getCurrentIsoTimestamp(),
+        lastModified: getCurrentIsoTimestamp(),
       };
       this.currentProfile = profileName;
     }
@@ -1691,7 +1649,7 @@ class JobAutoFiller {
     this.profiles[this.currentProfile].resumeFiles.push({
       filename: file.name,
       originalName: file.name,
-      uploadedAt: new Date().toISOString(),
+      uploadedAt: getCurrentIsoTimestamp(),
       extractedData: extractedData,
     });
 
@@ -1741,7 +1699,7 @@ class JobAutoFiller {
           this.profiles[this.currentProfile].resumeFiles.push({
             filename: data.filename,
             originalName: file.name,
-            uploadedAt: new Date().toISOString(),
+            uploadedAt: getCurrentIsoTimestamp(),
           });
 
           this.saveToLocalStorage();
@@ -1889,15 +1847,9 @@ class JobAutoFiller {
     reader.onload = (e) => {
       try {
         const data = JSON.parse(e.target.result);
-        console.log('Imported resume data:', data); // Debug: log imported data
-
-        console.log('Importing profile data:', data);
 
         // Handle different data formats
         if (data.profiles && typeof data.profiles === 'object') {
-          // Full data export with multiple profiles
-          console.log('Importing multiple profiles:', Object.keys(data.profiles));
-
           // Merge profiles
           Object.entries(data.profiles).forEach(([profileName, profileData]) => {
             // Ensure unique profile name
@@ -1915,8 +1867,8 @@ class JobAutoFiller {
               professionalSummary: profileData.professionalSummary || '',
               description: profileData.description || '',
               resumeFiles: profileData.resumeFiles || [],
-              createdAt: profileData.createdAt || new Date().toISOString(),
-              lastModified: new Date().toISOString(),
+              createdAt: getCurrentIsoTimestamp(),
+              lastModified: getCurrentIsoTimestamp(),
             };
           });
 
@@ -1966,7 +1918,6 @@ class JobAutoFiller {
           );
         } else if (data.profile && typeof data.profile === 'object') {
           // Support for single profile under 'profile' key (custom user format)
-          console.log('Importing single profile (profile key)');
 
           // Merge profile fields with root-level shared data
           const profileData = data.profile;
@@ -1987,8 +1938,8 @@ class JobAutoFiller {
             professionalSummary: profileData.professionalSummary || '',
             description: profileData.description || '',
             resumeFiles: profileData.resumeFiles || [],
-            createdAt: profileData.createdAt || new Date().toISOString(),
-            lastModified: new Date().toISOString(),
+            createdAt: profileData.createdAt || getCurrentIsoTimestamp(),
+            lastModified: getCurrentIsoTimestamp(),
           };
 
           // Import shared data if available (from root)
@@ -2017,7 +1968,6 @@ class JobAutoFiller {
           showToast(`Profile "${uniqueName}" imported successfully!`, 'success');
         } else if (data.profileName || data.name || data.experience || data.skills) {
           // Single profile export or legacy format
-          console.log('Importing single profile');
 
           const profileName = data.profileName || data.name || 'Imported Profile';
 
@@ -2036,8 +1986,8 @@ class JobAutoFiller {
             professionalSummary: data.professionalSummary || '',
             description: data.description || '',
             resumeFiles: data.resumeFiles || [],
-            createdAt: new Date().toISOString(),
-            lastModified: new Date().toISOString(),
+            createdAt: getCurrentIsoTimestamp(),
+            lastModified: getCurrentIsoTimestamp(),
           };
 
           // Import shared data if available
@@ -2153,8 +2103,8 @@ class JobAutoFiller {
               experience: data.experience || [],
               skills: data.skills || {},
               professionalSummary: data.professionalSummary || '',
-              createdAt: new Date().toISOString(),
-              lastModified: new Date().toISOString(),
+              createdAt: getCurrentIsoTimestamp(),
+              lastModified: getCurrentIsoTimestamp(),
             };
             if (data.professionalSummary) {
               this.profiles[profileName].description = data.professionalSummary;
@@ -2419,7 +2369,7 @@ class JobAutoFiller {
       //         name: 'Professional Summary',
       //         description:
       //           'A brief overview of your professional background and key qualifications',
-      //         createdAt: new Date().toISOString(),
+      //         createdAt: getCurrentIsoTimestamp(),
       //       };
       //     }
       //     this.data.custom[summaryFieldId] = this.extractedResumeData.professionalSummary;
@@ -2473,7 +2423,7 @@ class JobAutoFiller {
       custom: this.data.custom,
       coverLetters: this.coverLetters,
       coverLetterTemplates: this.coverLetterTemplates,
-      timestamp: new Date().toISOString(),
+      timestamp: getCurrentIsoTimestamp(),
     };
 
     fetch('/api/save-data', {
@@ -2600,7 +2550,7 @@ class JobAutoFiller {
         custom: exportOptions.customFields ? this.data.custom : {},
         coverLetters: exportOptions.coverLetters ? this.coverLetters : {},
         coverLetterTemplates: exportOptions.templates ? this.coverLetterTemplates : {},
-        exportedAt: new Date().toISOString(),
+        exportedAt: getCurrentIsoTimestamp(),
       };
 
       // Add shared data based on options (remove personal)
@@ -2624,7 +2574,7 @@ class JobAutoFiller {
       dataToExport = {
         profileName: selectedProfiles.length === 1 ? selectedProfiles[0] : 'Multiple Profiles',
         profiles: selectedProfilesData,
-        exportedAt: new Date().toISOString(),
+        exportedAt: getCurrentIsoTimestamp(),
       };
 
       // Add shared data (remove personal)
@@ -2659,7 +2609,7 @@ class JobAutoFiller {
     // Format data for Chrome Extension
     const chromeExtensionData = {
       version: '1.0',
-      exportedAt: new Date().toISOString(),
+      exportedAt: getCurrentIsoTimestamp(),
       profiles: {},
       sharedData: {
         personal: this.data.personal || {},
@@ -2837,17 +2787,11 @@ class JobAutoFiller {
     // Build complete government/unemployment objects
     const fullGovernment = {};
     GOVERNMENT_FIELD_IDS.forEach((field) => {
-      fullGovernment[field] =
-        this.data.government && this.data.government[field] !== undefined
-          ? this.data.government[field]
-          : '';
+      fullGovernment[field] = getFieldOrEmpty(this.data.government, field);
     });
     const fullUnemployment = {};
     UNEMPLOYMENT_FIELD_IDS.forEach((field) => {
-      fullUnemployment[field] =
-        this.data.unemployment && this.data.unemployment[field] !== undefined
-          ? this.data.unemployment[field]
-          : '';
+      fullUnemployment[field] = getFieldOrEmpty(this.data.unemployment, field);
     });
     // Build combined data object (remove top-level personal)
     let combinedData = {
@@ -2961,10 +2905,7 @@ class JobAutoFiller {
             // Always show all government fields
             const fullGovernment = {};
             GOVERNMENT_FIELD_IDS.forEach((field) => {
-              fullGovernment[field] =
-                this.data.government && this.data.government[field] !== undefined
-                  ? this.data.government[field]
-                  : '';
+              fullGovernment[field] = getFieldOrEmpty(this.data.government, field);
             });
             preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
             Object.entries(fullGovernment).forEach(([key, value]) => {
@@ -2976,10 +2917,7 @@ class JobAutoFiller {
             // Always show all unemployment fields
             const fullUnemployment = {};
             UNEMPLOYMENT_FIELD_IDS.forEach((field) => {
-              fullUnemployment[field] =
-                this.data.unemployment && this.data.unemployment[field] !== undefined
-                  ? this.data.unemployment[field]
-                  : '';
+              fullUnemployment[field] = getFieldOrEmpty(this.data.unemployment, field);
             });
             preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
             Object.entries(fullUnemployment).forEach(([key, value]) => {
@@ -3027,52 +2965,10 @@ class JobAutoFiller {
       preview = '<p class="text-muted">No profile selected or available for preview.</p>';
     }
     previewElement.innerHTML = preview;
-    console.log('[ExportPreview] Preview HTML set:', preview);
-  }
-
-  // Utility functions
-  showToast(message, type = 'info') {
-    // Create toast container if it doesn't exist
-    let toastContainer = document.getElementById('toastContainer');
-    if (!toastContainer) {
-      toastContainer = document.createElement('div');
-      toastContainer.id = 'toastContainer';
-      toastContainer.className = 'position-fixed top-0 end-0 p-3';
-      toastContainer.style.zIndex = '1055';
-      document.body.appendChild(toastContainer);
-    }
-
-    // Create toast element
-    const toastId = 'toast-' + Date.now();
-    const toastHtml = `
-            <div id="${toastId}" class="toast" role="alert" aria-live="assertive" aria-atomic="true">
-                <div class="toast-header bg-${type === 'error' ? 'danger' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'primary'} text-white">
-                    <i class="fas fa-${type === 'error' ? 'exclamation-triangle' : type === 'success' ? 'check' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'} me-2"></i>
-                    <strong class="me-auto">${type === 'error' ? 'Error' : type === 'success' ? 'Success' : type === 'warning' ? 'Warning' : 'Info'}</strong>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="toast" aria-label="Close"></button>
-                </div>
-                <div class="toast-body">
-                    ${message}
-                </div>
-            </div>
-        `;
-
-    toastContainer.insertAdjacentHTML('beforeend', toastHtml);
-
-    // Initialize and show toast
-    const toastElement = document.getElementById(toastId);
-    const toast = new bootstrap.Toast(toastElement, { delay: 4000 });
-    toast.show();
-
-    // Remove toast element after it's hidden
-    toastElement.addEventListener('hidden.bs.toast', () => {
-      toastElement.remove();
-    });
   }
 
   // Add a new method to apply all extracted data at once:
   applyExtractedResumeData(extractedData) {
-    console.log('applyExtractedResumeData called with:', extractedData);
     if (!extractedData) return;
 
     const extractedPersonal = { ...(extractedData.personal || {}) };
@@ -3109,7 +3005,6 @@ class JobAutoFiller {
       }
       const currentProfileName = document.getElementById('currentProfileName');
       if (currentProfileName) currentProfileName.textContent = extractedData.personal.title;
-      console.log('Profile name set to:', extractedData.personal.title);
     }
     // Experience
     if (extractedData.experience) {
@@ -3137,7 +3032,6 @@ class JobAutoFiller {
       this.data.professionalSummary = extractedData.professionalSummary;
       if (this.currentProfile && this.profiles[this.currentProfile]) {
         this.profiles[this.currentProfile].professionalSummary = extractedData.professionalSummary;
-        console.log('Profile professionalSummary set to:', extractedData.professionalSummary);
       }
     }
     // Save and update UI
@@ -3160,7 +3054,6 @@ class JobAutoFiller {
 
   // New method to update only specific sections without replacing the entire profile
   updateProfileWithResumeData(extractedData) {
-    console.log('updateProfileWithResumeData called with:', extractedData);
     if (!extractedData || !this.currentProfile || !this.profiles[this.currentProfile]) return;
 
     const profile = this.profiles[this.currentProfile];
@@ -3216,7 +3109,7 @@ class JobAutoFiller {
 
     if (hasChanges) {
       // Update last modified timestamp
-      profile.lastModified = new Date().toISOString();
+      profile.lastModified = getCurrentIsoTimestamp();
 
       // Save and update UI
       this.saveToLocalStorage();
