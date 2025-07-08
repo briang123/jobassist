@@ -3165,3 +3165,88 @@ document.addEventListener('DOMContentLoaded', () => {
     removeEducationEntry(window.app, button);
   };
 });
+
+// Add global handlers for modal buttons (replace or create new)
+window.handleResumeImportChoice = (action) => {
+  if (action === 'replace') {
+    if (window.app && window.app._pendingExtractedData) {
+      window.app.updateProfileWithResumeData(window.app._pendingExtractedData);
+      showToast('Resume data updated in current profile.', 'success');
+    }
+  } else if (action === 'new') {
+    if (window.app && window.app._pendingExtractedData && window.app._pendingResumeFile) {
+      // Use extracted job title header if available
+      const baseName = window.app._pendingResumeFile.name.replace(/\.[^/.]+$/, '');
+      const timestamp = new Date().toLocaleString();
+      let suggestedName = `${baseName} (${timestamp})`;
+      let uniqueName = getProfileTitleFromExtractedData(
+        window.app._pendingExtractedData,
+        suggestedName,
+      );
+      let counter = 1;
+      while (window.app.profiles && window.app.profiles[uniqueName]) {
+        uniqueName = `${getProfileTitleFromExtractedData(window.app._pendingExtractedData, suggestedName)} (${counter})`;
+        counter++;
+      }
+      // Initialize new profile with extracted data if available
+      const extractedPersonal = { ...(window.app._pendingExtractedData.personal || {}) };
+      if (extractedPersonal.portfolio && !extractedPersonal.website) {
+        extractedPersonal.website = extractedPersonal.portfolio;
+      }
+      const personal = {};
+      PERSONAL_FIELD_IDS.forEach((field) => {
+        personal[field] =
+          extractedPersonal && extractedPersonal[field] !== undefined
+            ? extractedPersonal[field]
+            : '';
+      });
+      window.app.profiles[uniqueName] = {
+        name: uniqueName,
+        personal,
+        experience: window.app._pendingExtractedData.experience
+          ? [...window.app._pendingExtractedData.experience]
+          : [],
+        education: window.app._pendingExtractedData.education
+          ? [...window.app._pendingExtractedData.education]
+          : [],
+        skills: window.app._pendingExtractedData.skills
+          ? { ...window.app._pendingExtractedData.skills }
+          : {},
+        professionalSummary: window.app._pendingExtractedData.professionalSummary || '',
+        createdAt: getCurrentIsoTimestamp(),
+        lastModified: getCurrentIsoTimestamp(),
+      };
+      window.app.currentProfile = uniqueName;
+      window.app.storeResumeFile(window.app._pendingResumeFile, window.app._pendingExtractedData);
+      window.app.populateProfileSelector();
+      window.app.updateProfileDisplay();
+      window.app.applyExtractedResumeData(window.app._pendingExtractedData);
+      window.app.loadProfileData();
+      window.app.updateProfileDisplay();
+
+      // Ensure all sections reflect the new profile data
+      window.app.renderExperienceEntries();
+      renderEducationEntries(window.app);
+      window.app.renderSkillsEntries();
+      window.app.updateExportPreview();
+
+      // Use the final profile title after extraction for the toast
+      const finalProfileName = window.app.profiles[window.app.currentProfile]?.name || uniqueName;
+      showToast(
+        `Added resume as new profile and applied extracted data: ${finalProfileName}`,
+        'success',
+      );
+    }
+  }
+  // Hide the modal
+  const modalEl = document.getElementById('resumeImportProfileModal');
+  if (modalEl) {
+    const modalInstance = bootstrap.Modal.getInstance(modalEl);
+    if (modalInstance) modalInstance.hide();
+  }
+  // Clear pending data
+  if (window.app) {
+    window.app._pendingResumeFile = null;
+    window.app._pendingExtractedData = null;
+  }
+};

@@ -1,0 +1,185 @@
+// ProfileManager module for handling all profile management logic
+
+import { getCurrentIsoTimestamp, getFieldOrEmpty } from './utils.js';
+import { PERSONAL_FIELD_IDS, GOVERNMENT_FIELD_IDS, UNEMPLOYMENT_FIELD_IDS } from './constants.js';
+
+export class ProfileManager {
+  constructor() {
+    this.profiles = {};
+    this.currentProfile = null;
+    this.loadFromLocalStorage();
+  }
+
+  createProfile(profileName, personalData, experience, education, skills, professionalSummary) {
+    if (!profileName) throw new Error('Profile name is required');
+    if (this.profiles[profileName]) throw new Error('Profile already exists');
+    const personalForNewProfile = { ...personalData };
+    delete personalForNewProfile.profileTitle;
+    this.profiles[profileName] = {
+      name: profileName,
+      personal: personalForNewProfile,
+      experience: [...(experience || [])],
+      education: [...(education || [])],
+      skills: { ...(skills || {}) },
+      professionalSummary: professionalSummary || '',
+      createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
+    };
+    this.currentProfile = profileName;
+    this.saveToLocalStorage();
+  }
+
+  duplicateProfile(newName) {
+    if (!this.currentProfile) throw new Error('No profile selected');
+    if (!newName) throw new Error('New profile name required');
+    if (this.profiles[newName]) throw new Error('Profile already exists');
+    const currentProfileData = this.profiles[this.currentProfile];
+    this.profiles[newName] = {
+      ...currentProfileData,
+      name: newName,
+      createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
+    };
+    this.currentProfile = newName;
+    this.saveToLocalStorage();
+  }
+
+  deleteProfile() {
+    if (!this.currentProfile) throw new Error('No profile selected');
+    delete this.profiles[this.currentProfile];
+    this.currentProfile = null;
+    const remainingProfiles = Object.keys(this.profiles);
+    if (remainingProfiles.length > 0) {
+      this.currentProfile = remainingProfiles[0];
+    }
+    this.saveToLocalStorage();
+  }
+
+  switchProfile(profileName) {
+    if (!profileName || !this.profiles[profileName]) throw new Error('Profile not found');
+    this.currentProfile = profileName;
+    this.saveToLocalStorage();
+  }
+
+  saveProfileData(personal, experience, education, skills, professionalSummary) {
+    if (!this.currentProfile) return;
+    const personalCopy = { ...personal };
+    delete personalCopy.profileTitle;
+    this.profiles[this.currentProfile] = {
+      ...this.profiles[this.currentProfile],
+      name: this.currentProfile,
+      personal: personalCopy,
+      professionalSummary: professionalSummary || '',
+      experience: experience || [],
+      education: education || [],
+      skills: skills || {},
+      lastModified: getCurrentIsoTimestamp(),
+    };
+    this.saveToLocalStorage();
+  }
+
+  loadProfileData() {
+    if (!this.currentProfile || !this.profiles[this.currentProfile])
+      return {
+        personal: {},
+        experience: [],
+        education: [],
+        skills: {},
+        professionalSummary: '',
+      };
+    const profileData = this.profiles[this.currentProfile];
+    return {
+      personal: profileData.personal ? { ...profileData.personal } : {},
+      experience: profileData.experience ? [...profileData.experience] : [],
+      education: profileData.education ? [...profileData.education] : [],
+      skills: profileData.skills ? { ...profileData.skills } : {},
+      professionalSummary: profileData.professionalSummary || '',
+    };
+  }
+
+  populateProfileSelector(selector) {
+    if (!selector) return;
+    selector.innerHTML = '';
+    const profileNames = Object.keys(this.profiles);
+    if (profileNames.length === 0) {
+      selector.innerHTML = '<option value="" disabled selected>No profiles created yet</option>';
+      return;
+    }
+    profileNames.forEach((name) => {
+      const option = document.createElement('option');
+      option.value = name;
+      option.textContent = name;
+      option.selected = name === this.currentProfile;
+      selector.appendChild(option);
+    });
+    if (this.currentProfile && profileNames.includes(this.currentProfile)) {
+      selector.value = this.currentProfile;
+    }
+  }
+
+  updateProfileDisplay(profileNameElement, profileTitleElement, profileDescriptionElement) {
+    if (this.currentProfile && this.profiles[this.currentProfile]) {
+      const profile = this.profiles[this.currentProfile];
+      if (profileNameElement)
+        profileNameElement.textContent = profile.name || 'No profile selected';
+      if (profileTitleElement) profileTitleElement.value = profile.name || '';
+      if (profileDescriptionElement)
+        profileDescriptionElement.value = profile.professionalSummary || '';
+    } else {
+      if (profileNameElement) profileNameElement.textContent = 'No profile selected';
+    }
+  }
+
+  updateProfileStats(experienceCount, skillsCount, resumeCount, lastModified) {
+    if (this.currentProfile && this.profiles[this.currentProfile]) {
+      const profile = this.profiles[this.currentProfile];
+      if (experienceCount) {
+        experienceCount.textContent = (profile.experience || []).length;
+      }
+      if (skillsCount) {
+        skillsCount.textContent = Object.keys(profile.skills || {}).length;
+      }
+      if (resumeCount) {
+        resumeCount.textContent = (profile.resumeFiles || []).length;
+      }
+      if (lastModified) {
+        const date = new Date(profile.lastModified);
+        lastModified.textContent = date.toLocaleDateString();
+      }
+    } else {
+      if (experienceCount) experienceCount.textContent = '0';
+      if (skillsCount) skillsCount.textContent = '0';
+      if (resumeCount) resumeCount.textContent = '0';
+      if (lastModified) lastModified.textContent = 'Never';
+    }
+  }
+
+  cleanupDefaultProfile() {
+    const keys = Object.keys(localStorage);
+    keys.forEach((key) => {
+      if (key.startsWith('jobAutoFiller') && key.includes('default')) {
+        localStorage.removeItem(key);
+      }
+    });
+  }
+
+  saveToLocalStorage() {
+    localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(this.profiles));
+    localStorage.setItem('jobAutoFillerCurrentProfile', this.currentProfile || '');
+  }
+
+  loadFromLocalStorage() {
+    try {
+      const savedProfiles = localStorage.getItem('jobAutoFillerProfiles');
+      if (savedProfiles) {
+        this.profiles = JSON.parse(savedProfiles);
+      }
+      const savedCurrentProfile = localStorage.getItem('jobAutoFillerCurrentProfile');
+      if (savedCurrentProfile) {
+        this.currentProfile = savedCurrentProfile;
+      }
+    } catch (error) {
+      console.error('Error loading profiles from localStorage:', error);
+    }
+  }
+}
