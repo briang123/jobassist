@@ -36,6 +36,7 @@ import {
   collectEducationData,
   getEducationPreviewHTML,
   ProfileManager,
+  PersonalInfoManager,
 } from './index.js';
 
 class JobAutoFiller {
@@ -51,6 +52,7 @@ class JobAutoFiller {
       custom: {},
     };
     this.profileManager = new ProfileManager();
+    this.personalInfoManager = new PersonalInfoManager();
     this.customFields = {};
     this.coverLetters = {};
     this.coverLetterTemplates = {};
@@ -375,32 +377,9 @@ class JobAutoFiller {
       // console.log('collectData blocked during initialization');
       return;
     }
-    // console.log('collectData called');
-    // console.log('Current field values:', {
-    //   firstName: getFieldValue('firstName'),
-    //   lastName: getFieldValue('lastName'),
-    //   email: getFieldValue('email'),
-    //   phone: getFieldValue('phone'),
-    //   address: getFieldValue('address'),
-    //   city: getFieldValue('city'),
-    //   state: getFieldValue('state'),
-    //   zipCode: getFieldValue('zipCode'),
-    //   linkedin: getFieldValue('linkedin'),
-    //   website: getFieldValue('website'),
-    // });
-    // Collect personal information
-    this.data.personal = {
-      firstName: getFieldValue('firstName'),
-      lastName: getFieldValue('lastName'),
-      email: getFieldValue('email'),
-      phone: getFieldValue('phone'),
-      address: getFieldValue('address'),
-      city: getFieldValue('city'),
-      state: getFieldValue('state'),
-      zipCode: getFieldValue('zipCode'),
-      linkedin: getFieldValue('linkedin'),
-      website: getFieldValue('website'),
-    };
+
+    // Collect personal information using the personal info manager
+    this.data.personal = this.personalInfoManager.collectPersonalData();
 
     // Collect experience data
     collectExperienceData(this);
@@ -2201,7 +2180,11 @@ class JobAutoFiller {
     switch (section) {
       case 'personal':
         if (this.extractedResumeData.personal) {
-          this.data.personal = { ...this.data.personal, ...this.extractedResumeData.personal };
+          // Merge personal data using the personal info manager
+          this.data.personal = this.personalInfoManager.mergePersonalData(
+            this.data.personal,
+            this.extractedResumeData.personal,
+          );
           this.populateFields();
           showToast('Personal information applied!', 'success');
         }
@@ -2844,15 +2827,18 @@ class JobAutoFiller {
   applyExtractedResumeData(extractedData) {
     if (!extractedData) return;
 
+    // Process personal data using the personal info manager
     const extractedPersonal = { ...(extractedData.personal || {}) };
     if (extractedPersonal.portfolio && !extractedPersonal.website) {
       extractedPersonal.website = extractedPersonal.portfolio;
     }
-    const newPersonal = {};
-    PERSONAL_FIELD_IDS.forEach((field) => {
-      const value = getFieldOrEmpty(extractedPersonal, field);
-      newPersonal[field] = value;
-    });
+
+    // Use the personal info manager to process and validate the data
+    const newPersonal = this.personalInfoManager.mergePersonalData(
+      this.data.personal,
+      extractedPersonal,
+    );
+
     this.data.personal = newPersonal;
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.profiles[this.currentProfile].personal = { ...newPersonal };
@@ -2931,16 +2917,18 @@ class JobAutoFiller {
         extractedPersonal.website = extractedPersonal.portfolio;
       }
 
-      // Only update fields that have data in the extracted resume
-      Object.entries(extractedPersonal).forEach(([key, value]) => {
-        if (value && value.trim() !== '') {
-          if (!this.data.personal) this.data.personal = {};
-          this.data.personal[key] = value;
-          if (!profile.personal) profile.personal = {};
-          profile.personal[key] = value;
-          hasChanges = true;
-        }
-      });
+      // Use the personal info manager to merge data
+      const mergedPersonal = this.personalInfoManager.mergePersonalData(
+        this.data.personal || {},
+        profile.personal || {},
+        extractedPersonal,
+      );
+
+      if (Object.keys(mergedPersonal).length > 0) {
+        this.data.personal = mergedPersonal;
+        profile.personal = { ...mergedPersonal };
+        hasChanges = true;
+      }
     }
 
     // Update Experience (replace if data exists)
@@ -2992,15 +2980,7 @@ class JobAutoFiller {
   }
 
   populateFields() {
-    // Clear all personal info fields
-    PERSONAL_FIELD_IDS.forEach((key) => {
-      const element = document.getElementById(key);
-      if (element) {
-        element.value = '';
-      }
-    });
-
-    // Populate personal information from profile
+    // Populate personal information from profile using the personal info manager
     let personalData = this.data.personal;
     if (
       this.currentProfile &&
@@ -3009,7 +2989,7 @@ class JobAutoFiller {
     ) {
       personalData = this.profiles[this.currentProfile].personal;
     }
-    populateFieldsFromObject(personalData);
+    this.personalInfoManager.populatePersonalFields(personalData);
 
     // Populate professional summary
     const summaryElement = document.getElementById('professionalSummary');
