@@ -1,4 +1,5 @@
 export * from './constants.js';
+export * from './customFieldsManager.js';
 export * from './education.js';
 export * from './experience.js';
 export * from './governmentQuestions.js';

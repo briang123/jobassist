@@ -9,6 +9,7 @@ import {
   collectExperienceData,
   collectSkillsData,
   copyToClipboard,
+  CustomFieldsManager,
   getCurrentIsoTimestamp,
   getEducationPreviewHTML,
   getFieldValue,
@@ -53,7 +54,7 @@ class JobAutoFiller {
     this.personalInfoManager = new PersonalInfoManager();
     this.governmentQuestionsManager = new GovernmentQuestionsManager();
     this.unemploymentQuestionsManager = new UnemploymentQuestionsManager();
-    this.customFields = {};
+    this.customFieldsManager = new CustomFieldsManager();
     this.coverLetters = {};
     this.coverLetterTemplates = {};
     this.lastJsonTree = null; // Store last rendered JSON tree
@@ -71,6 +72,12 @@ class JobAutoFiller {
   }
   set currentProfile(val) {
     this.profileManager.currentProfile = val;
+  }
+  get customFields() {
+    return this.customFieldsManager.getAllCustomFields();
+  }
+  get customData() {
+    return this.customFieldsManager.getCustomFieldsData();
   }
 
   init() {
@@ -226,11 +233,7 @@ class JobAutoFiller {
       createCoverLetterBtn.addEventListener('click', () => this.createCoverLetter());
     }
 
-    // Add custom field button
-    const addCustomFieldBtn = document.getElementById('addCustomField');
-    if (addCustomFieldBtn) {
-      addCustomFieldBtn.addEventListener('click', () => this.addCustomField());
-    }
+    // Add custom field button - handled in setupCustomFieldButton()
 
     // Resume export buttons
     const exportMarkdownBtn = document.getElementById('exportMarkdown');
@@ -456,22 +459,14 @@ class JobAutoFiller {
   }
 
   collectCustomFieldsData() {
-    this.data.custom = {};
-
-    // Collect custom field values
-    Object.keys(this.customFields).forEach((fieldId) => {
-      const element = document.getElementById(`custom_${fieldId}`);
-      if (element) {
-        this.data.custom[fieldId] = element.value || '';
-      }
-    });
+    this.data.custom = this.customFieldsManager.collectCustomFieldsData();
   }
 
   saveToLocalStorage() {
     localStorage.setItem('jobAutoFillerData', JSON.stringify(this.data));
     localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(this.profiles));
     localStorage.setItem('jobAutoFillerCurrentProfile', this.currentProfile || '');
-    localStorage.setItem('jobAutoFillerCustomFields', JSON.stringify(this.customFields));
+    this.customFieldsManager.saveToLocalStorage();
     localStorage.setItem('jobAutoFillerCoverLetters', JSON.stringify(this.coverLetters));
     localStorage.setItem(
       'jobAutoFillerCoverLetterTemplates',
@@ -489,10 +484,8 @@ class JobAutoFiller {
       // Note: Profiles are handled by ProfileManager, not loaded here
       // The ProfileManager handles its own localStorage loading
 
-      const savedCustomFields = localStorage.getItem('jobAutoFillerCustomFields');
-      if (savedCustomFields) {
-        this.customFields = JSON.parse(savedCustomFields);
-      }
+      // Custom fields are handled by CustomFieldsManager
+      this.customFieldsManager.loadFromLocalStorage();
 
       const savedCoverLetters = localStorage.getItem('jobAutoFillerCoverLetters');
       if (savedCoverLetters) {
@@ -720,179 +713,48 @@ class JobAutoFiller {
 
   // Custom fields management
   loadCustomFields() {
-    this.renderCustomFields();
+    this.customFieldsManager.renderCustomFields();
   }
 
   renderCustomFields() {
-    const container = document.getElementById('customFieldsContainer');
-    if (!container) return;
-
-    container.innerHTML = '';
-
-    if (Object.keys(this.customFields).length === 0) {
-      container.innerHTML =
-        '<p class="text-muted">No custom fields added yet. Click "Add Custom Field" to create one.</p>';
-      return;
-    }
-    Object.entries(this.customFields).forEach(([fieldId, field]) => {
-      const fieldDiv = document.createElement('div');
-      fieldDiv.className = 'custom-field-entry card mb-3';
-      fieldDiv.setAttribute('data-field-id', fieldId);
-      fieldDiv.innerHTML = `
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <h6 class="card-title mb-0 field-name-display" onclick="app.editCustomFieldName('${fieldId}')">${field.name}</h6>
-                        <div class="btn-group">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.moveCustomFieldUp('${fieldId}')" title="Move Up">
-                                <i class="fas fa-arrow-up"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.moveCustomFieldDown('${fieldId}')" title="Move Down">
-                                <i class="fas fa-arrow-down"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.editCustomFieldDescription('${fieldId}')" title="Edit Description">
-                                <i class="fas fa-edit"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeCustomField('${fieldId}')" title="Remove">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <p class="text-muted small mb-3">${field.description}</p>
-                    <div>
-                        <label class="form-label">
-                            Value
-                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
-                                <i class="fas fa-clipboard"></i>
-                            </button>
-                        </label>
-                        <textarea class="form-control" id="custom_${fieldId}" rows="3" placeholder="Enter ${field.name.toLowerCase()}...">${this.data.custom[fieldId] || ''}</textarea>
-                    </div>
-                </div>
-            `;
-      container.appendChild(fieldDiv);
-    });
+    this.customFieldsManager.renderCustomFields();
   }
 
   addCustomField() {
-    const fieldName = prompt('Enter field name:');
-    if (!fieldName || !fieldName.trim()) {
-      return;
-    }
-
-    const fieldDescription = prompt('Enter field description (optional):') || '';
-
-    const fieldId = 'field_' + Date.now();
-    this.customFields[fieldId] = {
-      name: fieldName.trim(),
-      description: fieldDescription.trim(),
-      createdAt: getCurrentIsoTimestamp(),
-    };
-
-    this.saveToLocalStorage();
-    this.renderCustomFields();
-
-    // Focus on the new field
-    setTimeout(() => {
-      const newField = document.getElementById(`custom_${fieldId}`);
-      if (newField) {
-        newField.focus();
-      }
-    }, 100);
-
-    showToast(`Custom field "${fieldName}" added!`, 'success');
+    this.customFieldsManager.addCustomFieldUI();
   }
 
   removeCustomField(fieldId) {
-    const fieldName = this.customFields[fieldId]?.name;
-    const confirmDelete = confirm(`Are you sure you want to delete the field "${fieldName}"?`);
-    if (!confirmDelete) {
-      return;
-    }
-
-    delete this.customFields[fieldId];
-    delete this.data.custom[fieldId];
-
-    this.saveToLocalStorage();
-    this.renderCustomFields();
+    this.customFieldsManager.removeCustomFieldUI(fieldId);
     this.updateDataPreview();
     this.updateExportPreview();
-
-    showToast(`Custom field "${fieldName}" removed!`, 'success');
   }
 
   editCustomFieldName(fieldId) {
-    const currentName = this.customFields[fieldId]?.name;
-    const newName = prompt('Enter new field name:', currentName);
-    if (!newName || !newName.trim() || newName.trim() === currentName) {
-      return;
-    }
-
-    this.customFields[fieldId].name = newName.trim();
-    this.saveToLocalStorage();
-    this.renderCustomFields();
-
-    showToast('Field name updated!', 'success');
+    this.customFieldsManager.editCustomFieldNameUI(fieldId);
   }
 
   editCustomFieldDescription(fieldId) {
-    const currentDescription = this.customFields[fieldId]?.description;
-    const newDescription = prompt('Enter new field description:', currentDescription);
-    if (newDescription === null) {
-      return;
-    }
-
-    this.customFields[fieldId].description = newDescription.trim();
-    this.saveToLocalStorage();
-    this.renderCustomFields();
-
-    showToast('Field description updated!', 'success');
+    this.customFieldsManager.editCustomFieldDescriptionUI(fieldId);
   }
 
   moveCustomFieldUp(fieldId) {
-    const container = document.getElementById('customFieldsContainer');
-    const fieldEntry = container.querySelector(`[data-field-id="${fieldId}"]`);
-    const previousEntry = fieldEntry.previousElementSibling;
-
-    if (previousEntry && previousEntry.classList.contains('custom-field-entry')) {
-      container.insertBefore(fieldEntry, previousEntry);
-      this.reorderCustomFields();
-    }
+    this.customFieldsManager.moveCustomFieldUpUI(fieldId);
   }
 
   moveCustomFieldDown(fieldId) {
-    const container = document.getElementById('customFieldsContainer');
-    const fieldEntry = container.querySelector(`[data-field-id="${fieldId}"]`);
-    const nextEntry = fieldEntry.nextElementSibling;
-
-    if (nextEntry && nextEntry.classList.contains('custom-field-entry')) {
-      container.insertBefore(nextEntry, fieldEntry);
-      this.reorderCustomFields();
-    }
+    this.customFieldsManager.moveCustomFieldDownUI(fieldId);
   }
 
   reorderCustomFields() {
-    const container = document.getElementById('customFieldsContainer');
-    const fieldEntries = container.querySelectorAll('.custom-field-entry');
-    const newOrder = {};
-
-    fieldEntries.forEach((entry, index) => {
-      const fieldId = entry.getAttribute('data-field-id');
-      if (this.customFields[fieldId]) {
-        newOrder[fieldId] = {
-          ...this.customFields[fieldId],
-          order: index,
-        };
-      }
-    });
-
-    this.customFields = newOrder;
-    this.saveToLocalStorage();
+    // This method is now handled by the CustomFieldsManager
+    // Keeping for backward compatibility but it's no longer needed
   }
 
   setupCustomFieldButton() {
     const addButton = document.getElementById('addCustomField');
     if (addButton) {
-      addButton.onclick = () => this.addCustomField();
+      addButton.onclick = () => this.customFieldsManager.addCustomFieldUI();
     }
   }
 
@@ -1720,14 +1582,18 @@ class JobAutoFiller {
                 ...data.sharedData.unemployment,
               };
             if (data.sharedData.customFields)
-              this.customFields = { ...this.customFields, ...data.sharedData.customFields };
-            if (data.sharedData.custom)
-              this.data.custom = { ...this.data.custom, ...data.sharedData.custom };
+              this.customFieldsManager.setCustomFieldsData({
+                ...this.customFields,
+                ...data.sharedData.customFields,
+              });
           }
 
           // Import other data
-          if (data.customFields) this.customFields = { ...this.customFields, ...data.customFields };
-          if (data.custom) this.data.custom = { ...this.data.custom, ...data.custom };
+          if (data.customFields)
+            this.customFieldsManager.setCustomFieldsData({
+              ...this.customFields,
+              ...data.customFields,
+            });
           if (data.coverLetters) this.coverLetters = { ...this.coverLetters, ...data.coverLetters };
           if (data.coverLetterTemplates)
             this.coverLetterTemplates = {
@@ -1785,7 +1651,6 @@ class JobAutoFiller {
           if (data.unemployment)
             this.data.unemployment = { ...this.data.unemployment, ...data.unemployment };
           if (data.customFields) this.customFields = { ...this.customFields, ...data.customFields };
-          if (data.custom) this.data.custom = { ...this.data.custom, ...data.custom };
           if (data.coverLetters) this.coverLetters = { ...this.coverLetters, ...data.coverLetters };
           if (data.coverLetterTemplates)
             this.coverLetterTemplates = {
@@ -1833,8 +1698,11 @@ class JobAutoFiller {
             this.data.government = { ...this.data.government, ...data.government };
           if (data.unemployment)
             this.data.unemployment = { ...this.data.unemployment, ...data.unemployment };
-          if (data.customFields) this.customFields = { ...this.customFields, ...data.customFields };
-          if (data.custom) this.data.custom = { ...this.data.custom, ...data.custom };
+          if (data.customFields)
+            this.customFieldsManager.setCustomFieldsData({
+              ...this.customFields,
+              ...data.customFields,
+            });
           if (data.coverLetters) this.coverLetters = { ...this.coverLetters, ...data.coverLetters };
           if (data.coverLetterTemplates)
             this.coverLetterTemplates = {
@@ -1863,7 +1731,6 @@ class JobAutoFiller {
         this.data.compliance = this.data.compliance || {};
         this.data.government = this.data.government || {};
         this.data.unemployment = this.data.unemployment || {};
-        this.data.custom = this.data.custom || {};
 
         // Save and refresh UI
         this.saveToLocalStorage();
@@ -1968,7 +1835,7 @@ class JobAutoFiller {
           }
 
           this.data = data.sharedData || {};
-          this.customFields = data.customFields || {};
+          this.customFieldsManager.setCustomFieldsData(data.customFields || {});
           this.coverLetters = data.coverLetters || {};
           this.coverLetterTemplates = data.coverLetterTemplates || {};
 
@@ -2269,7 +2136,6 @@ class JobAutoFiller {
         unemployment: this.data.unemployment,
       },
       customFields: this.customFields,
-      custom: this.data.custom,
       coverLetters: this.coverLetters,
       coverLetterTemplates: this.coverLetterTemplates,
       timestamp: getCurrentIsoTimestamp(),
@@ -2350,7 +2216,6 @@ class JobAutoFiller {
           this.currentProfile = importedData.currentProfile || null;
           this.data = importedData.sharedData || {};
           this.customFields = importedData.customFields || {};
-          this.data.custom = importedData.custom || {};
           this.coverLetters = importedData.coverLetters || {};
           this.coverLetterTemplates = importedData.coverLetterTemplates || {};
 
@@ -2409,8 +2274,9 @@ class JobAutoFiller {
         profiles: this.profiles,
         currentProfile: this.currentProfile,
         sharedData: {},
-        customFields: exportOptions.customFields ? this.customFields : {},
-        custom: exportOptions.customFields ? this.data.custom : {},
+        customFields: exportOptions.customFields
+          ? this.customFieldsManager.getAllCustomFields()
+          : {},
         coverLetters: exportOptions.coverLetters ? this.coverLetters : {},
         coverLetterTemplates: exportOptions.templates ? this.coverLetterTemplates : {},
         exportedAt: getCurrentIsoTimestamp(),
@@ -2446,7 +2312,6 @@ class JobAutoFiller {
       if (exportOptions.unemployment) dataToExport.unemployment = this.data.unemployment;
       if (exportOptions.customFields) {
         dataToExport.customFields = this.customFields;
-        dataToExport.custom = this.data.custom;
       }
       if (exportOptions.coverLetters) dataToExport.coverLetters = this.coverLetters;
       if (exportOptions.templates) dataToExport.coverLetterTemplates = this.coverLetterTemplates;
@@ -2479,8 +2344,7 @@ class JobAutoFiller {
         education: this.data.education || [],
         government: this.data.government || {},
         unemployment: this.data.unemployment || {},
-        customFields: this.customFields || {},
-        custom: this.data.custom || {},
+        customFields: this.customFieldsManager.getAllCustomFields() || {},
       },
       coverLetters: this.coverLetters || {},
       coverLetterTemplates: this.coverLetterTemplates || {},
@@ -2547,7 +2411,6 @@ class JobAutoFiller {
       professionalSummary: profile.professionalSummary || '',
       government: this.data.government || {},
       unemployment: this.data.unemployment || {},
-      custom: this.data.custom || {},
     };
 
     // Set loading state for the button
@@ -2657,7 +2520,6 @@ class JobAutoFiller {
       government: fullGovernment,
       unemployment: fullUnemployment,
       customFields: this.customFields,
-      custom: this.data.custom,
       coverLetters: this.coverLetters,
       coverLetterTemplates: this.coverLetterTemplates,
     };
@@ -3061,7 +2923,7 @@ class JobAutoFiller {
     this.unemploymentQuestionsManager.populateFields(this.data.unemployment);
 
     // Populate custom fields
-    populateFieldsFromObject(this.data.custom, 'custom_');
+    this.customFieldsManager.populateCustomFieldsData();
   }
 }
 
