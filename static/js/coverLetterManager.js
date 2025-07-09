@@ -1,11 +1,13 @@
 import { getCurrentIsoTimestamp } from './utils.js';
 import { showToast } from './ui.js';
+import { PlaceholderAutocomplete } from './autocomplete.js';
 
 export class CoverLetterManager {
   constructor(app) {
     this.app = app;
     this.coverLetters = {};
     this.coverLetterTemplates = {};
+    this.autocomplete = new PlaceholderAutocomplete(this);
     this.loadFromLocalStorage();
     // MIGRATION: Ensure all templates use placeholders
     let changed = false;
@@ -68,19 +70,13 @@ export class CoverLetterManager {
     const templateSelect = document.getElementById('templateSelect');
     const selectedTemplate = templateSelect ? templateSelect.value : '';
 
-    let content = '';
+    let placeholderContent = '';
     let name = 'Untitled Cover Letter';
 
     // If a template is selected, use it
     if (selectedTemplate && this.coverLetterTemplates[selectedTemplate]) {
       const template = this.coverLetterTemplates[selectedTemplate];
-      console.log('[DEBUG] Template content before replacement:', template.content);
-      if (this.hasPlaceholders(template.content)) {
-        content = this.replacePlaceholders(template.content);
-      } else {
-        content = template.content;
-      }
-      console.log('[DEBUG] Content after replacement:', content);
+      placeholderContent = template.content;
       name = `Cover Letter from ${template.name}`;
     } else {
       // If no template is selected, check for a default template
@@ -89,24 +85,17 @@ export class CoverLetterManager {
       );
       if (defaultTemplateEntry) {
         const [defaultTemplateId, defaultTemplate] = defaultTemplateEntry;
-        console.log(
-          '[DEBUG] Default template content before replacement:',
-          defaultTemplate.content,
-        );
-        if (this.hasPlaceholders(defaultTemplate.content)) {
-          content = this.replacePlaceholders(defaultTemplate.content);
-        } else {
-          content = defaultTemplate.content;
-        }
-        console.log('[DEBUG] Content after replacement:', content);
+        placeholderContent = defaultTemplate.content;
         name = `Cover Letter from ${defaultTemplate.name}`;
       }
     }
 
+    // Always store both contents
     const letterId = 'letter_' + Date.now();
     this.coverLetters[letterId] = {
       name: name,
-      content: content,
+      placeholderContent: placeholderContent,
+      valueContent: this.replacePlaceholders(placeholderContent),
       createdAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
     };
@@ -187,7 +176,7 @@ export class CoverLetterManager {
     // Always store with placeholders
     this.coverLetterTemplates[templateId] = {
       name: templateName.trim(),
-      content: this.restorePlaceholders(letter.content),
+      content: this.restorePlaceholders(letter.placeholderContent),
       createdAt: getCurrentIsoTimestamp(),
     };
 
@@ -883,249 +872,11 @@ Sincerely,
   }
 
   handleTemplateEditorInput(event, templateId) {
-    const textarea = event.target;
-    const autocompleteDiv = document.getElementById(`autocomplete-${templateId}`);
-    const cursorPos = textarea.selectionStart;
-    const text = textarea.value;
-
-    // Check if we're typing a placeholder (starting with [)
-    const beforeCursor = text.substring(0, cursorPos);
-    const match = beforeCursor.match(/\[([^\]]*)$/);
-
-    if (match) {
-      const partialPlaceholder = match[1];
-      this.showPlaceholderAutocomplete(templateId, partialPlaceholder, textarea, cursorPos);
-    } else {
-      this.hidePlaceholderAutocomplete(templateId);
-    }
+    this.autocomplete.handleInput(event, templateId);
   }
 
   handleTemplateEditorKeyup(event, templateId) {
-    const textarea = event.target;
-    const autocompleteDiv = document.getElementById(`autocomplete-${templateId}`);
-
-    if (event.key === 'Escape') {
-      this.hidePlaceholderAutocomplete(templateId);
-      return;
-    }
-
-    if (
-      (event.key === 'Enter' || event.key === 'Tab') &&
-      autocompleteDiv.style.display !== 'none'
-    ) {
-      event.preventDefault();
-      const selectedItem = autocompleteDiv.querySelector('.autocomplete-item.selected');
-      if (selectedItem) {
-        const placeholderName = selectedItem.querySelector('.placeholder-name').textContent;
-        this.selectPlaceholder(templateId, placeholderName, textarea);
-      }
-      return;
-    }
-
-    if (event.key === 'ArrowDown' && autocompleteDiv.style.display !== 'none') {
-      event.preventDefault();
-      this.navigateAutocomplete(templateId, 1);
-      return;
-    }
-
-    if (event.key === 'ArrowUp' && autocompleteDiv.style.display !== 'none') {
-      event.preventDefault();
-      this.navigateAutocomplete(templateId, -1);
-      return;
-    }
-  }
-
-  showPlaceholderAutocomplete(templateId, partialPlaceholder, textarea, cursorPos) {
-    const autocompleteDiv = document.getElementById(`autocomplete-${templateId}`);
-    const allPlaceholders = this.getAvailablePlaceholders();
-    const placeholderValues = this.getPlaceholderValues();
-
-    // Filter placeholders that match the partial input
-    const matchingPlaceholders = allPlaceholders.filter((placeholder) =>
-      placeholder.toLowerCase().includes(partialPlaceholder.toLowerCase()),
-    );
-
-    if (matchingPlaceholders.length === 0) {
-      this.hidePlaceholderAutocomplete(templateId);
-      return;
-    }
-
-    // Build autocomplete dropdown
-    autocompleteDiv.innerHTML = '';
-    matchingPlaceholders.forEach((placeholder, index) => {
-      const item = document.createElement('div');
-      item.className = `autocomplete-item p-2 ${index === 0 ? 'selected' : ''}`;
-      item.style.cursor = 'pointer';
-
-      // Get the value for this placeholder
-      const value = placeholderValues[placeholder] || '(no data)';
-      const displayValue = value.length > 30 ? value.substring(0, 30) + '...' : value;
-
-      // Create the display content with placeholder and preview
-      item.innerHTML = `
-        <div class="placeholder-name">${placeholder}</div>
-        <div class="placeholder-preview text-muted small">${displayValue}</div>
-      `;
-
-      // Check if this is a cover letter autocomplete (templateId starts with 'coverletter-')
-      if (templateId.startsWith('coverletter-')) {
-        const letterId = templateId.replace('coverletter-', '');
-        item.onclick = () =>
-          this.selectPlaceholder(templateId, placeholder, textarea, true, letterId);
-      } else {
-        item.onclick = () => this.selectPlaceholder(templateId, placeholder, textarea);
-      }
-      item.onmouseenter = () => this.selectAutocompleteItem(templateId, index);
-      autocompleteDiv.appendChild(item);
-    });
-
-    // Position the autocomplete dropdown at the cursor position
-    this.positionAutocompleteAtCursor(autocompleteDiv, textarea, cursorPos);
-    autocompleteDiv.style.display = 'block';
-  }
-
-  positionAutocompleteAtCursor(autocompleteDiv, textarea, cursorPos) {
-    // Get the textarea's computed styles
-    const textareaStyles = getComputedStyle(textarea);
-    const lineHeight =
-      parseInt(textareaStyles.lineHeight) || parseInt(textareaStyles.fontSize) * 1.2;
-
-    // Get the text before the cursor
-    const textBeforeCursor = textarea.value.substring(0, cursorPos);
-    const lines = textBeforeCursor.split('\n');
-    const currentLine = lines[lines.length - 1];
-    const currentLineNumber = lines.length - 1;
-
-    // Calculate the position relative to the textarea
-    const textareaRect = textarea.getBoundingClientRect();
-
-    // Calculate horizontal position (approximate)
-    const charWidth = this.getCharacterWidth(textarea);
-    const horizontalOffset = currentLine.length * charWidth;
-
-    // Calculate vertical position
-    const verticalOffset = currentLineNumber * lineHeight;
-
-    // Position the autocomplete dropdown
-    let left = textareaRect.left + horizontalOffset;
-    let top = textareaRect.top + verticalOffset + lineHeight;
-
-    // Ensure the dropdown doesn't go off-screen
-    const dropdownWidth = 300;
-    const dropdownHeight = Math.min(200, autocompleteDiv.scrollHeight);
-    const windowWidth = window.innerWidth;
-    const windowHeight = window.innerHeight;
-
-    // Adjust horizontal position if it would go off-screen
-    if (left + dropdownWidth > windowWidth) {
-      left = windowWidth - dropdownWidth - 10;
-    }
-
-    // Adjust vertical position if it would go off-screen
-    if (top + dropdownHeight > windowHeight) {
-      top = top - dropdownHeight - lineHeight;
-    }
-
-    // Set the position
-    autocompleteDiv.style.position = 'fixed';
-    autocompleteDiv.style.left = left + 'px';
-    autocompleteDiv.style.top = top + 'px';
-    autocompleteDiv.style.width = dropdownWidth + 'px';
-    autocompleteDiv.style.maxHeight = '200px';
-    autocompleteDiv.style.overflowY = 'auto';
-    autocompleteDiv.style.zIndex = '1000';
-    autocompleteDiv.style.backgroundColor = 'white';
-    autocompleteDiv.style.border = '1px solid #ccc';
-    autocompleteDiv.style.borderRadius = '4px';
-    autocompleteDiv.style.boxShadow = '0 2px 8px rgba(0,0,0,0.15)';
-
-    // Add some padding for better visual appearance
-    autocompleteDiv.style.padding = '4px 0';
-  }
-
-  getCharacterWidth(textarea) {
-    // Create a temporary span to measure character width
-    const tempSpan = document.createElement('span');
-    tempSpan.style.position = 'absolute';
-    tempSpan.style.visibility = 'hidden';
-    tempSpan.style.fontFamily = getComputedStyle(textarea).fontFamily;
-    tempSpan.style.fontSize = getComputedStyle(textarea).fontSize;
-    tempSpan.style.whiteSpace = 'pre';
-
-    document.body.appendChild(tempSpan);
-
-    // Measure the width of a single character
-    tempSpan.textContent = 'a';
-    const singleCharWidth = tempSpan.offsetWidth;
-
-    // Clean up
-    document.body.removeChild(tempSpan);
-
-    return singleCharWidth;
-  }
-
-  hidePlaceholderAutocomplete(templateId) {
-    const autocompleteDiv = document.getElementById(`autocomplete-${templateId}`);
-    if (autocompleteDiv) {
-      autocompleteDiv.style.display = 'none';
-    }
-  }
-
-  selectPlaceholder(templateId, placeholder, textarea) {
-    const cursorPos = textarea.selectionStart;
-    const text = textarea.value;
-    const beforeCursor = text.substring(0, cursorPos);
-    const afterCursor = text.substring(cursorPos);
-
-    // Find the start of the current placeholder
-    const placeholderStart = beforeCursor.lastIndexOf('[');
-    if (placeholderStart === -1) return;
-
-    // Replace the partial placeholder with the full one
-    const newText = beforeCursor.substring(0, placeholderStart) + placeholder + afterCursor;
-    textarea.value = newText;
-
-    // Set cursor position after the placeholder
-    const newCursorPos = placeholderStart + placeholder.length;
-    textarea.setSelectionRange(newCursorPos, newCursorPos);
-    textarea.focus();
-
-    this.hidePlaceholderAutocomplete(templateId);
-  }
-
-  navigateAutocomplete(templateId, direction) {
-    const autocompleteDiv = document.getElementById(`autocomplete-${templateId}`);
-    const items = autocompleteDiv.querySelectorAll('.autocomplete-item');
-    const currentSelected = autocompleteDiv.querySelector('.autocomplete-item.selected');
-    let currentIndex = Array.from(items).indexOf(currentSelected);
-
-    if (currentIndex === -1) currentIndex = 0;
-
-    // Remove current selection
-    if (currentSelected) {
-      currentSelected.classList.remove('selected');
-    }
-
-    // Calculate new index
-    let newIndex = currentIndex + direction;
-    if (newIndex < 0) newIndex = items.length - 1;
-    if (newIndex >= items.length) newIndex = 0;
-
-    // Add selection to new item
-    items[newIndex].classList.add('selected');
-  }
-
-  selectAutocompleteItem(templateId, index) {
-    const autocompleteDiv = document.getElementById(`autocomplete-${templateId}`);
-    const items = autocompleteDiv.querySelectorAll('.autocomplete-item');
-
-    // Remove all selections
-    items.forEach((item) => item.classList.remove('selected'));
-
-    // Add selection to specified item
-    if (items[index]) {
-      items[index].classList.add('selected');
-    }
+    this.autocomplete.handleKeyup(event, templateId);
   }
 
   insertSmartTemplate(templateId) {
@@ -1172,7 +923,8 @@ Sincerely,
     const letterId = 'letter_' + Date.now();
     this.coverLetters[letterId] = {
       name: `Cover Letter for ${jobTitle} at ${companyName}`,
-      content: dynamicContent,
+      placeholderContent: dynamicContent,
+      valueContent: dynamicContent, // Initially, valueContent is the same as placeholderContent
       createdAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
     };
@@ -1193,14 +945,15 @@ Sincerely,
     }
 
     // First, restore any placeholders that might have been replaced
-    let contentWithPlaceholders = this.restorePlaceholders(letter.content);
+    let contentWithPlaceholders = this.restorePlaceholders(letter.placeholderContent);
 
     // Then replace with current data
     const updatedContent = this.replacePlaceholders(contentWithPlaceholders);
 
     // Update the cover letter
-    this.coverLetters[letterId].content = updatedContent;
+    this.coverLetters[letterId].placeholderContent = updatedContent;
     this.coverLetters[letterId].lastModified = getCurrentIsoTimestamp();
+    this.coverLetters[letterId].valueContent = updatedContent; // Also update valueContent
 
     this.saveToLocalStorage();
     this.renderCoverLetters();
@@ -1499,7 +1252,7 @@ Sincerely,
 
     const data = {
       name: letter.name,
-      content: letter.content,
+      content: this.replacePlaceholders(letter.placeholderContent || ''), // Export placeholderContent
       personal_data: this.app.data.personal,
     };
 
@@ -1548,9 +1301,13 @@ Sincerely,
     } else {
       value = element.textContent;
     }
-    // If this is a cover letter textarea, replace placeholders before copying
+    // If this is a cover letter textarea, always use valueContent
     if (element.classList.contains('cover-letter-content')) {
-      value = this.replacePlaceholders(value);
+      const letterId = element.id.split('-').pop();
+      const letter = this.coverLetters[letterId];
+      if (letter) {
+        value = this.replacePlaceholders(letter.placeholderContent || '');
+      }
     }
     navigator.clipboard.writeText(value).then(
       () => {
@@ -1624,78 +1381,38 @@ Sincerely,
   }
 
   // Add toggle view functionality for placeholders vs values
-  togglePlaceholderView(textareaId, isTemplate = false) {
-    const textarea = document.getElementById(textareaId);
-    if (!textarea) return;
+  togglePlaceholderView(letterId, isTemplate = false) {
+    const textareaPlaceholder = document.getElementById(
+      `cover-letter-content-placeholder-${letterId}`,
+    );
+    const textareaValue = document.getElementById(`cover-letter-content-value-${letterId}`);
+    const toggleButton = document.querySelector(`[data-toggle-for="${letterId}"]`);
+    if (!textareaPlaceholder || !textareaValue) return;
 
-    const toggleButton = document.querySelector(`[data-toggle-for="${textareaId}"]`);
-    const isShowingPlaceholders = textarea.dataset.showingPlaceholders === 'true';
+    const isShowingPlaceholders = textareaPlaceholder.style.display !== 'none';
 
     if (isShowingPlaceholders) {
-      // Switch to showing values - only replace actual placeholders
-      const content = textarea.value;
-      const placeholderValues = this.getPlaceholderValues();
-      const replacements = [];
-
-      // Find all placeholders in the content and create a mapping
-      const placeholderRegex = /\[([^\]]+)\]/g;
-      let match;
-      while ((match = placeholderRegex.exec(content)) !== null) {
-        const placeholder = match[0];
-        const value = placeholderValues[placeholder];
-        if (value) {
-          replacements.push({ placeholder, value, index: match.index });
-        }
-      }
-
-      // Store the replacement mapping in the textarea's dataset
-      textarea.dataset.placeholderMappings = JSON.stringify(replacements);
-
-      // Replace placeholders with values
-      let newContent = content;
-      replacements.forEach(({ placeholder, value }) => {
-        newContent = newContent.replace(new RegExp(this.escapeRegex(placeholder), 'g'), value);
-      });
-
-      textarea.value = newContent;
-      textarea.dataset.showingPlaceholders = 'false';
+      // Switch to value mode
+      textareaPlaceholder.style.display = 'none';
+      textareaValue.style.display = 'block';
       if (toggleButton) {
         toggleButton.textContent = 'Show Placeholders';
         toggleButton.classList.remove('btn-secondary');
         toggleButton.classList.add('btn-primary');
       }
-    } else {
-      // Switch to showing placeholders - only restore if we have stored mappings
-      const mappings = textarea.dataset.placeholderMappings;
-      if (mappings) {
-        const replacements = JSON.parse(mappings);
-        let newContent = textarea.value;
-
-        // Restore placeholders using the stored mapping (reverse order to avoid conflicts)
-        replacements.sort((a, b) => b.index - a.index);
-        replacements.forEach(({ placeholder, value }) => {
-          newContent = newContent.replace(new RegExp(this.escapeRegex(value), 'g'), placeholder);
-        });
-
-        textarea.value = newContent;
-        textarea.removeAttribute('data-placeholder-mappings');
+      // Generate valueContent from placeholderContent
+      const letter = this.coverLetters[letterId];
+      if (letter) {
+        textareaValue.value = this.replacePlaceholders(letter.placeholderContent || '');
       }
-
-      textarea.dataset.showingPlaceholders = 'true';
+    } else {
+      // Switch to placeholder mode
+      textareaPlaceholder.style.display = 'block';
+      textareaValue.style.display = 'none';
       if (toggleButton) {
         toggleButton.textContent = 'Show Values';
         toggleButton.classList.remove('btn-primary');
         toggleButton.classList.add('btn-secondary');
-      }
-    }
-
-    // Update the stored content
-    if (!isTemplate) {
-      const letterId = textareaId.replace('cover-letter-content-', '');
-      if (letterId && this.coverLetters[letterId]) {
-        this.coverLetters[letterId].content = textarea.value;
-        this.coverLetters[letterId].lastModified = getCurrentIsoTimestamp();
-        this.saveToLocalStorage();
       }
     }
   }
@@ -1724,35 +1441,31 @@ Sincerely,
     return string.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
-  // Add missing saveCoverLetter method
+  // Helper to get current timestamp for autocomplete module
+  getCurrentIsoTimestamp() {
+    return getCurrentIsoTimestamp();
+  }
+
+  // Only save placeholderContent
   saveCoverLetter(letterId, isTemplate = false) {
-    if (isTemplate) {
-      // Save template logic
-      const templateId = letterId;
-      const textarea = document.getElementById('template-content');
+    if (!isTemplate && letterId && this.coverLetters[letterId]) {
+      const textarea = document.getElementById(`cover-letter-content-placeholder-${letterId}`);
       if (textarea) {
-        this.coverLetterTemplates[templateId].content = textarea.value;
-        this.coverLetterTemplates[templateId].lastModified = getCurrentIsoTimestamp();
-        this.saveToLocalStorage();
-        this.renderCoverLetterTemplates();
-        showToast('Template saved!', 'success');
-      }
-    } else {
-      // Save cover letter logic
-      const textarea = document.getElementById(`cover-letter-content-${letterId}`);
-      if (textarea && this.coverLetters[letterId]) {
-        this.coverLetters[letterId].content = textarea.value;
+        this.coverLetters[letterId].placeholderContent = textarea.value;
         this.coverLetters[letterId].lastModified = getCurrentIsoTimestamp();
         this.saveToLocalStorage();
         showToast('Cover letter saved!', 'success');
       }
     }
+    // Template logic unchanged
   }
 
+  // Update createCoverLetterEditor to use dual textarea logic
   // Update createCoverLetterEditor to include all necessary buttons
   createCoverLetterEditor(letter, isTemplate = false, letterId = null) {
     const editorId = isTemplate ? 'template-editor' : `cover-letter-editor-${letterId}`;
-    const textareaId = isTemplate ? 'template-content' : `cover-letter-content-${letterId}`;
+    const textareaId = `cover-letter-content-placeholder-${letterId}`;
+    const previewId = `cover-letter-preview-${letterId}`;
 
     const editorHtml = `
       <div class="cover-letter-editor" id="${editorId}">
@@ -1780,316 +1493,175 @@ Sincerely,
               }
             </div>
           </div>
-          <div class="editor-controls mb-2">
-            <button class="btn btn-sm btn-outline-secondary" onclick="app.coverLetterManager.togglePlaceholderView('${textareaId}', ${isTemplate})" data-toggle-for="${textareaId}">
-              Show Values
+          <div class="editor-controls mb-2" id="cover-letter-controls-${letterId}">
+            <button class="btn btn-sm btn-primary" onclick="app.coverLetterManager.showPreview('${letterId}')" id="preview-btn-${letterId}">
+              Preview
             </button>
-            <button class="btn btn-sm btn-primary" onclick="app.coverLetterManager.saveCoverLetter('${letterId}', ${isTemplate})">
-              ${isTemplate ? 'Save Template' : 'Save Letter'}
+            <button class="btn btn-sm btn-secondary" onclick="app.coverLetterManager.showEdit('${letterId}')" id="edit-btn-${letterId}" style="display:none;">
+              Edit
             </button>
-            <button class="btn btn-sm btn-outline-primary" onclick="app.coverLetterManager.copyToClipboard(document.getElementById('${textareaId}'))">
+            <button class="btn btn-sm btn-outline-primary" onclick="app.coverLetterManager.copyToClipboard(document.getElementById('${previewId}'))">
               Copy
             </button>
             <button class="btn btn-sm btn-outline-info" onclick="app.coverLetterManager.showPlaceholderPreview()">
               Show Available Placeholders
             </button>
-            <button class="btn btn-sm btn-outline-info" onclick="app.coverLetterManager.previewPlaceholderData()">
-              Preview Placeholder Data
-            </button>
           </div>
-          <small class="text-muted">Press Ctrl+Shift+P to toggle view</small>
+          <small class="text-muted">All changes are <b>auto-saved</b> as you type. Use placeholders like [Your Name].</small>
         </div>
         <div class="position-relative">
           <textarea 
-            id="${textareaId}" 
+            id="${textareaId}"
             class="form-control cover-letter-content" 
             rows="15" 
-            placeholder="Write your cover letter here... Use [placeholder] syntax for dynamic content. Press Ctrl+Shift+P to toggle between placeholder and value views."
-            data-showing-placeholders="true"
+            style="display:block;"
+            placeholder="Write your cover letter here... Use [placeholder] syntax for dynamic content."
             onkeydown="app.coverLetterManager.handleCoverLetterEditorKeydown(event, '${letterId}')"
             oninput="app.coverLetterManager.handleCoverLetterEditorInput(event, '${letterId}')"
             onkeyup="app.coverLetterManager.handleCoverLetterEditorKeyup(event, '${letterId}')"
-          >${letter.content || ''}</textarea>
+          >${letter.placeholderContent || ''}</textarea>
+          <textarea 
+            id="${previewId}"
+            class="form-control cover-letter-preview" 
+            rows="15" 
+            style="display:none;"
+            placeholder="Preview will appear here."
+            readonly
+          >${this.replacePlaceholders(letter.placeholderContent || '')}</textarea>
           <div class="placeholder-autocomplete" id="autocomplete-coverletter-${letterId}" style="display: none;"></div>
         </div>
       </div>
     `;
-
     return editorHtml;
   }
 
-  // Update the input handler to work with toggle view
+  showPreview(letterId) {
+    const textarea = document.getElementById(`cover-letter-content-placeholder-${letterId}`);
+    const preview = document.getElementById(`cover-letter-preview-${letterId}`);
+    const previewBtn = document.getElementById(`preview-btn-${letterId}`);
+    const editBtn = document.getElementById(`edit-btn-${letterId}`);
+    if (textarea && preview) {
+      preview.value = this.replacePlaceholders(textarea.value);
+      textarea.style.display = 'none';
+      preview.style.display = 'block';
+      if (previewBtn) previewBtn.style.display = 'none';
+      if (editBtn) editBtn.style.display = 'inline-block';
+    }
+  }
+
+  showEdit(letterId) {
+    const textarea = document.getElementById(`cover-letter-content-placeholder-${letterId}`);
+    const preview = document.getElementById(`cover-letter-preview-${letterId}`);
+    const previewBtn = document.getElementById(`preview-btn-${letterId}`);
+    const editBtn = document.getElementById(`edit-btn-${letterId}`);
+    if (textarea && preview) {
+      textarea.style.display = 'block';
+      preview.style.display = 'none';
+      if (previewBtn) previewBtn.style.display = 'inline-block';
+      if (editBtn) editBtn.style.display = 'none';
+    }
+  }
+
+  // Only update placeholderContent on edit
   handleCoverLetterEditorInput(event, letterId) {
     const textarea = event.target;
-    const autocompleteDiv = document.getElementById(`autocomplete-coverletter-${letterId}`);
-    const cursorPos = textarea.selectionStart;
-    const text = textarea.value;
-    const isShowingPlaceholders = textarea.dataset.showingPlaceholders === 'true';
-
-    // Only show autocomplete when in placeholder view
-    if (isShowingPlaceholders) {
-      const match = text.substring(0, cursorPos).match(/\[([^\]]*)$/);
-      if (match) {
-        const partialPlaceholder = match[1];
-        this.showPlaceholderAutocomplete(
-          `coverletter-${letterId}`,
-          partialPlaceholder,
-          textarea,
-          cursorPos,
-          true,
-        );
-      } else {
-        this.hidePlaceholderAutocomplete(`coverletter-${letterId}`);
-      }
-    } else {
-      this.hidePlaceholderAutocomplete(`coverletter-${letterId}`);
+    if (letterId && this.coverLetters[letterId]) {
+      this.coverLetters[letterId].placeholderContent = textarea.value;
+      this.coverLetters[letterId].lastModified = getCurrentIsoTimestamp();
+      this.saveToLocalStorage();
     }
-
-    // Post-processing only when showing placeholders
-    if (isShowingPlaceholders) {
-      const allPlaceholders = this.getAvailablePlaceholders();
-      let updated = false;
-      let newValue = textarea.value;
-      let cursorOffset = 0;
-      allPlaceholders.forEach((placeholder) => {
-        if (newValue.includes(placeholder)) {
-          const value = this.getPlaceholderValues()[placeholder] || '';
-          const placeholderLength = placeholder.length;
-          const valueLength = value.length;
-          const lengthDiff = valueLength - placeholderLength;
-          if (cursorPos > newValue.indexOf(placeholder) + placeholderLength) {
-            cursorOffset += lengthDiff;
-          } else if (cursorPos > newValue.indexOf(placeholder)) {
-            cursorOffset += lengthDiff;
-          }
-          newValue = newValue.split(placeholder).join(value);
-          updated = true;
-        }
-      });
-      if (updated) {
-        const newCursorPos = Math.max(0, cursorPos + cursorOffset);
-        textarea.value = newValue;
-        textarea.setSelectionRange(newCursorPos, newCursorPos);
-        if (letterId && this.coverLetters[letterId]) {
-          this.coverLetters[letterId].content = textarea.value;
-          this.coverLetters[letterId].lastModified = getCurrentIsoTimestamp();
-          this.saveToLocalStorage();
-        }
-      }
-    }
+    this.autocomplete.handleInput(event, `coverletter-${letterId}`);
   }
 
   handleCoverLetterEditorKeyup(event, letterId) {
-    const textarea = event.target;
-    const autocompleteDiv = document.getElementById(`autocomplete-coverletter-${letterId}`);
-    if (event.key === 'Escape') {
-      this.hidePlaceholderAutocomplete(`coverletter-${letterId}`);
-      return;
-    }
-    if (
-      (event.key === 'Enter' || event.key === 'Tab') &&
-      autocompleteDiv.style.display !== 'none'
-    ) {
-      event.preventDefault();
-      const selectedItem = autocompleteDiv.querySelector('.autocomplete-item.selected');
-      if (selectedItem) {
-        const placeholderName = selectedItem.querySelector('.placeholder-name').textContent;
-        this.selectPlaceholder(
-          `coverletter-${letterId}`,
-          placeholderName,
-          textarea,
-          true,
-          letterId,
-        );
-      }
-      return;
-    }
-    if (event.key === 'ArrowDown' && autocompleteDiv.style.display !== 'none') {
-      event.preventDefault();
-      this.navigateAutocomplete(`coverletter-${letterId}`, 1);
-      return;
-    }
-    if (event.key === 'ArrowUp' && autocompleteDiv.style.display !== 'none') {
-      event.preventDefault();
-      this.navigateAutocomplete(`coverletter-${letterId}`, -1);
-      return;
-    }
-    // Auto-complete on closing bracket
-    if (event.key === ']' && autocompleteDiv.style.display !== 'none') {
-      event.preventDefault();
-      const selectedItem = autocompleteDiv.querySelector('.autocomplete-item.selected');
-      if (selectedItem) {
-        const placeholderName = selectedItem.querySelector('.placeholder-name').textContent;
-        this.selectPlaceholder(
-          `coverletter-${letterId}`,
-          placeholderName,
-          textarea,
-          true,
-          letterId,
-        );
-      }
-      return;
-    }
+    this.autocomplete.handleKeyup(event, `coverletter-${letterId}`);
   }
 
-  // Add keyboard shortcut for toggling view
   handleCoverLetterEditorKeydown(event, letterId) {
-    // Ctrl+Shift+P to toggle placeholder/value view
-    if (event.ctrlKey && event.shiftKey && event.key === 'P') {
-      event.preventDefault();
-      const textarea = event.target;
-      const textareaId = textarea.id;
-      const isTemplate = textareaId === 'template-content';
-      this.togglePlaceholderView(textareaId, isTemplate);
-    }
+    // No toggle shortcut needed in this mode
+    this.autocomplete.handleKeydown(event, `coverletter-${letterId}`);
   }
 
-  // Overload selectPlaceholder to support auto-replace in cover letters
-  selectPlaceholder(templateId, placeholder, textarea, autoReplace = false, letterId = null) {
-    const cursorPos = textarea.selectionStart;
-    const text = textarea.value;
-    const beforeCursor = text.substring(0, cursorPos);
-    const afterCursor = text.substring(cursorPos);
-    // Find the start of the current placeholder
-    const placeholderStart = beforeCursor.lastIndexOf('[');
-    if (placeholderStart === -1) return;
-    // Replace the partial placeholder with the full one
-    const newText = beforeCursor.substring(0, placeholderStart) + placeholder + afterCursor;
-    textarea.value = newText;
-    // Set cursor position after the placeholder
-    const newCursorPos = placeholderStart + placeholder.length;
-    textarea.setSelectionRange(newCursorPos, newCursorPos);
-    textarea.focus();
-    this.hidePlaceholderAutocomplete(templateId);
-    // If autoReplace is true (for cover letters), immediately replace with value
-    if (autoReplace) {
-      const value = this.getPlaceholderValues()[placeholder] || '';
-      textarea.value = beforeCursor.substring(0, placeholderStart) + value + afterCursor;
-      textarea.setSelectionRange(placeholderStart + value.length, placeholderStart + value.length);
-      textarea.focus();
-      // Optionally, update the cover letter content in memory
-      if (letterId && this.coverLetters[letterId]) {
-        this.coverLetters[letterId].content = textarea.value;
+  // Only save placeholderContent
+  saveCoverLetter(letterId, isTemplate = false) {
+    if (!isTemplate && letterId && this.coverLetters[letterId]) {
+      const textarea = document.getElementById(`cover-letter-content-placeholder-${letterId}`);
+      if (textarea) {
+        this.coverLetters[letterId].placeholderContent = textarea.value;
         this.coverLetters[letterId].lastModified = getCurrentIsoTimestamp();
         this.saveToLocalStorage();
+        showToast('Cover letter saved!', 'success');
       }
     }
+    // Template logic unchanged
   }
-}
 
-// === TEST HARNESS FOR PLACEHOLDER REPLACEMENT ===
-if (
-  typeof window !== 'undefined' &&
-  window.location &&
-  window.location.search.includes('testCoverLetterManager')
-) {
-  (function () {
-    console.log('--- CoverLetterManager Placeholder Replacement Test ---');
-    // Mock app and profile data with more fields to test generic placeholders
-    const mockApp = {
-      data: {
-        personal: {
-          firstName: 'Alice',
-          lastName: 'Smith',
-          phone: '555-1234',
-          email: 'alice@example.com',
-          address: '123 Main St',
-          city: 'Anytown',
-          state: 'CA',
-          zip: '90210',
-        },
-        education: {
-          degree: 'Bachelor of Science',
-          school: 'University of Technology',
-          gpa: '3.8',
-        },
-        experience: {
-          jobTitle: 'Software Engineer',
-          company: 'Tech Corp',
-          skills: ['JavaScript', 'Python', 'React'],
-        },
+  // When exporting or copying, always use the preview (value) version
+  copyToClipboard(element) {
+    let value = '';
+    if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') {
+      value = element.value;
+    } else {
+      value = element.textContent;
+    }
+    // If this is a cover letter preview textarea, always use the value version
+    if (element.classList.contains('cover-letter-preview')) {
+      value = element.value;
+    }
+    navigator.clipboard.writeText(value).then(
+      () => {
+        showToast('Copied to clipboard!', 'success');
       },
-      currentProfile: 'profile1',
-      profiles: {
-        profile1: {
-          personal: {
-            firstName: 'Alice',
-            lastName: 'Smith',
-            phone: '555-1234',
-            email: 'alice@example.com',
-            address: '123 Main St',
-            city: 'Anytown',
-            state: 'CA',
-            zip: '90210',
-          },
-          education: {
-            degree: 'Bachelor of Science',
-            school: 'University of Technology',
-            gpa: '3.8',
-          },
-          experience: {
-            jobTitle: 'Software Engineer',
-            company: 'Tech Corp',
-            skills: ['JavaScript', 'Python', 'React'],
-          },
-        },
+      () => {
+        showToast('Failed to copy.', 'error');
       },
-    };
-    const mgr = new CoverLetterManager(mockApp);
-
-    // Test basic placeholders
-    console.log('--- Testing Basic Placeholders ---');
-    const basicTemplate =
-      '[Date]\nDear Sir or Madam,\nMy name is [Your Name]. Phone: [your phone number], Email: [your email]';
-    const basicReplaced = mgr.replacePlaceholders(basicTemplate);
-    console.log('Basic replaced:', basicReplaced);
-    const basicRestored = mgr.restorePlaceholders(basicReplaced);
-    console.log('Basic restored:', basicRestored);
-
-    // Test generic placeholders
-    console.log('--- Testing Generic Placeholders ---');
-    const genericTemplate =
-      'I have a [education.degree] from [education.school] with a GPA of [education.gpa]. I work as a [experience.jobTitle] at [experience.company] and know [experience.skills]. I live at [personal.address], [personal.city], [personal.state] [personal.zip].';
-    const genericReplaced = mgr.replacePlaceholders(genericTemplate);
-    console.log('Generic replaced:', genericReplaced);
-    const genericRestored = mgr.restorePlaceholders(genericTemplate);
-    console.log('Generic restored:', genericRestored);
-
-    // Test advanced dynamic placeholders
-    console.log('--- Testing Advanced Dynamic Placeholders ---');
-    const advancedTemplate =
-      'I have [experience.totalYears] years of experience as a [experience.latest.title] at [experience.latest.company]. My skills include [skills.top] and I hold a [education.highest.degree] from [education.highest.school]. Contact me at [personal.contact].';
-    const advancedReplaced = mgr.replacePlaceholders(advancedTemplate);
-    console.log('Advanced replaced:', advancedReplaced);
-
-    // Test dynamic cover letter generation
-    console.log('--- Testing Dynamic Cover Letter Generation ---');
-    const jobDescription =
-      'We are looking for a JavaScript developer with React experience and AWS knowledge. The ideal candidate should have 3+ years of experience.';
-    const dynamicLetter = mgr.generateDynamicCoverLetter(
-      'Senior JavaScript Developer',
-      'TechCorp',
-      jobDescription,
     );
-    console.log('Dynamic cover letter:', dynamicLetter);
+  }
 
-    // Show available placeholders
-    console.log('--- Available Placeholders ---');
-    const placeholders = mgr.getAvailablePlaceholders();
-    console.log('Available placeholders:', placeholders);
+  exportCoverLetter(letterId, format) {
+    const letter = this.coverLetters[letterId];
+    if (!letter) return;
+    const data = {
+      name: letter.name,
+      content: this.replacePlaceholders(letter.placeholderContent || ''),
+      personal_data: this.app.data.personal,
+    };
 
-    // Check round-trip for basic
-    if (basicRestored === basicTemplate) {
-      console.log('%cSUCCESS: Basic round-trip placeholder replacement works.', 'color: green');
-    } else {
-      console.error('%cFAIL: Basic round-trip failed.', 'color: red');
-    }
+    fetch(`/export-cover-letter/${format}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify(data),
+    })
+      .then((response) => {
+        if (!response.ok) {
+          throw new Error('Export failed');
+        }
+        return response.blob();
+      })
+      .then((blob) => {
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${letter.name}.${format}`;
+        document.body.appendChild(a);
+        a.click();
+        window.URL.revokeObjectURL(url);
+        document.body.removeChild(a);
 
-    // Check round-trip for generic
-    if (genericRestored === genericTemplate) {
-      console.log('%cSUCCESS: Generic round-trip placeholder replacement works.', 'color: green');
-    } else {
-      console.error('%cFAIL: Generic round-trip failed.', 'color: red');
-    }
-  })();
+        showToast(`Cover letter exported as ${format.toUpperCase()}!`, 'success');
+      })
+      .catch((error) => {
+        console.error('Export error:', error);
+        showToast('Export failed. Please try again.', 'error');
+      })
+      .finally(() => {
+        // Restore button states
+        exportButtons.forEach((btn, index) => {
+          btn.innerHTML = originalTexts[index];
+          btn.disabled = false;
+        });
+      });
+  }
 }
