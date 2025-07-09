@@ -228,7 +228,10 @@ export class CoverLetterManager {
     const customReplacements = this.getCustomPlaceholders();
     Object.assign(replacements, customReplacements);
 
-    console.log('[DEBUG] Replacements to apply:', replacements);
+    // Add custom fields
+    if (this.app && this.app.customFieldsManager) {
+      Object.assign(replacements, this.app.customFieldsManager.getCustomFieldValues());
+    }
 
     // Use a more robust replacement approach to avoid infinite loops
     let result = content;
@@ -664,9 +667,14 @@ Sincerely,
     const genericReplacements = this.getGenericPlaceholderReplacements();
     placeholders.push(...Object.keys(genericReplacements));
 
-    // Get custom placeholders
+    // Get custom placeholders (user-defined)
     const customPlaceholders = this.getCustomPlaceholders();
     placeholders.push(...Object.keys(customPlaceholders));
+
+    // Get custom fields
+    if (this.app && this.app.customFieldsManager) {
+      placeholders.push(...this.app.customFieldsManager.getCustomFieldPlaceholders());
+    }
 
     return placeholders.sort();
   }
@@ -709,9 +717,14 @@ Sincerely,
     // Add generic placeholders
     Object.assign(values, replacements);
 
-    // Add custom placeholders
+    // Add custom placeholders (user-defined)
     const customPlaceholders = this.getCustomPlaceholders();
     Object.assign(values, customPlaceholders);
+
+    // Add custom fields
+    if (this.app && this.app.customFieldsManager) {
+      Object.assign(values, this.app.customFieldsManager.getCustomFieldValues());
+    }
 
     return values;
   }

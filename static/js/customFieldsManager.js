@@ -6,6 +6,7 @@ import { showToast } from './ui.js';
 export class CustomFieldsManager {
   constructor() {
     this.customFields = {};
+    this.currentEditingField = null;
     this.loadFromLocalStorage();
   }
 
@@ -27,6 +28,7 @@ export class CustomFieldsManager {
       value: '',
       order: Object.keys(this.customFields).length,
       createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
     };
 
     this.saveToLocalStorage();
@@ -67,6 +69,7 @@ export class CustomFieldsManager {
     }
 
     this.customFields[fieldId].name = newName.trim();
+    this.customFields[fieldId].lastModified = getCurrentIsoTimestamp();
     this.saveToLocalStorage();
     return true;
   }
@@ -83,6 +86,7 @@ export class CustomFieldsManager {
     }
 
     this.customFields[fieldId].description = newDescription.trim();
+    this.customFields[fieldId].lastModified = getCurrentIsoTimestamp();
     this.saveToLocalStorage();
     return true;
   }
@@ -136,16 +140,16 @@ export class CustomFieldsManager {
    * @returns {Array} Array of field entries with id and data
    */
   getFieldEntriesInOrder() {
-    const container = document.getElementById('customFieldsContainer');
+    const container = document.getElementById('customFieldsTableBody');
     if (!container) {
       return Object.entries(this.customFields).map(([id, field]) => ({ id, field }));
     }
 
-    const fieldEntries = container.querySelectorAll('.custom-field-entry');
+    const fieldRows = container.querySelectorAll('tr[data-field-id]');
     const entries = [];
 
-    fieldEntries.forEach((entry) => {
-      const fieldId = entry.getAttribute('data-field-id');
+    fieldRows.forEach((row) => {
+      const fieldId = row.getAttribute('data-field-id');
       if (this.customFields[fieldId]) {
         entries.push({
           id: fieldId,
@@ -172,6 +176,7 @@ export class CustomFieldsManager {
         value: f.value,
         order: index,
         createdAt: f.createdAt,
+        lastModified: getCurrentIsoTimestamp(),
       };
     });
 
@@ -208,103 +213,106 @@ export class CustomFieldsManager {
   }
 
   /**
-   * Render custom fields in the DOM
+   * Render custom fields in table format
    */
   renderCustomFields() {
-    const container = document.getElementById('customFieldsContainer');
+    const container = document.getElementById('customFieldsTableBody');
     if (!container) return;
 
     container.innerHTML = '';
 
     if (Object.keys(this.customFields).length === 0) {
       container.innerHTML =
-        '<p class="text-muted">No custom fields added yet. Click "Add Custom Field" to create one.</p>';
+        '<tr><td colspan="5" class="text-center text-muted">No custom fields added yet. Click "Add Custom Field" to create one.</td></tr>';
       return;
     }
 
     Object.entries(this.customFields).forEach(([fieldId, field]) => {
-      const fieldDiv = document.createElement('div');
-      fieldDiv.className = 'custom-field-entry card mb-3';
-      fieldDiv.setAttribute('data-field-id', fieldId);
-      fieldDiv.innerHTML = `
-        <div class="card-body">
-          <div class="d-flex justify-content-between align-items-start mb-3">
-            <h6 class="card-title mb-0 field-name-display" onclick="app.customFieldsManager.editCustomFieldNameUI('${fieldId}')">${field.name}</h6>
-            <div class="btn-group">
-              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.customFieldsManager.moveCustomFieldUpUI('${fieldId}')" title="Move Up">
-                <i class="fas fa-arrow-up"></i>
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.customFieldsManager.moveCustomFieldDownUI('${fieldId}')" title="Move Down">
-                <i class="fas fa-arrow-down"></i>
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.customFieldsManager.editCustomFieldDescriptionUI('${fieldId}')" title="Edit Description">
-                <i class="fas fa-edit"></i>
-              </button>
-              <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.customFieldsManager.removeCustomFieldUI('${fieldId}')" title="Remove">
-                <i class="fas fa-times"></i>
-              </button>
-            </div>
+      const row = document.createElement('tr');
+      row.setAttribute('data-field-id', fieldId);
+
+      const preview = field.value
+        ? field.value.length > 50
+          ? field.value.substring(0, 50) + '...'
+          : field.value
+        : 'No value set';
+      const createdDate = new Date(field.createdAt).toLocaleDateString();
+      const modifiedDate = new Date(field.lastModified).toLocaleDateString();
+
+      row.innerHTML = `
+        <td>
+          <strong>${field.name}</strong>
+          <br><small class="text-muted">${field.description || 'No description'}</small>
+        </td>
+        <td>
+          <small class="text-muted">${preview}</small>
+        </td>
+        <td>
+          <small class="text-muted">${createdDate}</small>
+        </td>
+        <td>
+          <small class="text-muted">${modifiedDate}</small>
+        </td>
+        <td>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.customFieldsManager.editItem('${fieldId}')" title="Edit">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.customFieldsManager.duplicateItem('${fieldId}')" title="Duplicate">
+              <i class="fas fa-copy"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.customFieldsManager.moveCustomFieldUpUI('${fieldId}')" title="Move Up">
+              <i class="fas fa-arrow-up"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.customFieldsManager.moveCustomFieldDownUI('${fieldId}')" title="Move Down">
+              <i class="fas fa-arrow-down"></i>
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.customFieldsManager.removeCustomFieldUI('${fieldId}')" title="Delete">
+              <i class="fas fa-trash"></i>
+            </button>
           </div>
-          <p class="text-muted small mb-3">${field.description}</p>
-          <div>
-            <label class="form-label">
-              Value
-              <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
-                <i class="fas fa-clipboard"></i>
-              </button>
-            </label>
-            <textarea class="form-control" id="custom_${fieldId}" rows="3" placeholder="Enter ${field.name.toLowerCase()}...">${field.value || ''}</textarea>
-          </div>
-        </div>
+        </td>
       `;
-      container.appendChild(fieldDiv);
+      container.appendChild(row);
     });
   }
 
-  // UI Methods (with user interaction)
   /**
-   * Add custom field with UI interaction
+   * Create a new custom field
    */
-  addCustomFieldUI() {
-    const fieldNameInput = document.getElementById('newCustomFieldName');
-    const fieldDescriptionInput = document.getElementById('newCustomFieldDescription');
+  createCustomField() {
+    const fieldId = this.addCustomField('New Custom Field', '');
+    this.renderCustomFields();
 
-    if (!fieldNameInput) {
-      showToast('Field name input not found', 'error');
-      return;
-    }
+    // Open the new field in the modal for editing
+    setTimeout(() => {
+      this.editItem(fieldId);
+    }, 100);
 
-    const fieldName = fieldNameInput.value.trim();
-    const fieldDescription = fieldDescriptionInput ? fieldDescriptionInput.value.trim() : '';
+    showToast('Custom field created!', 'success');
+  }
 
-    if (!fieldName) {
-      showToast('Please enter a field name', 'warning');
-      fieldNameInput.focus();
-      return;
-    }
+  /**
+   * Duplicate a custom field
+   * @param {string} fieldId - ID of the field to duplicate
+   */
+  duplicateItem(fieldId) {
+    const originalField = this.customFields[fieldId];
+    if (!originalField) return;
 
-    try {
-      const fieldId = this.addCustomField(fieldName, fieldDescription);
-      this.renderCustomFields();
+    const newFieldId = 'field_' + Date.now();
+    this.customFields[newFieldId] = {
+      ...originalField,
+      name: `${originalField.name} (Copy)`,
+      value: '',
+      createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
+    };
 
-      // Clear the input fields
-      fieldNameInput.value = '';
-      if (fieldDescriptionInput) {
-        fieldDescriptionInput.value = '';
-      }
+    this.saveToLocalStorage();
+    this.renderCustomFields();
 
-      // Focus on the new field
-      setTimeout(() => {
-        const newField = document.getElementById(`custom_${fieldId}`);
-        if (newField) {
-          newField.focus();
-        }
-      }, 100);
-
-      showToast(`Custom field "${fieldName}" added!`, 'success');
-    } catch (error) {
-      showToast(error.message, 'error');
-    }
+    showToast('Custom field duplicated!', 'success');
   }
 
   /**
@@ -352,9 +360,7 @@ export class CustomFieldsManager {
   editCustomFieldDescriptionUI(fieldId) {
     const currentDescription = this.customFields[fieldId]?.description;
     const newDescription = prompt('Enter new field description:', currentDescription);
-    if (newDescription === null) {
-      return;
-    }
+    if (newDescription === null) return; // User cancelled
 
     if (this.editCustomFieldDescription(fieldId, newDescription)) {
       this.renderCustomFields();
@@ -365,22 +371,179 @@ export class CustomFieldsManager {
   }
 
   /**
-   * Move custom field up with UI interaction
+   * Move custom field up with UI feedback
    * @param {string} fieldId - ID of the field to move
    */
   moveCustomFieldUpUI(fieldId) {
     if (this.moveCustomFieldUp(fieldId)) {
       this.renderCustomFields();
+      showToast('Field moved up!', 'success');
+    } else {
+      showToast('Field is already at the top', 'warning');
     }
   }
 
   /**
-   * Move custom field down with UI interaction
+   * Move custom field down with UI feedback
    * @param {string} fieldId - ID of the field to move
    */
   moveCustomFieldDownUI(fieldId) {
     if (this.moveCustomFieldDown(fieldId)) {
       this.renderCustomFields();
+      showToast('Field moved down!', 'success');
+    } else {
+      showToast('Field is already at the bottom', 'warning');
+    }
+  }
+
+  /**
+   * Edit item in modal
+   * @param {string} fieldId - ID of the field to edit
+   */
+  editItem(fieldId) {
+    const field = this.customFields[fieldId];
+    if (!field) return;
+
+    this.currentEditingField = fieldId;
+
+    // Populate modal fields
+    const nameInput = document.getElementById('editFieldName');
+    const descriptionInput = document.getElementById('editFieldDescription');
+    const valueInput = document.getElementById('editFieldValue');
+
+    if (nameInput) nameInput.value = field.name;
+    if (descriptionInput) descriptionInput.value = field.description;
+    if (valueInput) valueInput.value = field.value;
+
+    // Update modal title
+    const modalTitle = document.getElementById('customFieldEditModalLabel');
+    if (modalTitle) {
+      modalTitle.textContent = 'Edit Custom Field';
+    }
+
+    // Show modal
+    const modal = new bootstrap.Modal(document.getElementById('customFieldEditModal'));
+    modal.show();
+  }
+
+  /**
+   * Save current item
+   */
+  saveCurrentItem() {
+    if (!this.currentEditingField) return;
+
+    const nameInput = document.getElementById('editFieldName');
+    const descriptionInput = document.getElementById('editFieldDescription');
+    const valueInput = document.getElementById('editFieldValue');
+
+    if (!nameInput || !nameInput.value.trim()) {
+      showToast('Field name is required', 'error');
+      return;
+    }
+
+    // Update field data
+    this.customFields[this.currentEditingField].name = nameInput.value.trim();
+    this.customFields[this.currentEditingField].description = descriptionInput
+      ? descriptionInput.value.trim()
+      : '';
+    this.customFields[this.currentEditingField].value = valueInput ? valueInput.value : '';
+    this.customFields[this.currentEditingField].lastModified = getCurrentIsoTimestamp();
+
+    this.saveToLocalStorage();
+    this.renderCustomFields();
+
+    // Close modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById('customFieldEditModal'));
+    if (modal) modal.hide();
+
+    showToast('Custom field saved!', 'success');
+  }
+
+  /**
+   * Duplicate current item
+   */
+  duplicateCurrentItem() {
+    if (!this.currentEditingField) return;
+
+    const nameInput = document.getElementById('editFieldName');
+    const descriptionInput = document.getElementById('editFieldDescription');
+    const valueInput = document.getElementById('editFieldValue');
+
+    if (!nameInput || !nameInput.value.trim()) {
+      showToast('Field name is required', 'error');
+      return;
+    }
+
+    // Create new field
+    const newFieldId = 'field_' + Date.now();
+    this.customFields[newFieldId] = {
+      name: `${nameInput.value.trim()} (Copy)`,
+      description: descriptionInput ? descriptionInput.value.trim() : '',
+      value: '',
+      order: Object.keys(this.customFields).length,
+      createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
+    };
+
+    this.saveToLocalStorage();
+    this.renderCustomFields();
+
+    // Close modal
+    const modal = bootstrap.Modal.getInstance(document.getElementById('customFieldEditModal'));
+    if (modal) modal.hide();
+
+    showToast('Custom field duplicated!', 'success');
+  }
+
+  /**
+   * Setup modal event handlers
+   */
+  setupModalEventHandlers() {
+    // Save button
+    const saveBtn = document.getElementById('saveCustomFieldBtn');
+    if (saveBtn) {
+      saveBtn.onclick = () => this.saveCurrentItem();
+    }
+
+    // Duplicate button
+    const duplicateBtn = document.getElementById('duplicateCustomFieldBtn');
+    if (duplicateBtn) {
+      duplicateBtn.onclick = () => this.duplicateCurrentItem();
+    }
+
+    // Auto-save on input changes
+    const nameInput = document.getElementById('editFieldName');
+    const descriptionInput = document.getElementById('editFieldDescription');
+    const valueInput = document.getElementById('editFieldValue');
+
+    if (nameInput) {
+      nameInput.addEventListener('input', () => {
+        if (this.currentEditingField && nameInput.value.trim()) {
+          this.customFields[this.currentEditingField].name = nameInput.value.trim();
+          this.customFields[this.currentEditingField].lastModified = getCurrentIsoTimestamp();
+          this.saveToLocalStorage();
+        }
+      });
+    }
+
+    if (descriptionInput) {
+      descriptionInput.addEventListener('input', () => {
+        if (this.currentEditingField) {
+          this.customFields[this.currentEditingField].description = descriptionInput.value.trim();
+          this.customFields[this.currentEditingField].lastModified = getCurrentIsoTimestamp();
+          this.saveToLocalStorage();
+        }
+      });
+    }
+
+    if (valueInput) {
+      valueInput.addEventListener('input', () => {
+        if (this.currentEditingField) {
+          this.customFields[this.currentEditingField].value = valueInput.value;
+          this.customFields[this.currentEditingField].lastModified = getCurrentIsoTimestamp();
+          this.saveToLocalStorage();
+        }
+      });
     }
   }
 
@@ -409,6 +572,26 @@ export class CustomFieldsManager {
   setCustomFieldsData(customFields) {
     this.customFields = { ...customFields };
     this.saveToLocalStorage();
+  }
+
+  /**
+   * Get custom field placeholders for autocomplete
+   * @returns {Array} Array of placeholder strings
+   */
+  getCustomFieldPlaceholders() {
+    return Object.values(this.customFields).map((field) => `[${field.name}]`);
+  }
+
+  /**
+   * Get custom field values for autocomplete
+   * @returns {Object} Object mapping placeholder to value
+   */
+  getCustomFieldValues() {
+    const values = {};
+    Object.values(this.customFields).forEach((field) => {
+      values[`[${field.name}]`] = field.value || '';
+    });
+    return values;
   }
 
   /**

@@ -126,7 +126,6 @@ class JobAutoFiller {
     // Initialize export preview
     setTimeout(() => {
       this.updateExportPreview();
-      this.setupCustomFieldButton();
     }, 200);
 
     // Load resume files for Chrome Extension
@@ -156,6 +155,33 @@ class JobAutoFiller {
     // Move auto-save setup here, after all UI and data population
     this.setupAutoSave();
     this.isInitializing = false; // <-- Initialization complete
+
+    // Accessibility: Move focus to Add button ONLY after modal is fully hidden
+    const coverLetterModal = document.getElementById('coverLetterEditModal');
+    if (coverLetterModal) {
+      coverLetterModal.addEventListener('hidden.bs.modal', function () {
+        setTimeout(() => {
+          const addTemplateBtn = document.getElementById('addTemplate');
+          const createCoverLetterBtn = document.getElementById('createCoverLetter');
+          if (addTemplateBtn && addTemplateBtn.offsetParent !== null) {
+            addTemplateBtn.focus();
+          } else if (createCoverLetterBtn && createCoverLetterBtn.offsetParent !== null) {
+            createCoverLetterBtn.focus();
+          }
+        }, 10);
+      });
+    }
+    const customFieldModal = document.getElementById('customFieldEditModal');
+    if (customFieldModal) {
+      customFieldModal.addEventListener('hidden.bs.modal', function () {
+        setTimeout(() => {
+          const addCustomFieldBtn = document.querySelector("button[onclick*='createCustomField']");
+          if (addCustomFieldBtn && addCustomFieldBtn.offsetParent !== null) {
+            addCustomFieldBtn.focus();
+          }
+        }, 10);
+      });
+    }
   }
 
   copyCurrentProfileJson() {
@@ -776,6 +802,7 @@ class JobAutoFiller {
   // Custom fields management
   loadCustomFields() {
     this.customFieldsManager.renderCustomFields();
+    this.customFieldsManager.setupModalEventHandlers();
   }
 
   renderCustomFields() {
@@ -783,7 +810,7 @@ class JobAutoFiller {
   }
 
   addCustomField() {
-    this.customFieldsManager.addCustomFieldUI();
+    this.customFieldsManager.createCustomField();
   }
 
   removeCustomField(fieldId) {
@@ -809,15 +836,11 @@ class JobAutoFiller {
   }
 
   reorderCustomFields() {
-    // This method is now handled by the CustomFieldsManager
-    // Keeping for backward compatibility but it's no longer needed
+    // No longer needed, handled by table/modal
   }
 
   setupCustomFieldButton() {
-    const addButton = document.getElementById('addCustomField');
-    if (addButton) {
-      addButton.onclick = () => this.customFieldsManager.addCustomFieldUI();
-    }
+    // No longer needed, handled by Add button in table header
   }
 
   // Copy to clipboard functionality

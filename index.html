@@ -1401,56 +1401,36 @@
                   such as LinkedIn summary questions or company-specific requirements.
                 </p>
 
-                <!-- Add New Custom Field -->
-                <div class="card mb-4">
-                  <div class="card-header">
-                    <h5><i class="fas fa-plus"></i> Add New Custom Field</h5>
+                <!-- Custom Fields Table -->
+                <div class="card">
+                  <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="fas fa-list"></i> Custom Fields</h5>
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      onclick="app.customFieldsManager.createCustomField()"
+                    >
+                      <i class="fas fa-plus"></i> Add Custom Field
+                    </button>
                   </div>
                   <div class="card-body">
-                    <div class="row">
-                      <div class="col-md-4">
-                        <div class="mb-3">
-                          <label for="newCustomFieldName" class="form-label">Field Name</label>
-                          <input
-                            type="text"
-                            class="form-control"
-                            id="newCustomFieldName"
-                            placeholder="e.g., Leadership Summary, Technical Vision"
-                          />
-                        </div>
-                      </div>
-                      <div class="col-md-6">
-                        <div class="mb-3">
-                          <label for="newCustomFieldDescription" class="form-label"
-                            >Description (Optional)</label
-                          >
-                          <input
-                            type="text"
-                            class="form-control"
-                            id="newCustomFieldDescription"
-                            placeholder="e.g., 1-3 sentences about leadership experience"
-                          />
-                        </div>
-                      </div>
-                      <div class="col-md-2">
-                        <div class="mb-3">
-                          <label class="form-label">&nbsp;</label>
-                          <button
-                            type="button"
-                            class="btn btn-primary d-block w-100"
-                            id="addCustomField"
-                          >
-                            <i class="fas fa-plus"></i> Add Field
-                          </button>
-                        </div>
-                      </div>
+                    <div class="table-responsive">
+                      <table class="table table-hover" id="customFieldsTable">
+                        <thead>
+                          <tr>
+                            <th>Name & Description</th>
+                            <th>Value Preview</th>
+                            <th>Created</th>
+                            <th>Modified</th>
+                            <th>Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody id="customFieldsTableBody">
+                          <!-- Custom fields will be populated here -->
+                        </tbody>
+                      </table>
                     </div>
                   </div>
-                </div>
-
-                <!-- Custom Fields Container -->
-                <div id="customFieldsContainer">
-                  <!-- Custom fields will be dynamically added here -->
                 </div>
               </div>
             </div>
@@ -1868,6 +1848,84 @@
                     Close
                   </button>
                   <button type="button" class="btn btn-primary" id="saveChangesBtn">
+                    Save Changes
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Custom Field Edit Modal -->
+          <div
+            class="modal fade"
+            id="customFieldEditModal"
+            tabindex="-1"
+            aria-labelledby="customFieldEditModalLabel"
+            aria-hidden="true"
+          >
+            <div class="modal-dialog modal-lg">
+              <div class="modal-content">
+                <div class="modal-header">
+                  <h5 class="modal-title" id="customFieldEditModalLabel">Edit Custom Field</h5>
+                  <button
+                    type="button"
+                    class="btn-close"
+                    data-bs-dismiss="modal"
+                    aria-label="Close"
+                  ></button>
+                </div>
+                <div class="modal-body">
+                  <div class="row">
+                    <div class="col-md-6">
+                      <div class="mb-3">
+                        <label for="editFieldName" class="form-label">Field Name</label>
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="editFieldName"
+                          placeholder="Enter field name..."
+                        />
+                      </div>
+                    </div>
+                    <div class="col-md-6">
+                      <div class="mb-3">
+                        <label for="editFieldDescription" class="form-label"
+                          >Description (Optional)</label
+                        >
+                        <input
+                          type="text"
+                          class="form-control"
+                          id="editFieldDescription"
+                          placeholder="Enter description..."
+                        />
+                      </div>
+                    </div>
+                  </div>
+                  <div class="mb-3">
+                    <label for="editFieldValue" class="form-label">Field Value</label>
+                    <textarea
+                      class="form-control"
+                      id="editFieldValue"
+                      rows="8"
+                      placeholder="Enter the value for this custom field..."
+                    ></textarea>
+                    <small class="text-muted">All changes are <b>auto-saved</b> as you type.</small>
+                  </div>
+                </div>
+                <div class="modal-footer">
+                  <div class="me-auto">
+                    <button
+                      type="button"
+                      class="btn btn-outline-secondary"
+                      id="duplicateCustomFieldBtn"
+                    >
+                      <i class="fas fa-copy"></i> Duplicate
+                    </button>
+                  </div>
+                  <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+                    Close
+                  </button>
+                  <button type="button" class="btn btn-primary" id="saveCustomFieldBtn">
                     Save Changes
                   </button>
                 </div>
