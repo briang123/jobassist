@@ -910,3 +910,153 @@ main {
   font-size: 13px;
   line-height: 1.4;
 }
+
+/* Cover Letter and Template Tables */
+#templatesTable,
+#coverLettersTable {
+  font-size: 14px;
+}
+
+#templatesTable th,
+#coverLettersTable th {
+  background-color: #f8f9fa;
+  border-bottom: 2px solid #dee2e6;
+  font-weight: 600;
+  color: #495057;
+  padding: 12px 8px;
+}
+
+#templatesTable td,
+#coverLettersTable td {
+  padding: 12px 8px;
+  vertical-align: middle;
+  border-bottom: 1px solid #e9ecef;
+}
+
+#templatesTable tbody tr:hover,
+#coverLettersTable tbody tr:hover {
+  background-color: #f8f9fa;
+  transition: background-color 0.2s ease;
+}
+
+/* Action buttons in tables */
+.btn-group-sm .btn {
+  padding: 0.25rem 0.5rem;
+  font-size: 0.875rem;
+  border-radius: 0.2rem;
+}
+
+.btn-group-sm .btn i {
+  font-size: 0.75rem;
+}
+
+/* Modal styling for cover letter editing */
+#coverLetterEditModal .modal-xl {
+  max-width: 90%;
+}
+
+#coverLetterEditModal .modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}
+
+#coverLetterEditModal textarea {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 14px;
+  line-height: 1.4;
+}
+
+#coverLetterEditModal .form-control:focus {
+  border-color: #007bff;
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+
+/* Preview toggle styling */
+#togglePreviewBtn {
+  transition: all 0.2s ease;
+}
+
+#togglePreviewBtn:hover {
+  background-color: #6c757d;
+  border-color: #6c757d;
+  color: white;
+}
+
+/* Badge styling for default template */
+.badge.bg-warning {
+  background-color: #ffc107 !important;
+  color: #212529 !important;
+  font-size: 0.75rem;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Table responsive improvements */
+.table-responsive {
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+/* Empty state styling for tables */
+.table tbody tr td[colspan] {
+  text-align: center;
+  padding: 40px 20px;
+  color: #6c757d;
+  font-style: italic;
+}
+
+/* Modal footer button spacing */
+#coverLetterEditModal .modal-footer .btn-group {
+  gap: 0.25rem;
+}
+
+#coverLetterEditModal .modal-footer .me-auto {
+  margin-right: auto !important;
+}
+
+/* Autocomplete positioning for modal */
+#coverLetterEditModal .placeholder-autocomplete {
+  z-index: 1050;
+}
+
+/* Responsive table improvements */
+@media (max-width: 768px) {
+  #templatesTable,
+  #coverLettersTable {
+    font-size: 12px;
+  }
+
+  #templatesTable th,
+  #coverLettersTable th,
+  #templatesTable td,
+  #coverLettersTable td {
+    padding: 8px 4px;
+  }
+
+  .btn-group-sm .btn {
+    padding: 0.2rem 0.4rem;
+    font-size: 0.8rem;
+  }
+
+  #coverLetterEditModal .modal-xl {
+    max-width: 95%;
+  }
+}
+
+/* Button group styling for cover letter actions */
+.btn-group .btn:first-child,
+.btn-group .dropdown-toggle:first-child {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+.btn-group .btn:last-child,
+.btn-group .dropdown-toggle:last-child {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+
+/* Specifically for the New Cover Letter dropdown */
+#newCoverLetterDropdown {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}

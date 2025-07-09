@@ -175,7 +175,7 @@ export class PlaceholderAutocomplete {
       newText = beforeCursor + placeholder + afterCursor;
       newCursorPos = beforeCursor.length + placeholder.length;
     } else {
-      // Replace the partial placeholder with the full one
+      // Replace the partial placeholder (from last '[' up to cursor) with the full one (no extra [)
       newText = beforeCursor.substring(0, placeholderStart) + placeholder + afterCursor;
       newCursorPos = placeholderStart + placeholder.length;
     }
@@ -295,6 +295,18 @@ export class PlaceholderAutocomplete {
     const textarea = event.target;
     const autocompleteDiv = document.getElementById(`autocomplete-${templateId}`);
 
+    // Prevent default for navigation keys if autocomplete is open
+    if (
+      (event.key === 'ArrowDown' || event.key === 'ArrowUp') &&
+      autocompleteDiv &&
+      autocompleteDiv.style.display !== 'none'
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
+      // Navigation is handled in keyup
+      return;
+    }
+
     if (
       (event.key === 'Enter' || event.key === 'Tab' || event.key === ']') &&
       autocompleteDiv &&
@@ -328,12 +340,14 @@ export class PlaceholderAutocomplete {
     // Only handle navigation keys here
     if (event.key === 'ArrowDown' && autocompleteDiv && autocompleteDiv.style.display !== 'none') {
       event.preventDefault();
+      event.stopPropagation();
       this.navigateAutocomplete(templateId, 1);
       return;
     }
 
     if (event.key === 'ArrowUp' && autocompleteDiv && autocompleteDiv.style.display !== 'none') {
       event.preventDefault();
+      event.stopPropagation();
       this.navigateAutocomplete(templateId, -1);
       return;
     }

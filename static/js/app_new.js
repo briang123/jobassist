@@ -247,6 +247,34 @@ class JobAutoFiller {
       addTemplateBtn.addEventListener('click', () => this.coverLetterManager.createTemplate());
     }
 
+    // New template and cover letter buttons
+    const addNewTemplateBtn = document.getElementById('addNewTemplate');
+    if (addNewTemplateBtn) {
+      addNewTemplateBtn.addEventListener('click', () => this.coverLetterManager.createTemplate());
+    }
+
+    const createCoverLetterFromTemplateBtn = document.getElementById(
+      'createCoverLetterFromTemplate',
+    );
+    if (createCoverLetterFromTemplateBtn) {
+      createCoverLetterFromTemplateBtn.addEventListener('click', () => {
+        // Find the default template
+        const defaultTemplate = Object.entries(this.coverLetterManager.coverLetterTemplates).find(
+          ([, template]) => template.isDefault,
+        );
+
+        if (defaultTemplate) {
+          this.coverLetterManager.createCoverLetterFromTemplate(defaultTemplate[0]);
+        } else {
+          // If no default template, create a blank cover letter
+          this.coverLetterManager.createCoverLetter();
+        }
+      });
+    }
+
+    // Note: addNewCoverLetter button is now replaced with a dropdown
+    // The dropdown items have onclick handlers that call the coverLetterManager methods directly
+
     // Cover letter management buttons
     const refreshAllCoverLettersBtn = document.getElementById('refreshAllCoverLetters');
     if (refreshAllCoverLettersBtn) {
@@ -255,12 +283,7 @@ class JobAutoFiller {
       );
     }
 
-    const showPlaceholderHelpBtn = document.getElementById('showPlaceholderHelp');
-    if (showPlaceholderHelpBtn) {
-      showPlaceholderHelpBtn.addEventListener('click', () =>
-        this.coverLetterManager.showPlaceholderHelp(),
-      );
-    }
+    // Help icon/button removed, so no event handler for showPlaceholderHelp
 
     const showPlaceholderPreviewBtn = document.getElementById('showPlaceholderPreview');
     if (showPlaceholderPreviewBtn) {

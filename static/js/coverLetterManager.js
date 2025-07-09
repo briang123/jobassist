@@ -47,47 +47,71 @@ export class CoverLetterManager {
   }
 
   renderCoverLetters() {
-    const container = document.getElementById('coverLettersContainer');
+    const container = document.getElementById('coverLettersTableBody');
     if (!container) return;
 
     container.innerHTML = '';
 
     if (Object.keys(this.coverLetters).length === 0) {
       container.innerHTML =
-        '<p class="text-muted">No cover letters created yet. Click "New Cover Letter" to create one.</p>';
+        '<tr><td colspan="5" class="text-center text-muted">No cover letters created yet. Click "New Cover Letter" to create one.</td></tr>';
       return;
     }
 
     Object.entries(this.coverLetters).forEach(([letterId, letter]) => {
-      const letterDiv = document.createElement('div');
-      letterDiv.className = 'cover-letter-entry card mb-3';
-      letterDiv.innerHTML = this.createCoverLetterEditor(letter, false, letterId);
-      container.appendChild(letterDiv);
+      const row = document.createElement('tr');
+      const preview = letter.placeholderContent
+        ? letter.placeholderContent.substring(0, 100) + '...'
+        : 'No content';
+      const createdDate = new Date(letter.createdAt).toLocaleDateString();
+      const modifiedDate = new Date(letter.lastModified).toLocaleDateString();
+
+      row.innerHTML = `
+        <td>
+          <strong>${letter.name}</strong>
+        </td>
+        <td>
+          <small class="text-muted">${preview}</small>
+        </td>
+        <td>
+          <small class="text-muted">${createdDate}</small>
+        </td>
+        <td>
+          <small class="text-muted">${modifiedDate}</small>
+        </td>
+        <td>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.coverLetterManager.editItem('coverletter', '${letterId}')" title="Edit">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.coverLetterManager.duplicateItem('coverletter', '${letterId}')" title="Duplicate">
+              <i class="fas fa-copy"></i>
+            </button>
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="app.coverLetterManager.saveAsTemplate('${letterId}')" title="Save as Template">
+              <i class="fas fa-bookmark"></i>
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.coverLetterManager.removeCoverLetter('${letterId}')" title="Delete">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      `;
+      container.appendChild(row);
     });
   }
 
   createCoverLetter() {
-    const templateSelect = document.getElementById('templateSelect');
-    const selectedTemplate = templateSelect ? templateSelect.value : '';
-
     let placeholderContent = '';
     let name = 'Untitled Cover Letter';
 
-    // If a template is selected, use it
-    if (selectedTemplate && this.coverLetterTemplates[selectedTemplate]) {
-      const template = this.coverLetterTemplates[selectedTemplate];
-      placeholderContent = template.content;
-      name = `Cover Letter from ${template.name}`;
-    } else {
-      // If no template is selected, check for a default template
-      const defaultTemplateEntry = Object.entries(this.coverLetterTemplates).find(
-        ([, t]) => t.isDefault,
-      );
-      if (defaultTemplateEntry) {
-        const [defaultTemplateId, defaultTemplate] = defaultTemplateEntry;
-        placeholderContent = defaultTemplate.content;
-        name = `Cover Letter from ${defaultTemplate.name}`;
-      }
+    // Check for a default template
+    const defaultTemplateEntry = Object.entries(this.coverLetterTemplates).find(
+      ([, t]) => t.isDefault,
+    );
+    if (defaultTemplateEntry) {
+      const [defaultTemplateId, defaultTemplate] = defaultTemplateEntry;
+      placeholderContent = defaultTemplate.content;
+      name = `Cover Letter from ${defaultTemplate.name}`;
     }
 
     // Always store both contents
@@ -103,14 +127,9 @@ export class CoverLetterManager {
     this.saveToLocalStorage();
     this.renderCoverLetters();
 
-    // Focus on the new letter
+    // Open the new cover letter in the modal for editing
     setTimeout(() => {
-      const newLetter = document.querySelector(
-        `[data-letter-id="${letterId}"] .cover-letter-content`,
-      );
-      if (newLetter) {
-        newLetter.focus();
-      }
+      this.editItem('coverletter', letterId);
     }, 100);
 
     showToast('Cover letter created!', 'success');
@@ -135,17 +154,12 @@ export class CoverLetterManager {
   }
 
   removeCoverLetter(letterId) {
-    const letterName = this.coverLetters[letterId]?.name;
-    const confirmDelete = confirm(`Are you sure you want to delete "${letterName}"?`);
-    if (!confirmDelete) {
-      return;
+    if (confirm('Are you sure you want to delete this cover letter?')) {
+      delete this.coverLetters[letterId];
+      this.saveToLocalStorage();
+      this.renderCoverLetters();
+      showToast('Cover letter deleted!', 'success');
     }
-
-    delete this.coverLetters[letterId];
-    this.saveToLocalStorage();
-    this.renderCoverLetters();
-
-    showToast('Cover letter deleted!', 'success');
   }
 
   editCoverLetterName(letterId) {
@@ -534,26 +548,20 @@ I am excited about the opportunity to contribute to ${companyName}'s success and
   }
 
   createSmartTemplate() {
-    const template = `Dear Hiring Manager,
+    return `Dear Hiring Manager,
 
-I am writing to express my strong interest in the [Position] role at [Company Name]. With my background as a [experience.latest.title] at [experience.latest.company], I bring [experience.totalYears] years of experience to this position.
+I am writing to express my strong interest in the [Position] role at [Company Name]. With my background in [Your Field] and experience in [Relevant Skills], I am confident in my ability to contribute effectively to your team.
 
-My expertise in [skills.top] has enabled me to [achievement placeholder]. I am particularly excited about this opportunity because [motivation placeholder].
+Throughout my career, I have developed expertise in [Key Skill 1] and [Key Skill 2], which I believe align perfectly with the requirements of this position. My experience includes [Brief Description of Relevant Experience].
 
-I hold a [education.highest.degree] from [education.highest.school] and have consistently demonstrated [key strength] throughout my career.
+I am particularly drawn to [Company Name] because of [Specific Reason - Company's Mission/Values/Projects]. I am excited about the opportunity to bring my skills and enthusiasm to your organization.
 
-I am confident that my combination of technical skills, [experience.summary], and passion for [industry/field] makes me an ideal candidate for this role.
-
-I would welcome the opportunity to discuss how my background, skills, and enthusiasm would make me a valuable addition to your team.
+Thank you for considering my application. I look forward to discussing how my background, skills, and enthusiasm can contribute to [Company Name].
 
 Sincerely,
-[personal.fullName]
-[personal.contact]
-[personal.fullAddress]
-
-[Date]`;
-
-    return template;
+[Your Name]
+[Your Phone Number]
+[Your Email]`;
   }
 
   restorePlaceholders(content) {
@@ -667,15 +675,12 @@ Sincerely,
     const placeholders = this.getAvailablePlaceholders();
     const placeholderValues = this.getPlaceholderValues();
 
-    let helpText = 'Available placeholders with current values:\n\n';
-
+    let helpText = '<h6>Available Placeholders:</h6><ul>';
     placeholders.forEach((placeholder) => {
       const value = placeholderValues[placeholder] || '(no data)';
-      helpText += `${placeholder} = "${value}"\n`;
+      helpText += `<li><code>${placeholder}</code> → ${value}</li>`;
     });
-
-    helpText +=
-      '\nYou can use any of these placeholders in your cover letter templates. They will be automatically replaced with your profile data when creating a new cover letter.';
+    helpText += '</ul>';
 
     alert(helpText);
   }
@@ -713,69 +718,11 @@ Sincerely,
 
   showPlaceholderPreview() {
     const placeholderValues = this.getPlaceholderValues();
-    const placeholders = this.getAvailablePlaceholders();
+    let previewText = 'Current placeholder values:\n\n';
 
-    // Group placeholders by category
-    const categories = {
-      'Basic Information': [],
-      'Personal Details': [],
-      Experience: [],
-      Education: [],
-      Skills: [],
-      'Custom Placeholders': [],
-    };
-
-    placeholders.forEach((placeholder) => {
-      const value = placeholderValues[placeholder] || '(no data)';
-
-      if (placeholder.includes('personal.')) {
-        categories['Personal Details'].push({ placeholder, value });
-      } else if (placeholder.includes('experience.')) {
-        categories['Experience'].push({ placeholder, value });
-      } else if (placeholder.includes('education.')) {
-        categories['Education'].push({ placeholder, value });
-      } else if (placeholder.includes('skills.')) {
-        categories['Skills'].push({ placeholder, value });
-      } else if (
-        placeholder.startsWith('[Date]') ||
-        placeholder.startsWith('[Your Name]') ||
-        placeholder.startsWith('[your phone') ||
-        placeholder.startsWith('[your email')
-      ) {
-        categories['Basic Information'].push({ placeholder, value });
-      } else {
-        categories['Custom Placeholders'].push({ placeholder, value });
-      }
+    Object.entries(placeholderValues).forEach(([placeholder, value]) => {
+      previewText += `${placeholder}: ${value}\n`;
     });
-
-    // Build the preview message
-    let previewText = '📋 PLACEHOLDER DATA PREVIEW\n';
-    previewText += 'Current profile data that will be used in cover letters:\n\n';
-
-    Object.entries(categories).forEach(([category, items]) => {
-      if (items.length > 0) {
-        previewText += `\n🔹 ${category.toUpperCase()}:\n`;
-        items.forEach(({ placeholder, value }) => {
-          const displayValue = value.length > 50 ? value.substring(0, 50) + '...' : value;
-          previewText += `  ${placeholder} = "${displayValue}"\n`;
-        });
-      }
-    });
-
-    // Add summary
-    const totalPlaceholders = placeholders.length;
-    const filledPlaceholders = Object.values(placeholderValues).filter(
-      (v) => v && v !== '(no data)',
-    ).length;
-
-    previewText += `\n📊 SUMMARY:\n`;
-    previewText += `  • Total placeholders: ${totalPlaceholders}\n`;
-    previewText += `  • Placeholders with data: ${filledPlaceholders}\n`;
-    previewText += `  • Empty placeholders: ${totalPlaceholders - filledPlaceholders}\n`;
-
-    if (this.app.currentProfile) {
-      previewText += `  • Current profile: ${this.app.currentProfile}\n`;
-    }
 
     alert(previewText);
   }
@@ -963,19 +910,9 @@ Sincerely,
   }
 
   refreshAllCoverLetters() {
-    let updatedCount = 0;
-
-    Object.keys(this.coverLetters).forEach((letterId) => {
-      if (this.refreshCoverLetterData(letterId)) {
-        updatedCount++;
-      }
-    });
-
-    if (updatedCount > 0) {
-      showToast(`Refreshed ${updatedCount} cover letter(s) with current data!`, 'success');
-    } else {
-      showToast('No cover letters needed updating.', 'info');
-    }
+    this.renderCoverLetters();
+    this.renderCoverLetterTemplates();
+    showToast('All cover letters refreshed!', 'success');
   }
 
   addCustomPlaceholder(placeholder, value) {
@@ -1003,67 +940,87 @@ Sincerely,
   }
 
   renderCoverLetterTemplates() {
-    const container = document.getElementById('coverLetterTemplatesContainer');
-    console.log('[TEMPLATE] renderCoverLetterTemplates called');
-    if (!container) {
-      console.error('[TEMPLATE] No container found for templates!');
-      return;
-    }
+    const container = document.getElementById('templatesTableBody');
+    if (!container) return;
 
     container.innerHTML = '';
-    console.log('[TEMPLATE] Current templates:', this.coverLetterTemplates);
 
     if (Object.keys(this.coverLetterTemplates).length === 0) {
       container.innerHTML =
-        '<p class="text-muted">No templates saved yet. Create cover letters and save them as templates for reuse.</p>';
-      console.log('[TEMPLATE] No templates to render.');
+        '<tr><td colspan="5" class="text-center text-muted">No templates saved yet. Create cover letters and save them as templates for reuse.</td></tr>';
       return;
     }
 
     Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
-      console.log('[TEMPLATE] Rendering template:', templateId, template);
-      const templateDiv = document.createElement('div');
-      templateDiv.className = 'template-entry card mb-3';
-      templateDiv.innerHTML = `
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <h6 class="card-title mb-0 template-name-display" onclick="app.coverLetterManager.editTemplateName('${templateId}')">${template.name}</h6>
-                        <div class="btn-group">
-                            <button type="button" class="btn btn-sm ${template.isDefault ? 'btn-warning' : 'btn-outline-warning'}" onclick="app.coverLetterManager.toggleDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Remove Default' : 'Set as Default'}">
-                                <i class="fas fa-star"></i> ${template.isDefault ? 'Default' : 'Set Default'}
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.coverLetterManager.removeTemplate('${templateId}')" title="Delete Template">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="template-edit-area" style="display: none;">
-                        <div class="position-relative">
-                            <textarea class="form-control template-content-editor" rows="8" data-showing-placeholders="true" onkeyup="app.coverLetterManager.handleTemplateEditorKeyup(event, '${templateId}')" oninput="app.coverLetterManager.handleTemplateEditorInput(event, '${templateId}')">${template.content || ''}</textarea>
-                            <div class="placeholder-autocomplete" id="autocomplete-${templateId}" style="display: none;"></div>
-                        </div>
-                        <div class="mt-2">
-                            <button type="button" class="btn btn-sm btn-success" onclick="app.coverLetterManager.saveTemplateEdit('${templateId}')">Save</button>
-                            <button type="button" class="btn btn-sm btn-secondary" onclick="app.coverLetterManager.cancelTemplateEdit('${templateId}')">Cancel</button>
-                            <button type="button" class="btn btn-sm btn-outline-info" onclick="app.coverLetterManager.showPlaceholderHelp()" title="Show available placeholders">
-                                <i class="fas fa-question-circle"></i> Placeholders
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-info" onclick="app.coverLetterManager.previewTemplateWithData('${templateId}')" title="Preview template with current data">
-                                <i class="fas fa-eye"></i> Preview
-                            </button>
-                        </div>
-                    </div>
-                    <div class="template-preview-area">
-                        <p class="text-muted small">${template.content ? template.content.substring(0, 150) + '...' : 'No content'}</p>
-                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.coverLetterManager.editTemplate('${templateId}')">Edit Template</button>
-                    </div>
-                </div>
-            `;
-      container.appendChild(templateDiv);
+      const row = document.createElement('tr');
+      const preview = template.content ? template.content.substring(0, 100) + '...' : 'No content';
+      const createdDate = new Date(template.createdAt).toLocaleDateString();
+      const defaultBadge = template.isDefault
+        ? '<span class="badge bg-warning">Default</span>'
+        : '';
+
+      row.innerHTML = `
+        <td>
+          <strong>${template.name}</strong>
+        </td>
+        <td>
+          <small class="text-muted">${preview}</small>
+        </td>
+        <td>
+          <small class="text-muted">${createdDate}</small>
+        </td>
+        <td>
+          ${defaultBadge}
+        </td>
+        <td>
+          <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="app.coverLetterManager.createCoverLetterFromTemplate('${templateId}')" title="Create Cover Letter">
+              <i class="fas fa-file-alt"></i>
+            </button>
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.coverLetterManager.editItem('template', '${templateId}')" title="Edit">
+              <i class="fas fa-edit"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.coverLetterManager.duplicateItem('template', '${templateId}')" title="Duplicate">
+              <i class="fas fa-copy"></i>
+            </button>
+            <button type="button" class="btn btn-outline-warning btn-sm" onclick="app.coverLetterManager.toggleDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Remove Default' : 'Set as Default'}">
+              <i class="fas fa-star"></i>
+            </button>
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.coverLetterManager.removeTemplate('${templateId}')" title="Delete">
+              <i class="fas fa-trash"></i>
+            </button>
+          </div>
+        </td>
+      `;
+      container.appendChild(row);
     });
 
     this.populateTemplateSelector();
-    console.log('[TEMPLATE] Container after render:', container, container.innerHTML);
+    this.populateTemplateOptions();
+  }
+
+  createCoverLetterFromTemplate(templateId) {
+    const template = this.coverLetterTemplates[templateId];
+    if (!template) return;
+
+    const letterId = 'letter_' + Date.now();
+    this.coverLetters[letterId] = {
+      name: `Cover Letter from ${template.name}`,
+      placeholderContent: template.content,
+      valueContent: this.replacePlaceholders(template.content),
+      createdAt: getCurrentIsoTimestamp(),
+      lastModified: getCurrentIsoTimestamp(),
+    };
+
+    this.saveToLocalStorage();
+    this.renderCoverLetters();
+
+    // Open the new cover letter in the modal for editing
+    setTimeout(() => {
+      this.editItem('coverletter', letterId);
+    }, 100);
+
+    showToast(`Cover letter created from template "${template.name}"!`, 'success');
   }
 
   editTemplate(templateId) {
@@ -1175,46 +1132,46 @@ Sincerely,
   }
 
   toggleDefaultTemplate(templateId) {
-    // If the clicked template is already default, unset all templates (no default)
-    if (this.coverLetterTemplates[templateId].isDefault) {
-      Object.keys(this.coverLetterTemplates).forEach((id) => {
-        this.coverLetterTemplates[id].isDefault = false;
-      });
-      this.saveToLocalStorage();
-      this.renderCoverLetterTemplates();
-      showToast('Default template removed!', 'success');
-      return;
+    const template = this.coverLetterTemplates[templateId];
+    if (!template) return;
+
+    if (template.isDefault) {
+      // Remove default status
+      template.isDefault = false;
+      showToast('Default template removed!', 'info');
+    } else {
+      // Remove default from all other templates
+      Object.values(this.coverLetterTemplates).forEach((t) => (t.isDefault = false));
+      // Set this template as default
+      template.isDefault = true;
+      showToast(`"${template.name}" set as default template!`, 'success');
     }
-    // Otherwise, set this template as default and unset all others
-    Object.keys(this.coverLetterTemplates).forEach((id) => {
-      this.coverLetterTemplates[id].isDefault = false;
-    });
-    this.coverLetterTemplates[templateId].isDefault = true;
+
     this.saveToLocalStorage();
     this.renderCoverLetterTemplates();
-    showToast('Default template updated!', 'success');
+    this.populateTemplateSelector();
   }
 
   removeTemplate(templateId) {
-    const templateName = this.coverLetterTemplates[templateId]?.name;
-    const confirmDelete = confirm(`Are you sure you want to delete template "${templateName}"?`);
-    if (!confirmDelete) {
-      return;
+    if (confirm('Are you sure you want to delete this template?')) {
+      delete this.coverLetterTemplates[templateId];
+      this.saveToLocalStorage();
+      this.renderCoverLetterTemplates();
+      this.populateTemplateSelector();
+      showToast('Template deleted!', 'success');
     }
-
-    delete this.coverLetterTemplates[templateId];
-    this.saveToLocalStorage();
-    this.renderCoverLetterTemplates();
-
-    showToast('Template deleted!', 'success');
   }
 
   populateTemplateSelector() {
     const selector = document.getElementById('templateSelect');
-    if (!selector) return;
+    if (!selector) {
+      // Template selector doesn't exist in the new table layout
+      return;
+    }
 
     console.log('Populating template selector with templates:', this.coverLetterTemplates);
 
+    // Clear existing options
     selector.innerHTML = '<option value="">No Template (Blank)</option>';
 
     // Find default template
@@ -1237,26 +1194,30 @@ Sincerely,
   }
 
   exportCoverLetter(letterId, format) {
+    let exportButtons = null,
+      originalTexts = null;
     const letter = this.coverLetters[letterId];
     if (!letter) return;
 
     // Show loading state
-    const exportButtons = document.querySelectorAll(`[onclick*="exportCoverLetter('${letterId}'"]`);
-    const originalTexts = [];
+    exportButtons = document.querySelectorAll(`[onclick*="exportCoverLetter('${letterId}'"]`);
+    originalTexts = [];
 
-    exportButtons.forEach((btn, index) => {
-      originalTexts[index] = btn.innerHTML;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
-      btn.disabled = true;
-    });
+    if (exportButtons && exportButtons.length) {
+      exportButtons.forEach((btn, index) => {
+        originalTexts[index] = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+        btn.disabled = true;
+      });
+    }
 
     const data = {
       name: letter.name,
-      content: this.replacePlaceholders(letter.placeholderContent || ''), // Export placeholderContent
+      content: this.replacePlaceholders(letter.placeholderContent || ''),
       personal_data: this.app.data.personal,
     };
 
-    fetch(`/export-cover-letter/${format}`, {
+    fetch(`/api/export-cover-letter/${format}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1286,11 +1247,12 @@ Sincerely,
         showToast('Export failed. Please try again.', 'error');
       })
       .finally(() => {
-        // Restore button states
-        exportButtons.forEach((btn, index) => {
-          btn.innerHTML = originalTexts[index];
-          btn.disabled = false;
-        });
+        if (Array.isArray(exportButtons) && Array.isArray(originalTexts)) {
+          exportButtons.forEach((btn, index) => {
+            btn.innerHTML = originalTexts[index];
+            btn.disabled = false;
+          });
+        }
       });
   }
 
@@ -1336,10 +1298,8 @@ Sincerely,
   }
 
   createTemplate() {
-    const templateNameInput = document.getElementById('newTemplateName');
-    const templateName = templateNameInput ? templateNameInput.value.trim() : '';
-
-    if (!templateName) {
+    const templateName = prompt('Enter template name:', 'New Template');
+    if (!templateName || !templateName.trim()) {
       showToast('Please enter a template name', 'warning');
       return;
     }
@@ -1367,10 +1327,10 @@ Sincerely,
     this.renderCoverLetterTemplates();
     this.populateTemplateSelector();
 
-    // Clear the input
-    if (templateNameInput) {
-      templateNameInput.value = '';
-    }
+    // Open the new template in the modal for editing
+    setTimeout(() => {
+      this.editItem('template', templateId);
+    }, 100);
 
     showToast('Smart template created! Edit the placeholders to customize.', 'success');
   }
@@ -1619,15 +1579,30 @@ Sincerely,
   }
 
   exportCoverLetter(letterId, format) {
+    let exportButtons = null,
+      originalTexts = null;
     const letter = this.coverLetters[letterId];
     if (!letter) return;
+
+    // Show loading state
+    exportButtons = document.querySelectorAll(`[onclick*="exportCoverLetter('${letterId}'"]`);
+    originalTexts = [];
+
+    if (exportButtons && exportButtons.length) {
+      exportButtons.forEach((btn, index) => {
+        originalTexts[index] = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
+        btn.disabled = true;
+      });
+    }
+
     const data = {
       name: letter.name,
       content: this.replacePlaceholders(letter.placeholderContent || ''),
       personal_data: this.app.data.personal,
     };
 
-    fetch(`/export-cover-letter/${format}`, {
+    fetch(`/api/export-cover-letter/${format}`, {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -1657,11 +1632,327 @@ Sincerely,
         showToast('Export failed. Please try again.', 'error');
       })
       .finally(() => {
-        // Restore button states
-        exportButtons.forEach((btn, index) => {
-          btn.innerHTML = originalTexts[index];
-          btn.disabled = false;
-        });
+        if (Array.isArray(exportButtons) && Array.isArray(originalTexts)) {
+          exportButtons.forEach((btn, index) => {
+            btn.innerHTML = originalTexts[index];
+            btn.disabled = false;
+          });
+        }
       });
+  }
+
+  // New modal editing functionality
+  editItem(type, itemId) {
+    const modal = new bootstrap.Modal(document.getElementById('coverLetterEditModal'));
+    const modalTitle = document.getElementById('coverLetterEditModalLabel');
+    const editName = document.getElementById('editName');
+    const editType = document.getElementById('editType');
+    const editContent = document.getElementById('editContent');
+    const editPreview = document.getElementById('editPreview');
+    const togglePreviewBtn = document.getElementById('togglePreviewBtn');
+    const saveAsTemplateBtn = document.getElementById('saveAsTemplateBtn');
+    const duplicateBtn = document.getElementById('duplicateBtn');
+    const exportPdfBtn = document.getElementById('exportPdfBtn');
+    const exportWordBtn = document.getElementById('exportWordBtn');
+    const saveChangesBtn = document.getElementById('saveChangesBtn');
+
+    // Set modal data based on type
+    if (type === 'template') {
+      const template = this.coverLetterTemplates[itemId];
+      if (!template) return;
+
+      modalTitle.textContent = 'Edit Template';
+      editType.textContent = 'Template';
+      editName.value = template.name;
+      editContent.value = template.content || '';
+      editPreview.value = this.replacePlaceholders(template.content || '');
+
+      // Show/hide buttons based on type
+      saveAsTemplateBtn.style.display = 'none';
+      exportPdfBtn.style.display = 'none';
+      exportWordBtn.style.display = 'none';
+      duplicateBtn.style.display = 'inline-block';
+    } else {
+      const letter = this.coverLetters[itemId];
+      if (!letter) return;
+
+      modalTitle.textContent = 'Edit Cover Letter';
+      editType.textContent = 'Cover Letter';
+      editName.value = letter.name;
+      editContent.value = letter.placeholderContent || '';
+      editPreview.value = this.replacePlaceholders(letter.placeholderContent || '');
+
+      // Show/hide buttons based on type
+      saveAsTemplateBtn.style.display = 'inline-block';
+      exportPdfBtn.style.display = 'inline-block';
+      exportWordBtn.style.display = 'inline-block';
+      duplicateBtn.style.display = 'inline-block';
+    }
+
+    // Store current item info for save operations
+    this.currentEditItem = { type, itemId };
+
+    // Set up event handlers
+    this.setupModalEventHandlers();
+
+    modal.show();
+  }
+
+  setupModalEventHandlers() {
+    const editName = document.getElementById('editName');
+    const editContent = document.getElementById('editContent');
+    const editPreview = document.getElementById('editPreview');
+    const togglePreviewBtn = document.getElementById('togglePreviewBtn');
+    const showPlaceholdersBtn = document.getElementById('showPlaceholdersBtn');
+    const saveChangesBtn = document.getElementById('saveChangesBtn');
+    const duplicateBtn = document.getElementById('duplicateBtn');
+    const saveAsTemplateBtn = document.getElementById('saveAsTemplateBtn');
+    const exportPdfBtn = document.getElementById('exportPdfBtn');
+    const exportWordBtn = document.getElementById('exportWordBtn');
+
+    // Remove existing event listeners to prevent duplicates
+    const newEditName = editName.cloneNode(true);
+    const newEditContent = editContent.cloneNode(true);
+    const newTogglePreviewBtn = togglePreviewBtn.cloneNode(true);
+    const newShowPlaceholdersBtn = showPlaceholdersBtn.cloneNode(true);
+    const newSaveChangesBtn = saveChangesBtn.cloneNode(true);
+    const newDuplicateBtn = duplicateBtn.cloneNode(true);
+    const newSaveAsTemplateBtn = saveAsTemplateBtn.cloneNode(true);
+    const newExportPdfBtn = exportPdfBtn.cloneNode(true);
+    const newExportWordBtn = exportWordBtn.cloneNode(true);
+
+    editName.parentNode.replaceChild(newEditName, editName);
+    editContent.parentNode.replaceChild(newEditContent, editContent);
+    togglePreviewBtn.parentNode.replaceChild(newTogglePreviewBtn, togglePreviewBtn);
+    showPlaceholdersBtn.parentNode.replaceChild(newShowPlaceholdersBtn, showPlaceholdersBtn);
+    saveChangesBtn.parentNode.replaceChild(newSaveChangesBtn, saveChangesBtn);
+    duplicateBtn.parentNode.replaceChild(newDuplicateBtn, duplicateBtn);
+    saveAsTemplateBtn.parentNode.replaceChild(newSaveAsTemplateBtn, saveAsTemplateBtn);
+    exportPdfBtn.parentNode.replaceChild(newExportPdfBtn, exportPdfBtn);
+    exportWordBtn.parentNode.replaceChild(newExportWordBtn, exportWordBtn);
+
+    // Auto-save on input
+    newEditName.addEventListener('input', () => {
+      this.autoSaveCurrentItem();
+    });
+
+    newEditContent.addEventListener('input', () => {
+      this.autoSaveCurrentItem();
+      this.autocomplete.handleInput({ target: newEditContent }, 'edit');
+    });
+
+    newEditContent.addEventListener('keyup', (event) => {
+      this.autocomplete.handleKeyup(event, 'edit');
+    });
+
+    newEditContent.addEventListener('keydown', (event) => {
+      this.autocomplete.handleKeydown(event, 'edit');
+    });
+
+    // Toggle preview
+    newTogglePreviewBtn.addEventListener('click', () => {
+      const isShowingPreview = editPreview.style.display !== 'none';
+      if (isShowingPreview) {
+        newEditContent.style.display = 'block';
+        editPreview.style.display = 'none';
+        newTogglePreviewBtn.innerHTML = '<i class="fas fa-eye"></i> Preview';
+      } else {
+        editPreview.value = this.replacePlaceholders(newEditContent.value);
+        newEditContent.style.display = 'none';
+        editPreview.style.display = 'block';
+        newTogglePreviewBtn.innerHTML = '<i class="fas fa-edit"></i> Edit';
+      }
+    });
+
+    // Show placeholders help
+    newShowPlaceholdersBtn.addEventListener('click', () => {
+      this.showPlaceholderHelp();
+    });
+
+    // Save changes
+    newSaveChangesBtn.addEventListener('click', () => {
+      this.saveCurrentItem();
+      bootstrap.Modal.getInstance(document.getElementById('coverLetterEditModal')).hide();
+    });
+
+    // Duplicate item
+    newDuplicateBtn.addEventListener('click', () => {
+      this.duplicateCurrentItem();
+    });
+
+    // Save as template (only for cover letters)
+    newSaveAsTemplateBtn.addEventListener('click', () => {
+      if (this.currentEditItem && this.currentEditItem.type === 'coverletter') {
+        this.saveCurrentItemAsTemplate();
+      }
+    });
+
+    // Export buttons (only for cover letters)
+    newExportPdfBtn.addEventListener('click', () => {
+      if (this.currentEditItem && this.currentEditItem.type === 'coverletter') {
+        this.exportCurrentItem('pdf');
+      }
+    });
+
+    newExportWordBtn.addEventListener('click', () => {
+      if (this.currentEditItem && this.currentEditItem.type === 'coverletter') {
+        this.exportCurrentItem('docx');
+      }
+    });
+  }
+
+  autoSaveCurrentItem() {
+    if (!this.currentEditItem) return;
+
+    const editName = document.getElementById('editName');
+    const editContent = document.getElementById('editContent');
+
+    if (this.currentEditItem.type === 'template') {
+      const template = this.coverLetterTemplates[this.currentEditItem.itemId];
+      if (template) {
+        template.name = editName.value;
+        template.content = editContent.value;
+        template.lastModified = getCurrentIsoTimestamp();
+      }
+    } else {
+      const letter = this.coverLetters[this.currentEditItem.itemId];
+      if (letter) {
+        letter.name = editName.value;
+        letter.placeholderContent = editContent.value;
+        letter.lastModified = getCurrentIsoTimestamp();
+      }
+    }
+
+    this.saveToLocalStorage();
+  }
+
+  saveCurrentItem() {
+    this.autoSaveCurrentItem();
+    this.renderCoverLetters();
+    this.renderCoverLetterTemplates();
+    showToast('Changes saved!', 'success');
+  }
+
+  duplicateCurrentItem() {
+    if (!this.currentEditItem) return;
+
+    const editName = document.getElementById('editName');
+    const editContent = document.getElementById('editContent');
+
+    if (this.currentEditItem.type === 'template') {
+      const newTemplateId = 'template_' + Date.now();
+      this.coverLetterTemplates[newTemplateId] = {
+        name: editName.value + ' (Copy)',
+        content: editContent.value,
+        createdAt: getCurrentIsoTimestamp(),
+        lastModified: getCurrentIsoTimestamp(),
+      };
+    } else {
+      const newLetterId = 'letter_' + Date.now();
+      this.coverLetters[newLetterId] = {
+        name: editName.value + ' (Copy)',
+        placeholderContent: editContent.value,
+        valueContent: letter.valueContent,
+        createdAt: getCurrentIsoTimestamp(),
+        lastModified: getCurrentIsoTimestamp(),
+      };
+    }
+
+    this.saveToLocalStorage();
+    this.renderCoverLetters();
+    this.renderCoverLetterTemplates();
+    showToast('Item duplicated!', 'success');
+  }
+
+  saveCurrentItemAsTemplate() {
+    if (!this.currentEditItem || this.currentEditItem.type !== 'coverletter') return;
+
+    const editName = document.getElementById('editName');
+    const editContent = document.getElementById('editContent');
+    const templateName = editName.value + ' Template';
+
+    const templateId = 'template_' + Date.now();
+    this.coverLetterTemplates[templateId] = {
+      name: templateName,
+      content: editContent.value,
+      createdAt: getCurrentIsoTimestamp(),
+    };
+
+    this.saveToLocalStorage();
+    this.renderCoverLetterTemplates();
+    this.populateTemplateSelector();
+    showToast(`Template "${templateName}" saved!`, 'success');
+  }
+
+  exportCurrentItem(format) {
+    if (!this.currentEditItem || this.currentEditItem.type !== 'coverletter') return;
+
+    const editName = document.getElementById('editName');
+    const editContent = document.getElementById('editContent');
+    const letter = this.coverLetters[this.currentEditItem.itemId];
+
+    if (!letter) return;
+
+    // Update the letter with current content before exporting
+    letter.name = editName.value;
+    letter.placeholderContent = editContent.value;
+
+    this.exportCoverLetter(this.currentEditItem.itemId, format);
+  }
+
+  duplicateItem(type, itemId) {
+    if (type === 'template') {
+      const template = this.coverLetterTemplates[itemId];
+      if (!template) return;
+
+      const newTemplateId = 'template_' + Date.now();
+      this.coverLetterTemplates[newTemplateId] = {
+        name: template.name + ' (Copy)',
+        content: template.content,
+        createdAt: getCurrentIsoTimestamp(),
+        lastModified: getCurrentIsoTimestamp(),
+      };
+    } else {
+      const letter = this.coverLetters[itemId];
+      if (!letter) return;
+
+      const newLetterId = 'letter_' + Date.now();
+      this.coverLetters[newLetterId] = {
+        name: letter.name + ' (Copy)',
+        placeholderContent: letter.placeholderContent,
+        valueContent: letter.valueContent,
+        createdAt: getCurrentIsoTimestamp(),
+        lastModified: getCurrentIsoTimestamp(),
+      };
+    }
+
+    this.saveToLocalStorage();
+    this.renderCoverLetters();
+    this.renderCoverLetterTemplates();
+    showToast('Item duplicated!', 'success');
+  }
+
+  populateTemplateOptions() {
+    const templateOptions = document.getElementById('templateOptions');
+    if (!templateOptions) return;
+
+    templateOptions.innerHTML = '';
+
+    if (Object.keys(this.coverLetterTemplates).length === 0) {
+      templateOptions.innerHTML =
+        '<li><span class="dropdown-item-text text-muted">No templates available</span></li>';
+      return;
+    }
+
+    Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
+      const li = document.createElement('li');
+      const defaultIcon = template.isDefault ? '<i class="fas fa-star text-warning"></i> ' : '';
+      li.innerHTML = `
+        <a class="dropdown-item" href="#" onclick="app.coverLetterManager.createCoverLetterFromTemplate('${templateId}')">
+          ${defaultIcon}${template.name}
+        </a>
+      `;
+      templateOptions.appendChild(li);
+    });
   }
 }
