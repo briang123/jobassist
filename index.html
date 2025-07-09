@@ -1696,10 +1696,8 @@
                         </div>
                       </div>
                     </div>
-
-                    <div id="templatesContainer" class="templates-list">
-                      <!-- Templates will be rendered here -->
-                    </div>
+                    <!-- Add the missing container for template cards -->
+                    <div id="coverLetterTemplatesContainer"></div>
                   </div>
                 </div>
 
@@ -1743,6 +1741,46 @@
                           <button class="btn btn-primary d-block w-100" id="createCoverLetter">
                             <i class="fas fa-plus"></i> Create Cover Letter
                           </button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Cover Letter Management Tools -->
+                <div class="card mb-4">
+                  <div class="card-header">
+                    <h5><i class="fas fa-tools"></i> Cover Letter Tools</h5>
+                  </div>
+                  <div class="card-body">
+                    <div class="row">
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label class="form-label">Data Management</label>
+                          <div class="d-grid gap-2">
+                            <button class="btn btn-outline-success" id="refreshAllCoverLetters">
+                              <i class="fas fa-sync-alt"></i> Refresh All Cover Letters
+                            </button>
+                            <button class="btn btn-outline-info" id="showPlaceholderHelp">
+                              <i class="fas fa-question-circle"></i> Show Available Placeholders
+                            </button>
+                            <button class="btn btn-outline-primary" id="showPlaceholderPreview">
+                              <i class="fas fa-eye"></i> Preview Placeholder Data
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                      <div class="col-md-6">
+                        <div class="mb-3">
+                          <label class="form-label">Custom Placeholders</label>
+                          <div class="d-grid gap-2">
+                            <button class="btn btn-outline-warning" id="addCustomPlaceholder">
+                              <i class="fas fa-plus"></i> Add Custom Placeholder
+                            </button>
+                            <button class="btn btn-outline-secondary" id="manageCustomPlaceholders">
+                              <i class="fas fa-cog"></i> Manage Custom Placeholders
+                            </button>
+                          </div>
                         </div>
                       </div>
                     </div>

@@ -9,6 +9,7 @@ import {
   collectExperienceData,
   collectSkillsData,
   copyToClipboard,
+  CoverLetterManager,
   CustomFieldsManager,
   getCurrentIsoTimestamp,
   getEducationPreviewHTML,
@@ -25,7 +26,6 @@ import {
   moveSkillCategoryUp,
   PERSONAL_FIELD_IDS,
   PersonalInfoManager,
-  populateFieldsFromObject,
   ProfileManager,
   removeEducationEntry,
   removeExperienceEntry,
@@ -55,8 +55,7 @@ class JobAutoFiller {
     this.governmentQuestionsManager = new GovernmentQuestionsManager();
     this.unemploymentQuestionsManager = new UnemploymentQuestionsManager();
     this.customFieldsManager = new CustomFieldsManager();
-    this.coverLetters = {};
-    this.coverLetterTemplates = {};
+    this.coverLetterManager = new CoverLetterManager(this);
     this.lastJsonTree = null; // Store last rendered JSON tree
     // Make instance available globally for onclick handlers
     window.app = this;
@@ -78,6 +77,12 @@ class JobAutoFiller {
   }
   get customData() {
     return this.customFieldsManager.getCustomFieldsData();
+  }
+  get coverLetters() {
+    return this.coverLetterManager.getAllCoverLetters();
+  }
+  get coverLetterTemplates() {
+    return this.coverLetterManager.getAllCoverLetterTemplates();
   }
 
   init() {
@@ -113,8 +118,9 @@ class JobAutoFiller {
     this.updateProfileStats();
     this.updateProfileDisplay();
     this.loadCustomFields();
-    this.loadCoverLetters();
-    this.loadCoverLetterTemplates();
+    this.coverLetterManager.renderCoverLetters();
+    this.coverLetterManager.renderCoverLetterTemplates();
+    this.coverLetterManager.populateTemplateSelector();
     addCopyButtonsToTextareas((el) => copyToClipboard(el, showToast));
 
     // Initialize export preview
@@ -230,7 +236,51 @@ class JobAutoFiller {
     // Create cover letter button
     const createCoverLetterBtn = document.getElementById('createCoverLetter');
     if (createCoverLetterBtn) {
-      createCoverLetterBtn.addEventListener('click', () => this.createCoverLetter());
+      createCoverLetterBtn.addEventListener('click', () =>
+        this.coverLetterManager.createCoverLetter(),
+      );
+    }
+
+    // Create template button
+    const addTemplateBtn = document.getElementById('addTemplate');
+    if (addTemplateBtn) {
+      addTemplateBtn.addEventListener('click', () => this.coverLetterManager.createTemplate());
+    }
+
+    // Cover letter management buttons
+    const refreshAllCoverLettersBtn = document.getElementById('refreshAllCoverLetters');
+    if (refreshAllCoverLettersBtn) {
+      refreshAllCoverLettersBtn.addEventListener('click', () =>
+        this.coverLetterManager.refreshAllCoverLetters(),
+      );
+    }
+
+    const showPlaceholderHelpBtn = document.getElementById('showPlaceholderHelp');
+    if (showPlaceholderHelpBtn) {
+      showPlaceholderHelpBtn.addEventListener('click', () =>
+        this.coverLetterManager.showPlaceholderHelp(),
+      );
+    }
+
+    const showPlaceholderPreviewBtn = document.getElementById('showPlaceholderPreview');
+    if (showPlaceholderPreviewBtn) {
+      showPlaceholderPreviewBtn.addEventListener('click', () =>
+        this.coverLetterManager.showPlaceholderPreview(),
+      );
+    }
+
+    const addCustomPlaceholderBtn = document.getElementById('addCustomPlaceholder');
+    if (addCustomPlaceholderBtn) {
+      addCustomPlaceholderBtn.addEventListener('click', () =>
+        this.showAddCustomPlaceholderDialog(),
+      );
+    }
+
+    const manageCustomPlaceholdersBtn = document.getElementById('manageCustomPlaceholders');
+    if (manageCustomPlaceholdersBtn) {
+      manageCustomPlaceholdersBtn.addEventListener('click', () =>
+        this.showManageCustomPlaceholdersDialog(),
+      );
     }
 
     // Add custom field button - handled in setupCustomFieldButton()
@@ -467,11 +517,7 @@ class JobAutoFiller {
     localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(this.profiles));
     localStorage.setItem('jobAutoFillerCurrentProfile', this.currentProfile || '');
     this.customFieldsManager.saveToLocalStorage();
-    localStorage.setItem('jobAutoFillerCoverLetters', JSON.stringify(this.coverLetters));
-    localStorage.setItem(
-      'jobAutoFillerCoverLetterTemplates',
-      JSON.stringify(this.coverLetterTemplates),
-    );
+    this.coverLetterManager.saveToLocalStorage();
   }
 
   loadFromLocalStorage() {
@@ -487,15 +533,8 @@ class JobAutoFiller {
       // Custom fields are handled by CustomFieldsManager
       this.customFieldsManager.loadFromLocalStorage();
 
-      const savedCoverLetters = localStorage.getItem('jobAutoFillerCoverLetters');
-      if (savedCoverLetters) {
-        this.coverLetters = JSON.parse(savedCoverLetters);
-      }
-
-      const savedTemplates = localStorage.getItem('jobAutoFillerCoverLetterTemplates');
-      if (savedTemplates) {
-        this.coverLetterTemplates = JSON.parse(savedTemplates);
-      }
+      // Cover letters are handled by CoverLetterManager
+      this.coverLetterManager.loadFromLocalStorage();
     } catch (error) {
       console.error('Error loading from localStorage:', error);
     }
@@ -756,434 +795,6 @@ class JobAutoFiller {
     if (addButton) {
       addButton.onclick = () => this.customFieldsManager.addCustomFieldUI();
     }
-  }
-
-  // Cover letters management
-  loadCoverLetters() {
-    this.renderCoverLetters();
-  }
-
-  loadCoverLetterTemplates() {
-    this.renderCoverLetterTemplates();
-  }
-
-  renderCoverLetters() {
-    const container = document.getElementById('coverLettersContainer');
-    if (!container) return;
-
-    container.innerHTML = '';
-
-    if (Object.keys(this.coverLetters).length === 0) {
-      container.innerHTML =
-        '<p class="text-muted">No cover letters created yet. Click "New Cover Letter" to create one.</p>';
-      return;
-    }
-
-    Object.entries(this.coverLetters).forEach(([letterId, letter]) => {
-      const letterDiv = document.createElement('div');
-      letterDiv.className = 'cover-letter-entry card mb-3';
-      letterDiv.innerHTML = `
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <h6 class="card-title mb-0 letter-name-display" onclick="app.editCoverLetterName('${letterId}')">${letter.name}</h6>
-                        <div class="btn-group">
-                            <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.duplicateCoverLetter('${letterId}')" title="Duplicate">
-                                <i class="fas fa-copy"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.saveAsTemplate('${letterId}')" title="Save as Template">
-                                <i class="fas fa-bookmark"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeCoverLetter('${letterId}')" title="Remove">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div>
-                        <label class="form-label">
-                            Content
-                            <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
-                                <i class="fas fa-clipboard"></i>
-                            </button>
-                        </label>
-                        <textarea class="form-control cover-letter-content" rows="8" placeholder="Enter your cover letter content...">${letter.content || ''}</textarea>
-                    </div>
-                    <div class="mt-3">
-                        <div class="btn-group">
-                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.exportCoverLetter('${letterId}', 'pdf')">
-                                <i class="fas fa-file-pdf"></i> Export PDF
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.exportCoverLetter('${letterId}', 'docx')">
-                                <i class="fas fa-file-word"></i> Export Word
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;
-      container.appendChild(letterDiv);
-    });
-  }
-
-  createCoverLetter() {
-    const templateSelect = document.getElementById('templateSelect');
-    const selectedTemplate = templateSelect ? templateSelect.value : '';
-
-    let content = '';
-    let name = 'Untitled Cover Letter';
-
-    if (selectedTemplate && this.coverLetterTemplates[selectedTemplate]) {
-      const template = this.coverLetterTemplates[selectedTemplate];
-      content = this.replacePlaceholders(template.content);
-      name = `Cover Letter from ${template.name}`;
-    }
-
-    const letterId = 'letter_' + Date.now();
-    this.coverLetters[letterId] = {
-      name: name,
-      content: content,
-      createdAt: getCurrentIsoTimestamp(),
-      lastModified: getCurrentIsoTimestamp(),
-    };
-
-    this.saveToLocalStorage();
-    this.renderCoverLetters();
-
-    // Focus on the new letter
-    setTimeout(() => {
-      const newLetter = document.querySelector(
-        `[data-letter-id="${letterId}"] .cover-letter-content`,
-      );
-      if (newLetter) {
-        newLetter.focus();
-      }
-    }, 100);
-
-    showToast('Cover letter created!', 'success');
-  }
-
-  duplicateCoverLetter(letterId) {
-    const originalLetter = this.coverLetters[letterId];
-    if (!originalLetter) return;
-
-    const newLetterId = 'letter_' + Date.now();
-    this.coverLetters[newLetterId] = {
-      ...originalLetter,
-      name: `${originalLetter.name} (Copy)`,
-      createdAt: getCurrentIsoTimestamp(),
-      lastModified: getCurrentIsoTimestamp(),
-    };
-
-    this.saveToLocalStorage();
-    this.renderCoverLetters();
-
-    showToast('Cover letter duplicated!', 'success');
-  }
-
-  removeCoverLetter(letterId) {
-    const letterName = this.coverLetters[letterId]?.name;
-    const confirmDelete = confirm(`Are you sure you want to delete "${letterName}"?`);
-    if (!confirmDelete) {
-      return;
-    }
-
-    delete this.coverLetters[letterId];
-    this.saveToLocalStorage();
-    this.renderCoverLetters();
-
-    showToast('Cover letter deleted!', 'success');
-  }
-
-  editCoverLetterName(letterId) {
-    const currentName = this.coverLetters[letterId]?.name;
-    const newName = prompt('Enter new cover letter name:', currentName);
-    if (!newName || !newName.trim() || newName.trim() === currentName) {
-      return;
-    }
-
-    this.coverLetters[letterId].name = newName.trim();
-    this.coverLetters[letterId].lastModified = getCurrentIsoTimestamp();
-    this.saveToLocalStorage();
-    this.renderCoverLetters();
-
-    showToast('Cover letter name updated!', 'success');
-  }
-
-  saveAsTemplate(letterId) {
-    const letter = this.coverLetters[letterId];
-    if (!letter) return;
-
-    const templateName = prompt('Enter template name:', `${letter.name} Template`);
-    if (!templateName || !templateName.trim()) {
-      return;
-    }
-
-    const templateId = 'template_' + Date.now();
-    this.coverLetterTemplates[templateId] = {
-      name: templateName.trim(),
-      content: this.restorePlaceholders(letter.content),
-      createdAt: getCurrentIsoTimestamp(),
-    };
-
-    this.saveToLocalStorage();
-    this.renderCoverLetterTemplates();
-    this.populateTemplateSelector();
-
-    showToast(`Template "${templateName}" saved!`, 'success');
-  }
-
-  replacePlaceholders(content) {
-    const replacements = {
-      '[Date]': new Date().toLocaleDateString(),
-      '[Your Name]':
-        `${this.data.personal.firstName || ''} ${this.data.personal.lastName || ''}`.trim(),
-      '[your phone number]': this.data.personal.phone || '',
-      '[your email]': this.data.personal.email || '',
-    };
-
-    let result = content;
-    Object.entries(replacements).forEach(([placeholder, value]) => {
-      result = result.replace(new RegExp(placeholder, 'g'), value);
-    });
-
-    return result;
-  }
-
-  restorePlaceholders(content) {
-    const currentDate = new Date().toLocaleDateString();
-    const fullName =
-      `${this.data.personal.firstName || ''} ${this.data.personal.lastName || ''}`.trim();
-    const phone = this.data.personal.phone || '';
-    const email = this.data.personal.email || '';
-
-    let result = content;
-    if (currentDate) result = result.replace(new RegExp(currentDate, 'g'), '[Date]');
-    if (fullName) result = result.replace(new RegExp(fullName, 'g'), '[Your Name]');
-    if (phone) result = result.replace(new RegExp(phone, 'g'), '[your phone number]');
-    if (email) result = result.replace(new RegExp(email, 'g'), '[your email]');
-
-    return result;
-  }
-
-  renderCoverLetterTemplates() {
-    const container = document.getElementById('coverLetterTemplatesContainer');
-    if (!container) return;
-
-    container.innerHTML = '';
-
-    if (Object.keys(this.coverLetterTemplates).length === 0) {
-      container.innerHTML =
-        '<p class="text-muted">No templates saved yet. Create cover letters and save them as templates for reuse.</p>';
-      return;
-    }
-
-    Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
-      const templateDiv = document.createElement('div');
-      templateDiv.className = 'template-entry card mb-3';
-      templateDiv.innerHTML = `
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <h6 class="card-title mb-0 template-name-display" onclick="app.editTemplateName('${templateId}')">${template.name}</h6>
-                        <div class="btn-group">
-                            <button type="button" class="btn btn-sm ${template.isDefault ? 'btn-warning' : 'btn-outline-warning'}" onclick="app.toggleDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Remove Default' : 'Set as Default'}">
-                                <i class="fas fa-star"></i> ${template.isDefault ? 'Default' : 'Set Default'}
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeTemplate('${templateId}')" title="Delete Template">
-                                <i class="fas fa-times"></i>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="template-edit-area" style="display: none;">
-                        <textarea class="form-control template-content-editor" rows="8">${template.content || ''}</textarea>
-                        <div class="mt-2">
-                            <button type="button" class="btn btn-sm btn-success" onclick="app.saveTemplateEdit('${templateId}')">Save</button>
-                            <button type="button" class="btn btn-sm btn-secondary" onclick="app.cancelTemplateEdit('${templateId}')">Cancel</button>
-                        </div>
-                    </div>
-                    <div class="template-preview-area">
-                        <p class="text-muted small">${template.content ? template.content.substring(0, 150) + '...' : 'No content'}</p>
-                        <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.editTemplate('${templateId}')">Edit Template</button>
-                    </div>
-                </div>
-            `;
-      container.appendChild(templateDiv);
-    });
-
-    this.populateTemplateSelector();
-  }
-
-  editTemplate(templateId) {
-    const templateEntry =
-      document.querySelector(`[data-template-id="${templateId}"]`) ||
-      document.querySelector(
-        `.template-entry:has(.template-name-display[onclick*="${templateId}"])`,
-      );
-    if (!templateEntry) return;
-
-    const editArea = templateEntry.querySelector('.template-edit-area');
-    const previewArea = templateEntry.querySelector('.template-preview-area');
-
-    if (editArea && previewArea) {
-      editArea.style.display = 'block';
-      previewArea.style.display = 'none';
-    }
-  }
-
-  saveTemplateEdit(templateId) {
-    const templateEntry =
-      document.querySelector(`[data-template-id="${templateId}"]`) ||
-      document.querySelector(
-        `.template-entry:has(.template-name-display[onclick*="${templateId}"])`,
-      );
-    if (!templateEntry) return;
-
-    const contentEditor = templateEntry.querySelector('.template-content-editor');
-    if (!contentEditor) return;
-
-    this.coverLetterTemplates[templateId].content = contentEditor.value;
-    this.saveToLocalStorage();
-    this.renderCoverLetterTemplates();
-
-    showToast('Template updated!', 'success');
-  }
-
-  cancelTemplateEdit(templateId) {
-    const templateEntry =
-      document.querySelector(`[data-template-id="${templateId}"]`) ||
-      document.querySelector(
-        `.template-entry:has(.template-name-display[onclick*="${templateId}"])`,
-      );
-    if (!templateEntry) return;
-
-    const editArea = templateEntry.querySelector('.template-edit-area');
-    const previewArea = templateEntry.querySelector('.template-preview-area');
-
-    if (editArea && previewArea) {
-      editArea.style.display = 'none';
-      previewArea.style.display = 'block';
-    }
-  }
-
-  editTemplateName(templateId) {
-    const currentName = this.coverLetterTemplates[templateId]?.name;
-    const newName = prompt('Enter new template name:', currentName);
-    if (!newName || !newName.trim() || newName.trim() === currentName) {
-      return;
-    }
-
-    this.coverLetterTemplates[templateId].name = newName.trim();
-    this.saveToLocalStorage();
-    this.renderCoverLetterTemplates();
-
-    showToast('Template name updated!', 'success');
-  }
-
-  toggleDefaultTemplate(templateId) {
-    // Remove default from all templates
-    Object.keys(this.coverLetterTemplates).forEach((id) => {
-      this.coverLetterTemplates[id].isDefault = false;
-    });
-
-    // Set this template as default
-    this.coverLetterTemplates[templateId].isDefault = true;
-
-    this.saveToLocalStorage();
-    this.renderCoverLetterTemplates();
-
-    showToast('Default template updated!', 'success');
-  }
-
-  removeTemplate(templateId) {
-    const templateName = this.coverLetterTemplates[templateId]?.name;
-    const confirmDelete = confirm(`Are you sure you want to delete template "${templateName}"?`);
-    if (!confirmDelete) {
-      return;
-    }
-
-    delete this.coverLetterTemplates[templateId];
-    this.saveToLocalStorage();
-    this.renderCoverLetterTemplates();
-
-    showToast('Template deleted!', 'success');
-  }
-
-  populateTemplateSelector() {
-    const selector = document.getElementById('templateSelect');
-    if (!selector) return;
-
-    selector.innerHTML = '<option value="">No Template (Blank)</option>';
-
-    // Find default template
-    let defaultTemplateId = null;
-    Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
-      if (template.isDefault) {
-        defaultTemplateId = id;
-      }
-    });
-
-    Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
-      const option = document.createElement('option');
-      option.value = templateId;
-      option.textContent = template.name;
-      option.selected = templateId === defaultTemplateId;
-      selector.appendChild(option);
-    });
-  }
-
-  exportCoverLetter(letterId, format) {
-    const letter = this.coverLetters[letterId];
-    if (!letter) return;
-
-    // Show loading state
-    const exportButtons = document.querySelectorAll(`[onclick*="exportCoverLetter('${letterId}'"]`);
-    const originalTexts = [];
-
-    exportButtons.forEach((btn, index) => {
-      originalTexts[index] = btn.innerHTML;
-      btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
-      btn.disabled = true;
-    });
-
-    const data = {
-      name: letter.name,
-      content: letter.content,
-      personal_data: this.data.personal,
-    };
-
-    fetch(`/export-cover-letter/${format}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(data),
-    })
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error('Export failed');
-        }
-        return response.blob();
-      })
-      .then((blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${letter.name}.${format}`;
-        document.body.appendChild(a);
-        a.click();
-        window.URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-
-        showToast(`Cover letter exported as ${format.toUpperCase()}!`, 'success');
-      })
-      .catch((error) => {
-        console.error('Export error:', error);
-        showToast('Export failed. Please try again.', 'error');
-      })
-      .finally(() => {
-        // Restore button states
-        exportButtons.forEach((btn, index) => {
-          btn.innerHTML = originalTexts[index];
-          btn.disabled = false;
-        });
-      });
   }
 
   // Copy to clipboard functionality
@@ -1594,12 +1205,20 @@ class JobAutoFiller {
               ...this.customFields,
               ...data.customFields,
             });
-          if (data.coverLetters) this.coverLetters = { ...this.coverLetters, ...data.coverLetters };
-          if (data.coverLetterTemplates)
-            this.coverLetterTemplates = {
-              ...this.coverLetterTemplates,
+          if (data.coverLetters) {
+            const currentCoverLetters = this.coverLetterManager.getAllCoverLetters();
+            this.coverLetterManager.setCoverLetters({
+              ...currentCoverLetters,
+              ...data.coverLetters,
+            });
+          }
+          if (data.coverLetterTemplates) {
+            const currentTemplates = this.coverLetterManager.getAllCoverLetterTemplates();
+            this.coverLetterManager.setCoverLetterTemplates({
+              ...currentTemplates,
               ...data.coverLetterTemplates,
-            };
+            });
+          }
 
           // Switch to first imported profile if no current profile
           if (!this.currentProfile || !this.profiles[this.currentProfile]) {
@@ -1651,12 +1270,20 @@ class JobAutoFiller {
           if (data.unemployment)
             this.data.unemployment = { ...this.data.unemployment, ...data.unemployment };
           if (data.customFields) this.customFields = { ...this.customFields, ...data.customFields };
-          if (data.coverLetters) this.coverLetters = { ...this.coverLetters, ...data.coverLetters };
-          if (data.coverLetterTemplates)
-            this.coverLetterTemplates = {
-              ...this.coverLetterTemplates,
+          if (data.coverLetters) {
+            const currentCoverLetters = this.coverLetterManager.getAllCoverLetters();
+            this.coverLetterManager.setCoverLetters({
+              ...currentCoverLetters,
+              ...data.coverLetters,
+            });
+          }
+          if (data.coverLetterTemplates) {
+            const currentTemplates = this.coverLetterManager.getAllCoverLetterTemplates();
+            this.coverLetterManager.setCoverLetterTemplates({
+              ...currentTemplates,
               ...data.coverLetterTemplates,
-            };
+            });
+          }
 
           // Switch to the imported profile
           this.currentProfile = uniqueName;
@@ -1703,12 +1330,20 @@ class JobAutoFiller {
               ...this.customFields,
               ...data.customFields,
             });
-          if (data.coverLetters) this.coverLetters = { ...this.coverLetters, ...data.coverLetters };
-          if (data.coverLetterTemplates)
-            this.coverLetterTemplates = {
-              ...this.coverLetterTemplates,
+          if (data.coverLetters) {
+            const currentCoverLetters = this.coverLetterManager.getAllCoverLetters();
+            this.coverLetterManager.setCoverLetters({
+              ...currentCoverLetters,
+              ...data.coverLetters,
+            });
+          }
+          if (data.coverLetterTemplates) {
+            const currentTemplates = this.coverLetterManager.getAllCoverLetterTemplates();
+            this.coverLetterManager.setCoverLetterTemplates({
+              ...currentTemplates,
               ...data.coverLetterTemplates,
-            };
+            });
+          }
 
           // Switch to the imported profile
           this.currentProfile = uniqueName;
@@ -1836,8 +1471,8 @@ class JobAutoFiller {
 
           this.data = data.sharedData || {};
           this.customFieldsManager.setCustomFieldsData(data.customFields || {});
-          this.coverLetters = data.coverLetters || {};
-          this.coverLetterTemplates = data.coverLetterTemplates || {};
+          this.coverLetterManager.setCoverLetters(data.coverLetters || {});
+          this.coverLetterManager.setCoverLetterTemplates(data.coverLetterTemplates || {});
 
           // Set current profile to first available
           const profileNames = Object.keys(this.profiles);
@@ -1851,8 +1486,8 @@ class JobAutoFiller {
         this.populateFields();
         this.populateProfileSelector();
         this.loadCustomFields();
-        this.loadCoverLetters();
-        this.loadCoverLetterTemplates();
+        this.coverLetterManager.renderCoverLetters();
+        this.coverLetterManager.renderCoverLetterTemplates();
         this.updateDataPreview();
         this.updateExportPreview();
         this.updateProfileStats();
@@ -2216,8 +1851,8 @@ class JobAutoFiller {
           this.currentProfile = importedData.currentProfile || null;
           this.data = importedData.sharedData || {};
           this.customFields = importedData.customFields || {};
-          this.coverLetters = importedData.coverLetters || {};
-          this.coverLetterTemplates = importedData.coverLetterTemplates || {};
+          this.coverLetterManager.setCoverLetters(importedData.coverLetters || {});
+          this.coverLetterManager.setCoverLetterTemplates(importedData.coverLetterTemplates || {});
 
           // Load profile data if current profile exists
           if (this.currentProfile && this.profiles[this.currentProfile]) {
@@ -2228,8 +1863,8 @@ class JobAutoFiller {
           this.populateFields();
           this.populateProfileSelector();
           this.loadCustomFields();
-          this.loadCoverLetters();
-          this.loadCoverLetterTemplates();
+          this.coverLetterManager.renderCoverLetters();
+          this.coverLetterManager.renderCoverLetterTemplates();
           this.updateDataPreview();
           this.updateExportPreview();
           this.updateProfileStats();
@@ -2277,8 +1912,12 @@ class JobAutoFiller {
         customFields: exportOptions.customFields
           ? this.customFieldsManager.getAllCustomFields()
           : {},
-        coverLetters: exportOptions.coverLetters ? this.coverLetters : {},
-        coverLetterTemplates: exportOptions.templates ? this.coverLetterTemplates : {},
+        coverLetters: exportOptions.coverLetters
+          ? this.coverLetterManager.getAllCoverLetters()
+          : {},
+        coverLetterTemplates: exportOptions.templates
+          ? this.coverLetterManager.getAllCoverLetterTemplates()
+          : {},
         exportedAt: getCurrentIsoTimestamp(),
       };
 
@@ -2313,8 +1952,10 @@ class JobAutoFiller {
       if (exportOptions.customFields) {
         dataToExport.customFields = this.customFields;
       }
-      if (exportOptions.coverLetters) dataToExport.coverLetters = this.coverLetters;
-      if (exportOptions.templates) dataToExport.coverLetterTemplates = this.coverLetterTemplates;
+      if (exportOptions.coverLetters)
+        dataToExport.coverLetters = this.coverLetterManager.getAllCoverLetters();
+      if (exportOptions.templates)
+        dataToExport.coverLetterTemplates = this.coverLetterManager.getAllCoverLetterTemplates();
     }
 
     // Create and download file
@@ -2346,8 +1987,8 @@ class JobAutoFiller {
         unemployment: this.data.unemployment || {},
         customFields: this.customFieldsManager.getAllCustomFields() || {},
       },
-      coverLetters: this.coverLetters || {},
-      coverLetterTemplates: this.coverLetterTemplates || {},
+      coverLetters: this.coverLetterManager.getAllCoverLetters() || {},
+      coverLetterTemplates: this.coverLetterManager.getAllCoverLetterTemplates() || {},
     };
 
     // Add all profiles with their specific data
@@ -2520,8 +2161,8 @@ class JobAutoFiller {
       government: fullGovernment,
       unemployment: fullUnemployment,
       customFields: this.customFields,
-      coverLetters: this.coverLetters,
-      coverLetterTemplates: this.coverLetterTemplates,
+      coverLetters: this.coverLetterManager.getAllCoverLetters(),
+      coverLetterTemplates: this.coverLetterManager.getAllCoverLetterTemplates(),
     };
     profilesToShow.forEach((key) => {
       combinedData.profiles[key] = this.profiles[key];
@@ -2650,22 +2291,26 @@ class JobAutoFiller {
             }
             break;
           case 'coverletters':
-            if (Object.keys(this.coverLetters).length > 0) {
+            if (Object.keys(this.coverLetterManager.getAllCoverLetters()).length > 0) {
               preview += `<h6><i class="fas fa-envelope"></i> Cover Letters</h6>`;
-              Object.entries(this.coverLetters).forEach(([letterId, letter]) => {
-                preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
-              });
+              Object.entries(this.coverLetterManager.getAllCoverLetters()).forEach(
+                ([letterId, letter]) => {
+                  preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
+                },
+              );
             } else {
               preview +=
                 '<h6><i class="fas fa-envelope"></i> Cover Letters</h6><p class="text-muted">No data available</p>';
             }
             break;
           case 'templates':
-            if (Object.keys(this.coverLetterTemplates).length > 0) {
+            if (Object.keys(this.coverLetterManager.getAllCoverLetterTemplates()).length > 0) {
               preview += `<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6>`;
-              Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
-                preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
-              });
+              Object.entries(this.coverLetterManager.getAllCoverLetterTemplates()).forEach(
+                ([templateId, template]) => {
+                  preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
+                },
+              );
             } else {
               preview +=
                 '<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';
@@ -3057,5 +2702,42 @@ window.handleResumeImportChoice = (action) => {
   if (window.app) {
     window.app._pendingResumeFile = null;
     window.app._pendingExtractedData = null;
+  }
+};
+
+// Add custom placeholder dialog methods to the JobAutoFiller class
+JobAutoFiller.prototype.showAddCustomPlaceholderDialog = function () {
+  const placeholder = prompt('Enter placeholder name (e.g., [Company Name], [Position]):');
+  if (!placeholder || !placeholder.trim()) return;
+
+  const value = prompt(`Enter the value for ${placeholder}:`);
+  if (value === null) return; // User cancelled
+
+  this.coverLetterManager.addCustomPlaceholder(placeholder.trim(), value.trim());
+};
+
+JobAutoFiller.prototype.showManageCustomPlaceholdersDialog = function () {
+  const customPlaceholders = this.coverLetterManager.getCustomPlaceholders();
+  const placeholders = Object.keys(customPlaceholders);
+
+  if (placeholders.length === 0) {
+    alert(
+      'No custom placeholders defined yet.\n\nUse "Add Custom Placeholder" to create your first one.',
+    );
+    return;
+  }
+
+  let message = 'Current custom placeholders:\n\n';
+  placeholders.forEach((placeholder) => {
+    message += `${placeholder} = "${customPlaceholders[placeholder]}"\n`;
+  });
+
+  message += '\nTo remove a placeholder, click OK and then enter the placeholder name to remove.';
+
+  if (confirm(message)) {
+    const toRemove = prompt('Enter the placeholder name to remove (e.g., [Company Name]):');
+    if (toRemove && toRemove.trim()) {
+      this.coverLetterManager.removeCustomPlaceholder(toRemove.trim());
+    }
   }
 };

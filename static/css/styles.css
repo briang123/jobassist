@@ -847,3 +847,66 @@ main {
 .fa-caret-right:before {
   content: '';
 }
+
+/* Placeholder Autocomplete Styles */
+.placeholder-autocomplete {
+  background: white;
+  border: 1px solid #dee2e6;
+  border-radius: 4px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 1050;
+}
+
+.placeholder-autocomplete .autocomplete-item {
+  padding: 8px 12px;
+  cursor: pointer;
+  border-bottom: 1px solid #f8f9fa;
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  transition: background-color 0.2s ease;
+}
+
+.placeholder-autocomplete .placeholder-name {
+  font-weight: 500;
+  color: #333;
+  margin-bottom: 2px;
+}
+
+.placeholder-autocomplete .placeholder-preview {
+  font-size: 11px;
+  color: #666;
+  font-style: italic;
+}
+
+.placeholder-autocomplete .autocomplete-item:last-child {
+  border-bottom: none;
+}
+
+.placeholder-autocomplete .autocomplete-item:hover,
+.placeholder-autocomplete .autocomplete-item.selected {
+  background-color: #007bff;
+  color: white;
+}
+
+.placeholder-autocomplete .autocomplete-item:hover {
+  background-color: #e9ecef;
+  color: #333;
+}
+
+.placeholder-autocomplete .autocomplete-item.selected {
+  background-color: #007bff;
+  color: white;
+}
+
+/* Template editor positioning */
+.template-edit-area .position-relative {
+  position: relative;
+}
+
+.template-edit-area textarea {
+  font-family: 'Courier New', monospace;
+  font-size: 13px;
+  line-height: 1.4;
+}
