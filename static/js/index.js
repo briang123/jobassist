@@ -4,6 +4,7 @@ export * from './customFieldsManager.js';
 export * from './education.js';
 export * from './experience.js';
 export * from './governmentQuestions.js';
+export * from './importManager.js';
 export * from './personal.js';
 export * from './profileManager.js';
 export * from './skills.js';

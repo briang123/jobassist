@@ -46,6 +46,37 @@ export class PersonalInfoManager {
     // Populate with provided data
     populateFieldsFromObject(personalData);
   }
+
+  /**
+   * Merge personal data from multiple sources
+   * @param {Object} existingData - Existing personal data
+   * @param {Object} newData - New personal data to merge
+   * @param {Object} additionalData - Additional data to merge (optional)
+   * @returns {Object} Merged personal data
+   */
+  mergePersonalData(existingData = {}, newData = {}, additionalData = {}) {
+    const merged = { ...existingData };
+
+    // Merge new data
+    if (newData && typeof newData === 'object') {
+      Object.entries(newData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          merged[key] = value;
+        }
+      });
+    }
+
+    // Merge additional data
+    if (additionalData && typeof additionalData === 'object') {
+      Object.entries(additionalData).forEach(([key, value]) => {
+        if (value !== undefined && value !== null && value !== '') {
+          merged[key] = value;
+        }
+      });
+    }
+
+    return merged;
+  }
 }
 
 // Utility function to collect personal data from form
