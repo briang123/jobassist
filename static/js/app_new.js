@@ -11,6 +11,7 @@ import {
   copyToClipboard,
   CoverLetterManager,
   CustomFieldsManager,
+  ExportManager,
   getCurrentIsoTimestamp,
   getEducationPreviewHTML,
   getFieldValue,
@@ -58,6 +59,7 @@ class JobAutoFiller {
     this.customFieldsManager = new CustomFieldsManager();
     this.coverLetterManager = new CoverLetterManager(this);
     this.importManager = new ImportManager(this);
+    this.exportManager = new ExportManager(this);
     this.lastJsonTree = null; // Store last rendered JSON tree
     // Make instance available globally for onclick handlers
     window.app = this;
@@ -98,9 +100,10 @@ class JobAutoFiller {
     // No need to call loadFromLocalStorage for profiles, handled by ProfileManager
     this.cleanupDefaultProfile(); // Remove any leftover default profile data
     this.populateProfileSelector();
-    this.populateExportProfileSelector();
     this.updateDataPreview();
-    this.updateExportPreview();
+
+    // Initialize export manager
+    this.exportManager.init();
 
     // Load current profile data if one is selected
     if (this.currentProfile && this.profiles[this.currentProfile]) {
@@ -125,21 +128,11 @@ class JobAutoFiller {
     this.coverLetterManager.populateTemplateSelector();
     addCopyButtonsToTextareas((el) => copyToClipboard(el, showToast));
 
-    // Initialize export preview
-    setTimeout(() => {
-      this.updateExportPreview();
-    }, 200);
-
     // Load resume files for Chrome Extension
     setTimeout(() => {
       this.renderResumeFiles();
     }, 100);
 
-    // Attach copy JSON data event
-    const copyBtn = document.getElementById('copyJsonDataBtn');
-    if (copyBtn) {
-      copyBtn.addEventListener('click', () => this.copyCurrentProfileJson());
-    }
     // Attach expand/collapse all events
     const expandBtn = document.getElementById('expandJsonBtn');
     if (expandBtn) {
@@ -186,22 +179,6 @@ class JobAutoFiller {
     }
   }
 
-  copyCurrentProfileJson() {
-    if (this.currentProfile && this.profiles[this.currentProfile]) {
-      const json = JSON.stringify(this.profiles[this.currentProfile], null, 2);
-      navigator.clipboard.writeText(json).then(
-        () => {
-          showToast('Profile JSON copied to clipboard!', 'success');
-        },
-        () => {
-          showToast('Failed to copy JSON.', 'error');
-        },
-      );
-    } else {
-      showToast('No profile selected to copy.', 'warning');
-    }
-  }
-
   bindEvents() {
     // Tab navigation
     document.querySelectorAll('[data-tab]').forEach((tab) => {
@@ -230,17 +207,6 @@ class JobAutoFiller {
     const profileSelector = document.getElementById('profileSelector');
     if (profileSelector) {
       profileSelector.addEventListener('change', (e) => this.switchProfile(e.target.value));
-    }
-
-    // Export functionality
-    const exportDataBtn = document.getElementById('exportData');
-    if (exportDataBtn) {
-      exportDataBtn.addEventListener('click', () => this.exportData());
-    }
-
-    const exportChromeExtensionBtn = document.getElementById('exportChromeExtension');
-    if (exportChromeExtensionBtn) {
-      exportChromeExtensionBtn.addEventListener('click', () => this.exportChromeExtensionData());
     }
 
     // Add skills button
@@ -336,22 +302,6 @@ class JobAutoFiller {
 
     // Add custom field button - handled in setupCustomFieldButton()
 
-    // Resume export buttons
-    const exportMarkdownBtn = document.getElementById('exportMarkdown');
-    if (exportMarkdownBtn) {
-      exportMarkdownBtn.addEventListener('click', (e) => this.exportResume('md', e));
-    }
-
-    const exportPDFBtn = document.getElementById('exportPDF');
-    if (exportPDFBtn) {
-      exportPDFBtn.addEventListener('click', (e) => this.exportResume('pdf', e));
-    }
-
-    const exportDOCXBtn = document.getElementById('exportDOCX');
-    if (exportDOCXBtn) {
-      exportDOCXBtn.addEventListener('click', (e) => this.exportResume('docx', e));
-    }
-
     // Profile import file input
     const importProfileFile = document.getElementById('importProfileFile');
     if (importProfileFile) {
@@ -363,18 +313,6 @@ class JobAutoFiller {
     if (importJSONFile) {
       importJSONFile.addEventListener('change', (e) => this.uploadData(e));
     }
-
-    // Export JSON button
-    const exportJSONBtn = document.getElementById('exportJSON');
-    if (exportJSONBtn) {
-      exportJSONBtn.addEventListener('click', () => this.exportData());
-    }
-
-    // Export checkboxes for preview updates
-    const exportCheckboxes = document.querySelectorAll('#export-tab input[type="checkbox"]');
-    exportCheckboxes.forEach((checkbox) => {
-      checkbox.addEventListener('change', () => this.updateExportPreview());
-    });
 
     // Auto-save on form changes
     this.setupAutoSave();
@@ -415,15 +353,6 @@ class JobAutoFiller {
           this.saveProfileData();
           this.updateProfileDisplay();
         }
-      });
-    }
-
-    // Export profile selector event
-    const exportProfileSelector = document.getElementById('exportProfileSelector');
-    if (exportProfileSelector) {
-      exportProfileSelector.addEventListener('change', () => {
-        this.updateExportPreview();
-        this.updateDataPreview();
       });
     }
 
@@ -1568,450 +1497,6 @@ class JobAutoFiller {
       });
   }
 
-  exportData() {
-    this.collectData();
-
-    const exportOptions = {
-      personal: isCheckedById('exportPersonal'),
-      experience: isCheckedById('exportExperience'),
-      education: isCheckedById('exportEducation'),
-      skills: isCheckedById('exportSkills'),
-      government: isCheckedById('exportGovernment'),
-      unemployment: isCheckedById('exportUnemployment'),
-      customFields: isCheckedById('exportCustomFields'),
-      coverLetters: isCheckedById('exportCoverLetters'),
-      templates: isCheckedById('exportTemplates'),
-    };
-
-    const profileSelector = document.getElementById('exportProfileSelector');
-    const selectedProfiles = Array.from(profileSelector?.selectedOptions || []).map(
-      (option) => option.value,
-    );
-
-    let dataToExport = {};
-
-    if (selectedProfiles.includes('all') || selectedProfiles.length === 0) {
-      // Export all profiles
-      dataToExport = {
-        profiles: this.profiles,
-        currentProfile: this.currentProfile,
-        sharedData: {},
-        customFields: exportOptions.customFields
-          ? this.customFieldsManager.getAllCustomFields()
-          : {},
-        coverLetters: exportOptions.coverLetters
-          ? this.coverLetterManager.getAllCoverLetters()
-          : {},
-        coverLetterTemplates: exportOptions.templates
-          ? this.coverLetterManager.getAllCoverLetterTemplates()
-          : {},
-        exportedAt: getCurrentIsoTimestamp(),
-      };
-
-      // Add shared data based on options (remove personal)
-      if (exportOptions.education) dataToExport.sharedData.education = this.data.education;
-      if (exportOptions.government) dataToExport.sharedData.government = this.data.government;
-      if (exportOptions.unemployment) dataToExport.sharedData.unemployment = this.data.unemployment;
-    } else {
-      // Export selected profiles only
-      const selectedProfilesData = {};
-      selectedProfiles.forEach((profileName) => {
-        if (this.profiles[profileName]) {
-          const profile = this.profiles[profileName];
-          selectedProfilesData[profileName] = {
-            ...profile,
-            experience: exportOptions.experience ? profile.experience : [],
-            skills: exportOptions.skills ? profile.skills : {},
-          };
-        }
-      });
-
-      dataToExport = {
-        profileName: selectedProfiles.length === 1 ? selectedProfiles[0] : 'Multiple Profiles',
-        profiles: selectedProfilesData,
-        exportedAt: getCurrentIsoTimestamp(),
-      };
-
-      // Add shared data (remove personal)
-      if (exportOptions.education) dataToExport.education = this.data.education;
-      if (exportOptions.government) dataToExport.government = this.data.government;
-      if (exportOptions.unemployment) dataToExport.unemployment = this.data.unemployment;
-      if (exportOptions.customFields) {
-        dataToExport.customFields = this.customFields;
-      }
-      if (exportOptions.coverLetters)
-        dataToExport.coverLetters = this.coverLetterManager.getAllCoverLetters();
-      if (exportOptions.templates)
-        dataToExport.coverLetterTemplates = this.coverLetterManager.getAllCoverLetterTemplates();
-    }
-
-    // Create and download file
-    const blob = new Blob([JSON.stringify(dataToExport, null, 2)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `job-auto-filler-data-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    URL.revokeObjectURL(url);
-    document.body.removeChild(a);
-
-    showToast('Data exported successfully!', 'success');
-  }
-
-  exportChromeExtensionData() {
-    this.collectData();
-
-    // Format data for Chrome Extension
-    const chromeExtensionData = {
-      version: '1.0',
-      exportedAt: getCurrentIsoTimestamp(),
-      profiles: {},
-      sharedData: {
-        personal: this.data.personal || {},
-        education: this.data.education || [],
-        government: this.data.government || {},
-        unemployment: this.data.unemployment || {},
-        customFields: this.customFieldsManager.getAllCustomFields() || {},
-      },
-      coverLetters: this.coverLetterManager.getAllCoverLetters() || {},
-      coverLetterTemplates: this.coverLetterManager.getAllCoverLetterTemplates() || {},
-    };
-
-    // Add all profiles with their specific data
-    Object.entries(this.profiles).forEach(([profileName, profile]) => {
-      chromeExtensionData.profiles[profileName] = {
-        name: profile.name,
-        description: profile.description || '',
-        experience: profile.experience || [],
-        skills: profile.skills || {},
-        professionalSummary: profile.professionalSummary || '',
-        resumeFiles: profile.resumeFiles
-          ? profile.resumeFiles.map((file) => ({
-              filename: file.filename,
-              originalName: file.originalName,
-              downloadUrl: `/download-resume-file/${file.filename}`,
-            }))
-          : [],
-        createdAt: profile.createdAt,
-        lastModified: profile.lastModified,
-      };
-    });
-
-    // Create and download file
-    const blob = new Blob([JSON.stringify(chromeExtensionData, null, 2)], {
-      type: 'application/json',
-    });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `chrome-extension-data-${new Date().toISOString().slice(0, 10)}.json`;
-    document.body.appendChild(a);
-    a.click();
-    URL.revokeObjectURL(url);
-    document.body.removeChild(a);
-
-    showToast('Chrome Extension data exported successfully!', 'success');
-  }
-
-  exportResume(format, event) {
-    this.collectData();
-
-    if (!this.currentProfile || !this.profiles[this.currentProfile]) {
-      showToast('Please select a profile to export resume', 'error');
-      return;
-    }
-
-    const profile = this.profiles[this.currentProfile];
-
-    // Ensure skills are sent as newline-separated strings
-    const skills = {};
-    Object.entries(profile.skills || {}).forEach(([category, value]) => {
-      skills[category] = Array.isArray(value) ? value.join('\n') : value;
-    });
-
-    // Prepare data for export including professional summary
-    const exportData = {
-      personal: this.data.personal || {},
-      experience: profile.experience || [],
-      education: this.data.education || [],
-      skills: skills,
-      professionalSummary: profile.professionalSummary || '',
-      government: this.data.government || {},
-      unemployment: this.data.unemployment || {},
-    };
-
-    // Set loading state for the button
-    const button = event ? event.target : document.getElementById(`export${format.toUpperCase()}`);
-    if (button) {
-      const originalText = button.innerHTML;
-      button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Exporting...';
-      button.disabled = true;
-
-      // Reset button after export
-      setTimeout(() => {
-        button.innerHTML = originalText;
-        button.disabled = false;
-      }, 3000);
-    }
-
-    // Send to server for processing
-    fetch(`/api/export/${format}`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify(exportData),
-    })
-      .then((response) => {
-        if (response.ok) {
-          // Try to get filename from Content-Disposition header
-          const disposition = response.headers.get('Content-Disposition');
-          let filename = '';
-          if (disposition && disposition.indexOf('filename=') !== -1) {
-            filename = disposition.split('filename=')[1].replace(/['";]/g, '').trim();
-          }
-          return response.blob().then((blob) => ({ blob, filename }));
-        }
-        throw new Error('Export failed');
-      })
-      .then(({ blob, filename }) => {
-        // Create download link
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename || 'resume.pdf';
-        document.body.appendChild(a);
-        a.click();
-        URL.revokeObjectURL(url);
-        document.body.removeChild(a);
-        showToast(`Resume exported as ${format.toUpperCase()} successfully!`, 'success');
-      })
-      .catch((error) => {
-        console.error('Export error:', error);
-        showToast('Failed to export resume. Please try again.', 'error');
-      });
-  }
-
-  populateExportProfileSelector() {
-    const selector = document.getElementById('exportProfileSelector');
-    if (!selector) return;
-
-    selector.innerHTML = '';
-    // Add 'All Profiles' option
-    const allOption = document.createElement('option');
-    allOption.value = 'all';
-    allOption.textContent = 'All Profiles & Data';
-    selector.appendChild(allOption);
-    // Add each profile
-    Object.keys(this.profiles).forEach((profileName) => {
-      const option = document.createElement('option');
-      option.value = profileName;
-      option.textContent = profileName;
-      selector.appendChild(option);
-    });
-    // Set default selection to current profile if available, else 'all'
-    if (this.currentProfile && this.profiles[this.currentProfile]) {
-      selector.value = this.currentProfile;
-    } else {
-      selector.value = 'all';
-    }
-  }
-
-  updateDataPreview() {
-    this.collectData();
-    const previewElement = document.getElementById('jsonDataPreview');
-    if (!previewElement) return;
-    previewElement.innerHTML = '';
-    // Get selected profile(s)
-    const profileSelector = document.getElementById('exportProfileSelector');
-    let selected = profileSelector ? profileSelector.value : 'all';
-    let profilesToShow = [];
-    if (selected === 'all') {
-      profilesToShow = Object.keys(this.profiles);
-    } else if (this.profiles[selected]) {
-      profilesToShow = [selected];
-    }
-    if (profilesToShow.length === 0) {
-      previewElement.textContent = 'No profile selected.';
-      this.lastJsonTree = null;
-      return;
-    }
-
-    // Build complete government/unemployment objects
-    const fullGovernment = this.governmentQuestionsManager.getAllData();
-    const fullUnemployment = this.unemploymentQuestionsManager.getAllData();
-    // Build combined data object (remove top-level personal)
-    let combinedData = {
-      profiles: {},
-      education: this.data.education,
-      government: fullGovernment,
-      unemployment: fullUnemployment,
-      customFields: this.customFields,
-      coverLetters: this.coverLetterManager.getAllCoverLetters(),
-      coverLetterTemplates: this.coverLetterManager.getAllCoverLetterTemplates(),
-    };
-    profilesToShow.forEach((key) => {
-      combinedData.profiles[key] = this.profiles[key];
-    });
-    const tree = jsonview.create(combinedData);
-    jsonview.render(tree, previewElement);
-    jsonview.expand(tree);
-    this.lastJsonTree = tree;
-  }
-
-  updateExportPreview() {
-    const checkboxes = document.querySelectorAll('#export-tab input[type="checkbox"]');
-    if (checkboxes.length === 0) return;
-    const previewElement = document.getElementById('exportDataPreview');
-    if (!previewElement) return;
-    let preview = '';
-
-    const profileSelector = document.getElementById('exportProfileSelector');
-    let selected = profileSelector ? profileSelector.value : 'all';
-    let profilesToShow = [];
-    if (selected === 'all') {
-      profilesToShow = Object.keys(this.profiles);
-    } else if (selected && this.profiles[selected]) {
-      profilesToShow = [selected];
-    }
-
-    // Render all profiles (profile-specific data only)
-    profilesToShow.forEach((profileKey, idx) => {
-      const profile = this.profiles[profileKey];
-      if (profilesToShow.length > 1) {
-        preview += `<hr/><h5><i class='fas fa-user-tie'></i> Profile: ${profileKey}</h5>`;
-      }
-      // 1. Personal Information (profile-specific)
-      const personalChecked = isCheckedInArray(checkboxes, 'exportPersonal');
-      if (personalChecked) {
-        if (profile.personal && Object.keys(profile.personal).length > 0) {
-          preview += '<h6><i class="fas fa-user"></i> Personal Information</h6>';
-          Object.entries(profile.personal).forEach(([key, value]) => {
-            if (value) {
-              preview += `<p><strong>${key}:</strong> ${value}</p>`;
-            }
-          });
-        } else {
-          preview +=
-            '<h6><i class="fas fa-user"></i> Personal Information</h6><p class="text-muted">No data available</p>';
-        }
-      }
-      // 2. Professional Summary
-      const summary = profile.professionalSummary;
-      if (summary && summary.trim()) {
-        preview += '<h6><i class="fas fa-info-circle"></i> Professional Summary</h6>';
-        preview += `<p>${summary}</p>`;
-      }
-      // 3. Work Experience
-      const experienceChecked = isCheckedInArray(checkboxes, 'exportExperience');
-      if (experienceChecked) {
-        if (profile && profile.experience && profile.experience.length > 0) {
-          preview += `<h6><i class="fas fa-briefcase"></i> Work Experience (${profile.experience.length} entries)</h6>`;
-          profile.experience.forEach((exp) => {
-            preview += `<p><strong>${exp.jobTitle}</strong> at ${exp.company} (${exp.startDate} - ${exp.endDate})</p>`;
-          });
-        } else {
-          preview +=
-            '<h6><i class="fas fa-briefcase"></i> Work Experience</h6><p class="text-muted">No data available</p>';
-        }
-      }
-      // 4. Skills
-      const skillsChecked = isCheckedInArray(checkboxes, 'exportSkills');
-      if (skillsChecked) {
-        if (profile && profile.skills && Object.keys(profile.skills).length > 0) {
-          preview += `<h6><i class="fas fa-cogs"></i> Skills (${Object.keys(profile.skills).length} categories)</h6>`;
-          Object.entries(profile.skills).forEach(([category, skills]) => {
-            preview += `<p><strong>${category}:</strong> ${skills}</p>`;
-          });
-        } else {
-          preview +=
-            '<h6><i class="fas fa-cogs"></i> Skills</h6><p class="text-muted">No data available</p>';
-        }
-      }
-      // 5. Education
-      const educationChecked = isCheckedInArray(checkboxes, 'exportEducation');
-      if (educationChecked) {
-        if (this.data.education && this.data.education.length > 0) {
-          preview += `<h6><i class="fas fa-graduation-cap"></i> Education (${this.data.education.length} entries)</h6>`;
-          this.data.education.forEach((edu) => {
-            preview += `<p><strong>${edu.degree}</strong> from ${edu.school} (${edu.graduationDate})</p>`;
-          });
-        } else {
-          preview +=
-            '<h6><i class="fas fa-graduation-cap"></i> Education</h6><p class="text-muted">No data available</p>';
-        }
-      }
-    });
-    // After all profiles, render person-level data once
-    checkboxes.forEach((checkbox) => {
-      if (checkbox.checked) {
-        const section = checkbox.id.replace('export', '').toLowerCase();
-        switch (section) {
-          case 'government': {
-            // Always show all government fields
-            const fullGovernment = this.governmentQuestionsManager.getAllData();
-            preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
-            Object.entries(fullGovernment).forEach(([key, value]) => {
-              preview += `<p><strong>${key}:</strong> ${value}</p>`;
-            });
-            break;
-          }
-          case 'unemployment': {
-            // Always show all unemployment fields
-            const fullUnemployment = this.unemploymentQuestionsManager.getAllData();
-            preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
-            Object.entries(fullUnemployment).forEach(([key, value]) => {
-              preview += `<p><strong>${key}:</strong> ${value}</p>`;
-            });
-            break;
-          }
-          case 'customfields':
-            if (Object.keys(this.customFields).length > 0) {
-              preview += `<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6>`;
-              Object.entries(this.customFields).forEach(([fieldId, field]) => {
-                preview += `<p><strong>${field.name}:</strong> ${field.description}</p>`;
-              });
-            } else {
-              preview +=
-                '<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6><p class="text-muted">No data available</p>';
-            }
-            break;
-          case 'coverletters':
-            if (Object.keys(this.coverLetterManager.getAllCoverLetters()).length > 0) {
-              preview += `<h6><i class="fas fa-envelope"></i> Cover Letters</h6>`;
-              Object.entries(this.coverLetterManager.getAllCoverLetters()).forEach(
-                ([letterId, letter]) => {
-                  preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
-                },
-              );
-            } else {
-              preview +=
-                '<h6><i class="fas fa-envelope"></i> Cover Letters</h6><p class="text-muted">No data available</p>';
-            }
-            break;
-          case 'templates':
-            if (Object.keys(this.coverLetterManager.getAllCoverLetterTemplates()).length > 0) {
-              preview += `<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6>`;
-              Object.entries(this.coverLetterManager.getAllCoverLetterTemplates()).forEach(
-                ([templateId, template]) => {
-                  preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
-                },
-              );
-            } else {
-              preview +=
-                '<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';
-            }
-            break;
-        }
-      }
-    });
-    if (profilesToShow.length === 0) {
-      preview = '<p class="text-muted">No profile selected or available for preview.</p>';
-    }
-    previewElement.innerHTML = preview;
-  }
-
   // Government questions utility methods
   getGovernmentDataSummary() {
     return this.governmentQuestionsManager.getExportSummary();
@@ -2073,6 +1558,70 @@ class JobAutoFiller {
   // New method to update only specific sections without replacing the entire profile
   updateProfileWithResumeData(extractedData) {
     this.importManager.updateProfileWithResumeData(extractedData);
+  }
+
+  /**
+   * Update data preview in the export tab
+   */
+  updateDataPreview() {
+    this.collectData();
+    const previewElement = document.getElementById('jsonDataPreview');
+    if (!previewElement) return;
+    previewElement.innerHTML = '';
+
+    // Get selected profile(s)
+    const profileSelector = document.getElementById('exportProfileSelector');
+    let selected = profileSelector ? profileSelector.value : 'all';
+    let profilesToShow = [];
+    if (selected === 'all') {
+      profilesToShow = Object.keys(this.profiles);
+    } else if (this.profiles[selected]) {
+      profilesToShow = [selected];
+    }
+
+    if (profilesToShow.length === 0) {
+      previewElement.textContent = 'No profile selected.';
+      this.lastJsonTree = null;
+      return;
+    }
+
+    // Build complete government/unemployment objects
+    const fullGovernment = this.governmentQuestionsManager.getAllData();
+    const fullUnemployment = this.unemploymentQuestionsManager.getAllData();
+
+    // Build combined data object (remove top-level personal)
+    let combinedData = {
+      profiles: {},
+      education: this.data.education,
+      government: fullGovernment,
+      unemployment: fullUnemployment,
+      customFields: this.customFields,
+      coverLetters: this.coverLetterManager.getAllCoverLetters(),
+      coverLetterTemplates: this.coverLetterManager.getAllCoverLetterTemplates(),
+    };
+
+    profilesToShow.forEach((key) => {
+      combinedData.profiles[key] = this.profiles[key];
+    });
+
+    const tree = jsonview.create(combinedData);
+    jsonview.render(tree, previewElement);
+    jsonview.expand(tree);
+    this.lastJsonTree = tree;
+  }
+
+  /**
+   * Delegate populateExportProfileSelector to ExportManager
+   */
+  populateExportProfileSelector() {
+    this.exportManager.populateExportProfileSelector();
+  }
+
+  /**
+   * Delegate updateExportPreview to ExportManager
+   */
+  updateExportPreview() {
+    this.exportManager.updateExportPreview();
   }
 
   populateFields() {
