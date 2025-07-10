@@ -196,14 +196,14 @@ As an AI agent expert in JavaScript to TypeScript migrations, you are instructed
 
 ### Form Section Handlers
 
-- [ ] Convert `sections/personal.ts` to TypeScript
-  - [ ] Type the `PersonalInfoManager` class
-  - [ ] Add proper form field typing
-  - [ ] Type data collection methods
-- [ ] Convert `sections/experience.ts` to TypeScript
-  - [ ] Type experience entry functions
-  - [ ] Add proper DOM manipulation types
-  - [ ] Type reordering operations
+- [x] Convert `sections/personal.ts` to TypeScript
+  - [x] Type the `PersonalInfoManager` class
+  - [x] Add proper form field typing
+  - [x] Type data collection methods
+- [x] Convert `sections/experience.ts` to TypeScript
+  - [x] Type experience entry functions
+  - [x] Add proper DOM manipulation types
+  - [x] Type reordering operations
 - [ ] Convert `sections/education.ts` to TypeScript
   - [ ] Type education entry functions
   - [ ] Add proper form validation types
