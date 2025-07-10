@@ -214,15 +214,15 @@ As an AI agent expert in JavaScript to TypeScript migrations, you are instructed
 
 ### Question Management
 
-- [ ] Convert `sections/governmentQuestions.ts` to TypeScript
-  - [ ] Type the `GovernmentQuestionsManager` class
-  - [ ] Add proper form field typing
-  - [ ] Type data validation methods
-  - [ ] Add proper category organization types
-- [ ] Convert `sections/unemploymentQuestions.ts` to TypeScript
-  - [ ] Type the `UnemploymentQuestionsManager` class
-  - [ ] Add proper form field typing
-  - [ ] Type data collection methods
+- [x] Convert `sections/governmentQuestions.ts` to TypeScript
+  - [x] Type the `GovernmentQuestionsManager` class
+  - [x] Add proper form field typing
+  - [x] Type data validation methods
+  - [x] Add proper category organization types
+- [x] Convert `sections/unemploymentQuestions.ts` to TypeScript
+  - [x] Type the `UnemploymentQuestionsManager` class
+  - [x] Add proper form field typing
+  - [x] Type data collection methods
 
 ## Phase 7: Main Application Class (Week 7-8)
 
