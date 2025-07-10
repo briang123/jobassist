@@ -209,7 +209,10 @@ export class ImportManager {
         `;
 
     // Personal Information
-    if (extractedData.personal && Object.keys(extractedData.personal).length > 0) {
+    if (
+      extractedData['personal'] &&
+      Object.keys(extractedData['personal'] as Record<string, unknown>).length > 0
+    ) {
       html += `
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-2">
@@ -219,30 +222,37 @@ export class ImportManager {
                     <div class="row">
             `;
 
-      Object.entries(extractedData.personal).forEach(([key, value]) => {
-        if (value) {
-          html += `
+      Object.entries(extractedData['personal'] as Record<string, unknown>).forEach(
+        ([key, value]) => {
+          if (value) {
+            html += `
                         <div class="col-md-6">
                             <strong>${key.charAt(0).toUpperCase() + key.slice(1)}:</strong> ${value}
                         </div>
                     `;
-        }
-      });
+          }
+        },
+      );
 
       html += `</div></div>`;
     }
 
     // Work Experience
-    if (extractedData.experience && extractedData.experience.length > 0) {
+    if (
+      extractedData['experience'] &&
+      Array.isArray(extractedData['experience']) &&
+      (extractedData['experience'] as unknown[]).length > 0
+    ) {
+      const experienceArray = extractedData['experience'] as Experience[];
       html += `
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="mb-0"><i class="fas fa-briefcase"></i> Work Experience (${extractedData.experience.length} entries)</h6>
+                        <h6 class="mb-0"><i class="fas fa-briefcase"></i> Work Experience (${experienceArray.length} entries)</h6>
                         <button class="btn btn-sm btn-primary" onclick="app.importManager.applyExtractedData('experience')">Apply Work Experience</button>
                     </div>
             `;
 
-      extractedData.experience.forEach((exp: Experience, index: number) => {
+      experienceArray.forEach((exp: Experience, index: number) => {
         html += `
                     <div class="card mb-2">
                         <div class="card-body py-2">
@@ -258,16 +268,21 @@ export class ImportManager {
     }
 
     // Education
-    if (extractedData.education && extractedData.education.length > 0) {
+    if (
+      extractedData['education'] &&
+      Array.isArray(extractedData['education']) &&
+      (extractedData['education'] as unknown[]).length > 0
+    ) {
+      const educationArray = extractedData['education'] as Education[];
       html += `
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="mb-0"><i class="fas fa-graduation-cap"></i> Education (${extractedData.education.length} entries)</h6>
+                        <h6 class="mb-0"><i class="fas fa-graduation-cap"></i> Education (${educationArray.length} entries)</h6>
                         <button class="btn btn-sm btn-primary" onclick="app.importManager.applyExtractedData('education')">Apply Education</button>
                     </div>
             `;
 
-      extractedData.education.forEach((edu: Education, index: number) => {
+      educationArray.forEach((edu: Education, index: number) => {
         html += `
                     <div class="card mb-2">
                         <div class="card-body py-2">
@@ -282,16 +297,20 @@ export class ImportManager {
     }
 
     // Skills
-    if (extractedData.skills && Object.keys(extractedData.skills).length > 0) {
+    if (
+      extractedData['skills'] &&
+      Object.keys(extractedData['skills'] as Record<string, unknown>).length > 0
+    ) {
+      const skillsObj = extractedData['skills'] as Record<string, unknown>;
       html += `
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-2">
-                        <h6 class="mb-0"><i class="fas fa-cogs"></i> Skills (${Object.keys(extractedData.skills).length} categories)</h6>
+                        <h6 class="mb-0"><i class="fas fa-cogs"></i> Skills (${Object.keys(skillsObj).length} categories)</h6>
                         <button class="btn btn-sm btn-primary" onclick="app.importManager.applyExtractedData('skills')">Apply Skills</button>
                     </div>
             `;
 
-      Object.entries(extractedData.skills).forEach(([category, skills]) => {
+      Object.entries(skillsObj).forEach(([category, skills]) => {
         const skillsList = Array.isArray(skills) ? skills.join(', ') : skills;
         html += `
                     <div class="mb-2">
@@ -304,14 +323,14 @@ export class ImportManager {
     }
 
     // Professional Summary
-    if (extractedData.professionalSummary) {
+    if (extractedData['professionalSummary']) {
       html += `
                 <div class="mb-4">
                     <div class="d-flex justify-content-between align-items-center mb-2">
                         <h6 class="mb-0"><i class="fas fa-file-alt"></i> Professional Summary</h6>
                         <button class="btn btn-sm btn-primary" onclick="app.importManager.applyExtractedData('professionalSummary')">Apply Summary</button>
                     </div>
-                    <p class="text-muted">${extractedData.professionalSummary}</p>
+                    <p class="text-muted">${extractedData['professionalSummary']}</p>
                 </div>
             `;
     }
@@ -343,41 +362,49 @@ export class ImportManager {
 
     switch (section) {
       case 'personal':
-        if (this.extractedResumeData.personal) {
+        if (this.extractedResumeData['personal']) {
           // Merge personal data using the personal info manager
-          this.app.data.personal = this.app.managers.personal.mergePersonalData(
-            this.app.data.personal,
-            this.extractedResumeData.personal,
+          (this.app as any)['data']['personal'] = (this.app as any)['managers'][
+            'personal'
+          ].mergePersonalData(
+            (this.app as any)['data']['personal'],
+            this.extractedResumeData['personal'],
           );
-          this.app.populateFields();
+          (this.app as any)['populateFields']();
           showToast('Personal information applied!', 'success');
         }
         break;
 
       case 'experience':
-        if (this.extractedResumeData.experience) {
-          this.app.data.experience = [...this.extractedResumeData.experience];
-          renderExperienceEntries(this.app);
+        if (this.extractedResumeData['experience']) {
+          (this.app as any)['data']['experience'] = [
+            ...(this.extractedResumeData['experience'] as Experience[]),
+          ];
+          renderExperienceEntries(this.app as any);
           showToast('Work experience applied!', 'success');
         }
         break;
 
       case 'education':
-        if (this.extractedResumeData.education) {
-          this.app.data.education = [...this.extractedResumeData.education];
-          renderEducationEntries(this.app);
+        if (this.extractedResumeData['education']) {
+          (this.app as any)['data']['education'] = [
+            ...(this.extractedResumeData['education'] as Education[]),
+          ];
+          renderEducationEntries(this.app as any);
           showToast('Education applied!', 'success');
         }
         break;
 
       case 'skills':
-        if (this.extractedResumeData.skills) {
-          this.app.data.skills = { ...this.extractedResumeData.skills };
-          renderSkillsEntries(this.app);
+        if (this.extractedResumeData['skills']) {
+          (this.app as any)['data']['skills'] = {
+            ...(this.extractedResumeData['skills'] as Record<string, unknown>),
+          };
+          renderSkillsEntries(this.app as any);
 
           // Auto-clean all skills categories after import
           setTimeout(() => {
-            autoCleanAllSkills(this.app);
+            autoCleanAllSkills(this.app as any);
           }, 100); // Small delay to ensure DOM is ready
 
           showToast('Skills applied!', 'success');
@@ -385,8 +412,9 @@ export class ImportManager {
         break;
 
       case 'professionalSummary':
-        if (this.extractedResumeData.professionalSummary) {
-          this.app.data.professionalSummary = this.extractedResumeData.professionalSummary;
+        if (this.extractedResumeData['professionalSummary']) {
+          (this.app as any)['data']['professionalSummary'] =
+            this.extractedResumeData['professionalSummary'];
           showToast('Professional summary applied!', 'success');
         }
         break;
@@ -422,24 +450,28 @@ export class ImportManager {
     if (!extractedData) return;
 
     // Process personal data using the personal info manager
-    const extractedPersonal = { ...(extractedData.personal || {}) };
-    if (extractedPersonal.portfolio && !extractedPersonal.website) {
-      extractedPersonal.website = extractedPersonal.portfolio;
+    const extractedPersonal = { ...(extractedData['personal'] || {}) };
+    if ((extractedPersonal as any)['portfolio'] && !(extractedPersonal as any)['website']) {
+      (extractedPersonal as any)['website'] = (extractedPersonal as any)['portfolio'];
     }
 
     // For new profiles, use only the extracted data (don't merge with existing)
     // For existing profiles, merge with current data
     let newPersonal: PersonalInfo;
-    if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
+    if (
+      (this.app as any)['currentProfile'] &&
+      (this.app as any)['profiles'] &&
+      (this.app as any)['profiles'][(this.app as any)['currentProfile']]
+    ) {
       // Check if this is a newly created profile (no personal data yet)
-      const currentProfile = this.app.profiles[this.app.currentProfile];
+      const currentProfile = (this.app as any)['profiles'][(this.app as any)['currentProfile']];
       if (!currentProfile.personal || Object.keys(currentProfile.personal).length === 0) {
         // New profile - use extracted data directly
         newPersonal = { ...extractedPersonal };
       } else {
         // Existing profile - merge with current data
-        newPersonal = this.app.managers.personal.mergePersonalData(
-          this.app.data.personal,
+        newPersonal = (this.app as any)['managers']['personal'].mergePersonalData(
+          (this.app as any)['data']['personal'],
           extractedPersonal,
         );
       }
@@ -448,130 +480,188 @@ export class ImportManager {
       newPersonal = { ...extractedPersonal };
     }
 
-    this.app.data.personal = newPersonal;
-    if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-      this.app.profiles[this.app.currentProfile].personal = { ...newPersonal };
+    (this.app as any)['data']['personal'] = newPersonal;
+    if (
+      (this.app as any)['currentProfile'] &&
+      (this.app as any)['profiles'] &&
+      (this.app as any)['profiles'][(this.app as any)['currentProfile']]
+    ) {
+      (this.app as any)['profiles'][(this.app as any)['currentProfile']].personal = {
+        ...newPersonal,
+      };
     }
     if (
-      extractedData.personal &&
-      extractedData.personal.title &&
-      this.app.currentProfile &&
-      this.app.profiles[this.app.currentProfile]
+      extractedData['personal'] &&
+      (extractedData['personal'] as any)['title'] &&
+      (this.app as any)['currentProfile'] &&
+      (this.app as any)['profiles'] &&
+      (this.app as any)['profiles'][(this.app as any)['currentProfile']]
     ) {
-      this.app.profiles[this.app.currentProfile].name = extractedData.personal.title;
+      (this.app as any)['profiles'][(this.app as any)['currentProfile']].name = (
+        extractedData['personal'] as any
+      )['title'];
       const profileTitleElement = document.getElementById('profileTitle') as HTMLInputElement;
-      if (profileTitleElement) profileTitleElement.value = extractedData.personal.title;
+      if (profileTitleElement)
+        profileTitleElement.value = (extractedData['personal'] as any)['title'];
       const profileSelector = document.getElementById('profileSelector') as HTMLSelectElement;
       if (profileSelector) {
         const options = profileSelector.options;
         for (let i = 0; i < options.length; i++) {
-          if (options[i].value === this.app.currentProfile) {
-            options[i].text = extractedData.personal.title;
+          const option = options[i];
+          if (option && option.value === (this.app as any)['currentProfile']) {
+            option.text = (extractedData['personal'] as any)['title'];
           }
         }
       }
       const currentProfileName = document.getElementById('currentProfileName');
-      if (currentProfileName) currentProfileName.textContent = extractedData.personal.title;
+      if (currentProfileName)
+        currentProfileName.textContent = (extractedData['personal'] as any)['title'];
     }
-    if (extractedData.experience) {
-      this.app.data.experience = [...extractedData.experience];
-      if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-        this.app.profiles[this.app.currentProfile].experience = [...extractedData.experience];
+    if (Array.isArray(extractedData['experience'])) {
+      (this.app as any)['data']['experience'] = [...(extractedData['experience'] as any[])];
+      if (
+        (this.app as any)['currentProfile'] &&
+        (this.app as any)['profiles'] &&
+        (this.app as any)['profiles'][(this.app as any)['currentProfile']]
+      ) {
+        (this.app as any)['profiles'][(this.app as any)['currentProfile']].experience = [
+          ...(extractedData['experience'] as any[]),
+        ];
       }
     }
-    if (extractedData.education) {
-      this.app.data.education = [...extractedData.education];
-      if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-        this.app.profiles[this.app.currentProfile].education = [...extractedData.education];
+    if (Array.isArray(extractedData['education'])) {
+      (this.app as any)['data']['education'] = [...(extractedData['education'] as any[])];
+      if (
+        (this.app as any)['currentProfile'] &&
+        (this.app as any)['profiles'] &&
+        (this.app as any)['profiles'][(this.app as any)['currentProfile']]
+      ) {
+        (this.app as any)['profiles'][(this.app as any)['currentProfile']].education = [
+          ...(extractedData['education'] as any[]),
+        ];
       }
     }
-    if (extractedData.skills) {
-      this.app.data.skills = { ...extractedData.skills };
-      if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-        this.app.profiles[this.app.currentProfile].skills = { ...extractedData.skills };
+    if (extractedData['skills'] && typeof extractedData['skills'] === 'object') {
+      (this.app as any)['data']['skills'] = {
+        ...(extractedData['skills'] as Record<string, unknown>),
+      };
+      if (
+        (this.app as any)['currentProfile'] &&
+        (this.app as any)['profiles'] &&
+        (this.app as any)['profiles'][(this.app as any)['currentProfile']]
+      ) {
+        (this.app as any)['profiles'][(this.app as any)['currentProfile']].skills = {
+          ...(extractedData['skills'] as Record<string, unknown>),
+        };
       }
     }
-    if (extractedData.professionalSummary) {
-      this.app.data.professionalSummary = extractedData.professionalSummary;
-      if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-        this.app.profiles[this.app.currentProfile].professionalSummary =
-          extractedData.professionalSummary;
+    if (typeof extractedData['professionalSummary'] === 'string') {
+      (this.app as any)['data']['professionalSummary'] = extractedData['professionalSummary'];
+      if (
+        (this.app as any)['currentProfile'] &&
+        (this.app as any)['profiles'] &&
+        (this.app as any)['profiles'][(this.app as any)['currentProfile']]
+      ) {
+        (this.app as any)['profiles'][(this.app as any)['currentProfile']].professionalSummary =
+          extractedData['professionalSummary'];
       }
     }
-    this.app.populateFields();
-    this.app.updateProfileStats();
-    this.app.updateProfileDisplay();
+    (this.app as any)['populateFields']();
+    (this.app as any)['updateProfileStats']();
+    (this.app as any)['updateProfileDisplay']();
     if (
-      extractedData.professionalSummary &&
-      this.app.currentProfile &&
-      this.app.profiles[this.app.currentProfile]
+      typeof extractedData['professionalSummary'] === 'string' &&
+      (this.app as any)['currentProfile'] &&
+      (this.app as any)['profiles'] &&
+      (this.app as any)['profiles'][(this.app as any)['currentProfile']]
     ) {
-      this.app.profiles[this.app.currentProfile].description = extractedData.professionalSummary;
+      (this.app as any)['profiles'][(this.app as any)['currentProfile']].description =
+        extractedData['professionalSummary'];
     }
-    renderExperienceEntries(this.app);
-    renderEducationEntries(this.app);
-    renderSkillsEntries(this.app);
+    renderExperienceEntries(this.app as any);
+    renderEducationEntries(this.app as any);
+    renderSkillsEntries(this.app as any);
 
     // Auto-clean all skills categories after import
     setTimeout(() => {
-      autoCleanAllSkills(this.app);
+      autoCleanAllSkills(this.app as any);
     }, 100); // Small delay to ensure DOM is ready
   }
 
   updateProfileWithResumeData(extractedData: Record<string, unknown>): void {
-    if (!extractedData || !this.app.currentProfile || !this.app.profiles[this.app.currentProfile])
+    if (
+      !extractedData ||
+      !(this.app as any)['currentProfile'] ||
+      !(this.app as any)['profiles'] ||
+      !(this.app as any)['profiles'][(this.app as any)['currentProfile']]
+    )
       return;
 
-    const profile = this.app.profiles[this.app.currentProfile];
+    const profile = (this.app as any)['profiles'][(this.app as any)['currentProfile']];
     let hasChanges = false;
 
     // Update Personal Information (only if data exists)
-    if (extractedData.personal) {
-      const extractedPersonal = { ...extractedData.personal };
-      if (extractedPersonal.portfolio && !extractedPersonal.website) {
-        extractedPersonal.website = extractedPersonal.portfolio;
+    if (extractedData['personal']) {
+      const extractedPersonal = { ...(extractedData['personal'] as Record<string, unknown>) };
+      if ((extractedPersonal as any)['portfolio'] && !(extractedPersonal as any)['website']) {
+        (extractedPersonal as any)['website'] = (extractedPersonal as any)['portfolio'];
       }
 
       // Use the personal info manager to merge data
-      const mergedPersonal = this.app.managers.personal.mergePersonalData(
-        this.app.data.personal || {},
+      const mergedPersonal = (this.app as any)['managers']['personal'].mergePersonalData(
+        (this.app as any)['data']['personal'] || {},
         profile.personal || {},
         extractedPersonal,
       );
 
       if (Object.keys(mergedPersonal).length > 0) {
-        this.app.data.personal = mergedPersonal;
+        (this.app as any)['data']['personal'] = mergedPersonal;
         profile.personal = { ...mergedPersonal };
         hasChanges = true;
       }
     }
 
     // Update Experience (replace if data exists)
-    if (extractedData.experience && extractedData.experience.length > 0) {
-      this.app.data.experience = [...extractedData.experience];
-      profile.experience = [...extractedData.experience];
+    if (
+      Array.isArray(extractedData['experience']) &&
+      (extractedData['experience'] as any[]).length > 0
+    ) {
+      (this.app as any)['data']['experience'] = [...(extractedData['experience'] as any[])];
+      profile.experience = [...(extractedData['experience'] as any[])];
       hasChanges = true;
     }
 
     // Update Education (replace if data exists)
-    if (extractedData.education && extractedData.education.length > 0) {
-      this.app.data.education = [...extractedData.education];
-      profile.education = [...extractedData.education];
+    if (
+      Array.isArray(extractedData['education']) &&
+      (extractedData['education'] as any[]).length > 0
+    ) {
+      (this.app as any)['data']['education'] = [...(extractedData['education'] as any[])];
+      profile.education = [...(extractedData['education'] as any[])];
       hasChanges = true;
     }
 
     // Update Skills (replace if data exists)
-    if (extractedData.skills && Object.keys(extractedData.skills).length > 0) {
-      this.app.data.skills = { ...extractedData.skills };
-      profile.skills = { ...extractedData.skills };
+    if (
+      extractedData['skills'] &&
+      typeof extractedData['skills'] === 'object' &&
+      Object.keys(extractedData['skills'] as Record<string, unknown>).length > 0
+    ) {
+      (this.app as any)['data']['skills'] = {
+        ...(extractedData['skills'] as Record<string, unknown>),
+      };
+      profile.skills = { ...(extractedData['skills'] as Record<string, unknown>) };
       hasChanges = true;
     }
 
     // Update Professional Summary (only if data exists)
-    if (extractedData.professionalSummary && extractedData.professionalSummary.trim() !== '') {
-      this.app.data.professionalSummary = extractedData.professionalSummary;
-      profile.professionalSummary = extractedData.professionalSummary;
-      profile.description = extractedData.professionalSummary;
+    if (
+      typeof extractedData['professionalSummary'] === 'string' &&
+      extractedData['professionalSummary'].trim() !== ''
+    ) {
+      (this.app as any)['data']['professionalSummary'] = extractedData['professionalSummary'];
+      profile.professionalSummary = extractedData['professionalSummary'];
+      profile.description = extractedData['professionalSummary'];
       hasChanges = true;
     }
 
@@ -580,23 +670,23 @@ export class ImportManager {
       profile.lastModified = getCurrentIsoTimestamp();
 
       // Save and update UI
-      this.app.managers.profile.saveToLocalStorage();
-      this.app.populateFields();
-      this.app.updateProfileStats();
-      this.app.updateProfileDisplay();
+      (this.app as any)['managers']['profile'].saveToLocalStorage();
+      (this.app as any)['populateFields']();
+      (this.app as any)['updateProfileStats']();
+      (this.app as any)['updateProfileDisplay']();
 
       // Ensure all section pages are updated
-      renderExperienceEntries(this.app);
-      renderEducationEntries(this.app);
-      renderSkillsEntries(this.app);
+      renderExperienceEntries(this.app as any);
+      renderEducationEntries(this.app as any);
+      renderSkillsEntries(this.app as any);
 
       // Auto-clean all skills categories after import
       setTimeout(() => {
-        autoCleanAllSkills(this.app);
+        autoCleanAllSkills(this.app as any);
       }, 100); // Small delay to ensure DOM is ready
 
-      this.app.updateDataPreview();
-      this.app.updateExportPreview();
+      (this.app as any)['updateDataPreview']();
+      (this.app as any)['updateExportPreview']();
     }
   }
 
@@ -617,20 +707,21 @@ export class ImportManager {
           suggestedName,
         );
         let counter = 1;
-        while (this.app.profiles && this.app.profiles[uniqueName]) {
-          uniqueName = `${getProfileTitleFromExtractedData(this._pendingExtractedData, suggestedName)} (${counter})`;
+        while (this.app['profiles'] && this.app['profiles'][uniqueName]) {
+          uniqueName = `${suggestedName} (${counter})`;
           counter++;
         }
-        this.app.profiles[uniqueName] = {
+
+        this.app['profiles'][uniqueName] = {
           name: uniqueName,
-          personal: ensureObject(this._pendingExtractedData.personal),
-          experience: ensureArray(this._pendingExtractedData.experience),
-          education: ensureArray(this._pendingExtractedData.education),
-          skills: ensureObject(this._pendingExtractedData.skills),
-          professionalSummary: this._pendingExtractedData.professionalSummary || '',
+          personal: ensureObject(this._pendingExtractedData['personal']),
+          experience: ensureArray(this._pendingExtractedData['experience']),
+          education: ensureArray(this._pendingExtractedData['education']),
+          skills: ensureObject(this._pendingExtractedData['skills']),
+          professionalSummary: this._pendingExtractedData['professionalSummary'] || '',
           createdAt: getCurrentIsoTimestamp(),
           lastModified: getCurrentIsoTimestamp(),
-        };
+        } as ProfileData;
         this.app.currentProfile = uniqueName;
         if (this.app.managers && this.app.managers.profile) {
           this.app.managers.profile.saveToLocalStorage();

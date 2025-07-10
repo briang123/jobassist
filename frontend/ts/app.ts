@@ -142,7 +142,7 @@ class JobAutoFiller {
     addInitialEducation(this as any);
 
     // Set up global app instance
-    window.app = appInstance;
+    window.app = appInstance as any;
   }
 
   createAppProxyHandler(): ProxyHandler<JobAutoFiller> {
@@ -381,7 +381,7 @@ class JobAutoFiller {
 
   init(): void {
     try {
-      this.isInitializing = true;
+      this['isInitializing'] = true;
 
       // Initialize UI components
       initializeBackToTop();
@@ -397,7 +397,7 @@ class JobAutoFiller {
       // Bind events
       const eventBindingManager = this.managers.getManager('eventBinding') as EventBindingManager;
       if (eventBindingManager) {
-        eventBindingManager.bindEvents();
+        eventBindingManager.bindAllEvents();
       }
 
       // Initialize managers
@@ -416,12 +416,12 @@ class JobAutoFiller {
       addInitialExperience(this as unknown as Record<string, unknown>);
       addInitialEducation(this as unknown as Record<string, unknown>);
 
-      this.isInitializing = false;
+      this['isInitializing'] = false;
       showToast('Application initialized successfully!', 'success');
     } catch (error) {
       console.error('Failed to initialize application:', error);
       showToast('Failed to initialize application', 'error');
-      this.isInitializing = false;
+      this['isInitializing'] = false;
     }
   }
 
