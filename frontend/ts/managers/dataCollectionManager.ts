@@ -1,6 +1,6 @@
 // Data collection manager for the app
 
-import { showToast } from '@utils/ui';
+import { showToast } from '../index';
 
 export class DataCollectionManager {
   private app: Record<string, unknown>;

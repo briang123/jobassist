@@ -8,8 +8,7 @@ import type {
   SkillsData,
   UnemploymentData,
 } from '@app-types/data';
-import { showToast } from '@utils/ui';
-import { getCurrentIsoTimestamp, isCheckedById, isCheckedInArray } from '@utils/utils';
+import { getCurrentIsoTimestamp, isCheckedById, isCheckedInArray, showToast } from '../index';
 
 interface ExportOptions {
   personal: boolean;

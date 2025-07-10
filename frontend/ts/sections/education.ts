@@ -1,8 +1,8 @@
 // Education management module
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
-import { Education } from '@app-types/data';
-import { showToast } from '@utils/ui';
+import type { Education } from '@app-types/data';
+import { showToast } from '../index';
 
 // Type for the app instance
 type AppInstance = {

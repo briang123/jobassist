@@ -1,26 +1,10 @@
 // Cover letter manager for the app
 
-import type { Experience, PersonalInfo, SkillsData } from '@app-types/data';
-import { PlaceholderAutocomplete } from '@utils/autocomplete';
-import { showToast } from '@utils/ui';
-import { getCurrentIsoTimestamp } from '@utils/utils';
+import type { CoverLetter } from '@app-types/data';
+import { getCurrentIsoTimestamp, PlaceholderAutocomplete, showToast } from '../index';
 
-interface CoverLetter {
-  name: string;
-  placeholderContent: string;
-  valueContent: string;
-  createdAt: string;
-  lastModified: string;
-}
-
-interface CoverLetterTemplate {
-  name: string;
-  content: string;
-  createdAt: string;
-  lastModified: string;
-  isDefault?: boolean;
-  description?: string;
-}
+// Type for cover letter template
+type CoverLetterTemplate = CoverLetter;
 
 interface PlaceholderReplacements {
   [key: string]: string;
@@ -317,7 +301,7 @@ export class CoverLetterManager {
 
     // Calculate experience durations
     if (profileData.experience && Array.isArray(profileData.experience)) {
-      profileData.experience.forEach((exp: Experience, index: number) => {
+      profileData.experience.forEach((exp: any, index: number) => {
         const duration = this.calculateDuration(exp.startDate, exp.endDate);
         replacements[`{{experience.${index}.duration}}`] = duration;
       });
@@ -350,7 +334,7 @@ export class CoverLetterManager {
     }
   }
 
-  calculateTotalExperience(experiences: Experience[]): string {
+  calculateTotalExperience(experiences: any[]): string {
     if (!experiences || experiences.length === 0) return '0 years';
 
     let totalDays = 0;
@@ -374,7 +358,7 @@ export class CoverLetterManager {
     return `${years} years`;
   }
 
-  formatAddress(personal: PersonalInfo): string {
+  formatAddress(personal: any): string {
     const parts = [];
     if (personal.address) parts.push(personal.address);
     if (personal.city) parts.push(personal.city);
@@ -383,7 +367,7 @@ export class CoverLetterManager {
     return parts.join(', ');
   }
 
-  formatContact(personal: PersonalInfo): string {
+  formatContact(personal: any): string {
     const parts = [];
     if (personal.email) parts.push(personal.email);
     if (personal.phone) parts.push(personal.phone);
@@ -578,7 +562,7 @@ export class CoverLetterManager {
     return keywords;
   }
 
-  findMatchingSkills(skills: SkillsData, jobKeywords: JobKeywords): MatchingSkills {
+  findMatchingSkills(skills: any, jobKeywords: JobKeywords): MatchingSkills {
     const matchingSkills: MatchingSkills = {
       technical: [],
       soft: [],
@@ -763,7 +747,7 @@ Best regards,
     ) {
       const profile = this.app.profiles[this.app.currentProfile];
       if (profile.experience) {
-        profile.experience.forEach((exp: Experience, index: number) => {
+        profile.experience.forEach((exp: any, index: number) => {
           placeholders.push(`{{experience.${index}.jobTitle}}`);
           placeholders.push(`{{experience.${index}.company}}`);
           placeholders.push(`{{experience.${index}.duration}}`);
@@ -805,7 +789,7 @@ Best regards,
     ) {
       const profile = this.app.profiles[this.app.currentProfile] as any;
       if (profile && profile.experience) {
-        profile.experience.forEach((exp: Experience, index: number) => {
+        profile.experience.forEach((exp: any, index: number) => {
           values[`{{experience.${index}.jobTitle}}`] = exp.jobTitle;
           values[`{{experience.${index}.company}}`] = exp.company;
           values[`{{experience.${index}.duration}}`] = this.calculateDuration(

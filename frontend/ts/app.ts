@@ -10,15 +10,16 @@ import type {
   UnemploymentData,
 } from '@app-types/data';
 import type { Manager } from '@app-types/managers';
-import { ManagerRegistry } from '@managers';
-import { addInitialEducation, addInitialExperience } from '@sections';
 import {
   addCopyButtonsToTextareas,
+  addInitialEducation,
+  addInitialExperience,
   copyToClipboard,
   initializeBackToTop,
   initializeResponsiveNavigation,
+  ManagerRegistry,
   showToast,
-} from '@utils';
+} from './index';
 
 // Import all manager classes
 import { CoverLetterManager } from './managers/coverLetterManager';

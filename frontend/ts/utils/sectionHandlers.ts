@@ -1,20 +1,19 @@
 // Section handlers for the app
 
-import { addEducationEntry, removeEducationEntry } from '@sections/education';
 import {
+  addEducationEntry,
   addExperienceEntry,
+  addSkillCategory,
   moveExperienceDown,
   moveExperienceUp,
-  removeExperienceEntry,
-  renderExperienceEntries,
-  toggleCurrentJob,
-} from '@sections/experience';
-import {
-  addSkillCategory,
   moveSkillCategoryDown,
   moveSkillCategoryUp,
+  removeEducationEntry,
+  removeExperienceEntry,
   removeSkillCategory,
-} from '@sections/skills';
+  renderExperienceEntries,
+  toggleCurrentJob,
+} from '../index';
 
 // Type declarations for the global app instance
 declare global {

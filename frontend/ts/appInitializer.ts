@@ -1,5 +1,5 @@
 // App initialization and global handler setup
-import { attachSectionHandlers, handleResumeImportChoice } from '@utils/index';
+import { attachSectionHandlers, handleResumeImportChoice } from './utils/sectionHandlers.js';
 
 // Type for the JobAutoFiller class constructor
 type JobAutoFillerConstructor = new () => any;

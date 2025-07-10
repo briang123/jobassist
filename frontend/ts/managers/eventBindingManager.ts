@@ -1,6 +1,6 @@
 // Event binding manager for the app
 
-import { showToast } from '@utils/ui';
+import { showToast } from '../index';
 
 export class EventBindingManager {
   private app: Record<string, unknown>;

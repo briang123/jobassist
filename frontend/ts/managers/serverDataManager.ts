@@ -1,4 +1,4 @@
-import { showToast } from '@utils/ui';
+import { showToast } from '../index';
 
 interface ServerData {
   data?: Record<string, unknown>;

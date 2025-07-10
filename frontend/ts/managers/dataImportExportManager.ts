@@ -1,7 +1,7 @@
 // Data import/export manager for the app
 
 import type { ProfileData } from '@app-types/data';
-import { showToast } from '@utils/ui';
+import { showToast } from '../index';
 
 interface ImportData {
   data?: Record<string, unknown>;

@@ -1,7 +1,7 @@
 // Government questions section handler
 
-import { GovernmentData } from '@app-types/data';
-import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '@utils/constants';
+import type { GovernmentData } from '@app-types/data';
+import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '../index';
 
 // Type definitions for government questions
 interface GovernmentCategoryData {

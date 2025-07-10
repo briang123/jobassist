@@ -9,13 +9,13 @@ export { JobAutoFiller };
 export { initializeApp, initializeAppWithHandlers };
 
 // Export all utilities
-export * from '@utils/index';
+export * from './utils/index.js';
 
 // Export all managers
-export * from '@managers/index';
+export * from './managers/index.js';
 
 // Export all sections
-export * from '@sections/index';
+export * from './sections/index.js';
 
 // Default export for easy importing
 export default JobAutoFiller;

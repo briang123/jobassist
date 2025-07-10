@@ -1,11 +1,15 @@
 // Import manager for the app
 
 import type { Education, Experience, PersonalInfo } from '@app-types/data';
-import { renderEducationEntries } from '@sections/education';
-import { renderExperienceEntries } from '@sections/experience';
-import { autoCleanAllSkills, renderSkillsEntries } from '@sections/skills';
-import { showToast } from '@utils/ui';
-import { getCurrentIsoTimestamp, getProfileTitleFromExtractedData } from '@utils/utils';
+import {
+  autoCleanAllSkills,
+  getCurrentIsoTimestamp,
+  getProfileTitleFromExtractedData,
+  renderEducationEntries,
+  renderExperienceEntries,
+  renderSkillsEntries,
+  showToast,
+} from '../index';
 
 /**
  * Ensure a value is an object, returning an empty object if not

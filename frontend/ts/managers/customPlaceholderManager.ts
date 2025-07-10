@@ -1,4 +1,4 @@
-import { showToast } from '@utils/ui';
+import { showToast } from '../index';
 
 export class CustomPlaceholderManager {
   private app: Record<string, unknown>;

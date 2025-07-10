@@ -1,16 +1,10 @@
 // Custom fields manager for the app
 
-import { showToast } from '@utils/ui';
-import { getCurrentIsoTimestamp } from '@utils/utils';
+import type { CustomField } from '@app-types/data';
+import { getCurrentIsoTimestamp, showToast } from '../index';
 
-interface CustomFieldData {
-  name: string;
-  description: string;
-  value: string;
-  order: number;
-  createdAt: string;
-  lastModified: string;
-}
+// Type alias for backward compatibility
+type CustomFieldData = CustomField;
 
 interface FieldEntry {
   id: string;

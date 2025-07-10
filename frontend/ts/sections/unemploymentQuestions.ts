@@ -1,7 +1,7 @@
 // Unemployment questions section handler
 
-import { UnemploymentData } from '@app-types/data';
-import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from '@utils/constants';
+import type { UnemploymentData } from '@app-types/data';
+import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from '../index';
 
 // Type definitions for unemployment questions
 interface UnemploymentCategoryData {

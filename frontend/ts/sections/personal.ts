@@ -1,8 +1,7 @@
 // Personal information section handler
 
-import { PersonalInfo } from '@app-types/data';
-import { PERSONAL_FIELD_IDS } from '@utils/constants';
-import { getFieldValue, populateFieldsFromObject } from '@utils/utils';
+import type { PersonalInfo } from '@app-types/data';
+import { PERSONAL_FIELD_IDS, getFieldValue, populateFieldsFromObject } from '../index';
 
 /**
  * Personal Information Manager

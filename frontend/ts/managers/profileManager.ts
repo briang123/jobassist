@@ -1,7 +1,7 @@
 // Profile manager for the app
 
 import type { Education, Experience, PersonalInfo, ProfileData, SkillsData } from '@app-types/data';
-import { getCurrentIsoTimestamp } from '@utils/utils';
+import { getCurrentIsoTimestamp } from '../index';
 
 interface Profile {
   name: string;
