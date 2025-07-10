@@ -220,10 +220,14 @@ class JobAutoFiller {
 
         if (delegatedMethods[prop as string]) {
           const managerName = delegatedMethods[prop as string];
-          const manager = target.managers.getManager(managerName);
-          return function (...args: unknown[]) {
-            return callManagerMethod(manager, prop as string, args);
-          };
+          if (managerName) {
+            const manager = target.managers.getManager(managerName);
+            if (manager) {
+              return function (...args: unknown[]) {
+                return callManagerMethod(manager as any, prop as string, args);
+              };
+            }
+          }
         }
 
         // Return undefined for non-existent properties
@@ -250,11 +254,15 @@ class JobAutoFiller {
       // For cover letters/templates, the first argument is 'coverletter' or 'template'
       if (args[0] === 'coverletter' || args[0] === 'template') {
         const manager = target.managers.getManager('coverLetter');
-        return callManagerMethod(manager, prop, args);
+        if (manager) {
+          return callManagerMethod(manager as any, prop, args);
+        }
       } else {
         // Otherwise, assume customFields
         const manager = target.managers.getManager('customFields');
-        return callManagerMethod(manager, prop, args);
+        if (manager) {
+          return callManagerMethod(manager as any, prop, args);
+        }
       }
     };
   }
