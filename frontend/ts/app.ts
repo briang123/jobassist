@@ -4,12 +4,12 @@ import type {
   Education,
   Experience,
   GovernmentData,
+  Manager,
   PersonalInfo,
   ProfileData,
   SkillsData,
   UnemploymentData,
-} from '@app-types/data';
-import type { Manager } from '@app-types/managers';
+} from '../types/index';
 import {
   addCopyButtonsToTextareas,
   addInitialEducation,
