@@ -204,13 +204,13 @@ As an AI agent expert in JavaScript to TypeScript migrations, you are instructed
   - [x] Type experience entry functions
   - [x] Add proper DOM manipulation types
   - [x] Type reordering operations
-- [ ] Convert `sections/education.ts` to TypeScript
-  - [ ] Type education entry functions
-  - [ ] Add proper form validation types
-- [ ] Convert `sections/skills.ts` to TypeScript
-  - [ ] Type skills category operations
-  - [ ] Add proper text processing types
-  - [ ] Type skill validation methods
+- [x] Convert `sections/education.ts` to TypeScript
+  - [x] Type education entry functions
+  - [x] Add proper form validation types
+- [x] Convert `sections/skills.ts` to TypeScript
+  - [x] Type skills category operations
+  - [x] Add proper text processing types
+  - [x] Type skill validation methods
 
 ### Question Management
 
