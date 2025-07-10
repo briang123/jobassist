@@ -7,7 +7,7 @@ type JobAutoFillerConstructor = new () => any;
 // Extend Window interface to include app and global handlers
 declare global {
   interface Window {
-    app: any;
+    app: Record<string, unknown>;
     handleResumeImportChoice: (action: string) => void;
   }
 }

@@ -338,20 +338,20 @@ export class ExportManager {
     };
     Object.entries((this.app as any).profiles).forEach(([profileName, profile]) => {
       chromeExtensionData.profiles[profileName] = {
-        name: profile.name,
-        description: profile.description || '',
-        experience: profile.experience || [],
-        skills: profile.skills || {},
-        professionalSummary: profile.professionalSummary || '',
-        resumeFiles: profile.resumeFiles
-          ? profile.resumeFiles.map((file: any) => ({
+        name: (profile as any).name,
+        description: (profile as any).description || '',
+        experience: (profile as any).experience || [],
+        skills: (profile as any).skills || {},
+        professionalSummary: (profile as any).professionalSummary || '',
+        resumeFiles: (profile as any).resumeFiles
+          ? (profile as any).resumeFiles.map((file: any) => ({
               filename: file.filename,
               originalName: file.originalName,
               downloadUrl: `/download-resume-file/${file.filename}`,
             }))
           : [],
-        createdAt: profile.createdAt,
-        lastModified: profile.lastModified,
+        createdAt: (profile as any).createdAt,
+        lastModified: (profile as any).lastModified,
       };
     });
     const blob = new Blob([JSON.stringify(chromeExtensionData, null, 2)], {

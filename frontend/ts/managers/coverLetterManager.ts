@@ -803,8 +803,8 @@ Best regards,
       this.app.profiles &&
       this.app.profiles[this.app.currentProfile]
     ) {
-      const profile = this.app.profiles[this.app.currentProfile];
-      if (profile.experience) {
+      const profile = this.app.profiles[this.app.currentProfile] as any;
+      if (profile && profile.experience) {
         profile.experience.forEach((exp: Experience, index: number) => {
           values[`{{experience.${index}.jobTitle}}`] = exp.jobTitle;
           values[`{{experience.${index}.company}}`] = exp.company;
