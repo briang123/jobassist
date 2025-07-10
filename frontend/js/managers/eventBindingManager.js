@@ -16,6 +16,7 @@ export class EventBindingManager {
     this.bindProfileFields();
     this.bindExperienceManagement();
     this.setupAutoSave();
+    this.setupUrlNavigation();
   }
 
   bindTabNavigation() {
@@ -250,6 +251,48 @@ export class EventBindingManager {
       collapseBtn.addEventListener('click', () => {
         if (this.app.lastJsonTree) jsonview.collapse(this.app.lastJsonTree);
       });
+    }
+  }
+
+  /**
+   * Setup URL hash-based navigation
+   * Handles page reloads and hash changes to restore the correct tab
+   */
+  setupUrlNavigation() {
+    // Handle initial page load with hash
+    this.navigateToHash();
+
+    // Listen for hash changes
+    window.addEventListener('hashchange', () => {
+      this.navigateToHash();
+    });
+  }
+
+  /**
+   * Navigate to the tab specified in the URL hash
+   */
+  navigateToHash() {
+    const hash = window.location.hash.substring(1); // Remove the # symbol
+    if (hash) {
+      // Check if the hash corresponds to a valid tab
+      const validTabs = [
+        'profiles',
+        'personal',
+        'experience',
+        'education',
+        'skills',
+        'compliance',
+        'unemployment',
+        'custom',
+        'coverletters',
+        'import',
+        'export',
+        'bookmarklets',
+      ];
+
+      if (validTabs.includes(hash)) {
+        this.app.switchTab(hash);
+      }
     }
   }
 }
