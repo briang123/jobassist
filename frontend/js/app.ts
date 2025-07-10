@@ -1,0 +1,549 @@
+import {
+  addCopyButtonsToTextareas,
+  addInitialEducation,
+  addInitialExperience,
+  callManagerMethod,
+  copyToClipboard,
+  CoverLetterManager,
+  CustomFieldsManager,
+  CustomPlaceholderManager,
+  DataCollectionManager,
+  DataImportExportManager,
+  EventBindingManager,
+  ExportManager,
+  GovernmentQuestionsManager,
+  ImportManager,
+  initializeBackToTop,
+  initializeResponsiveNavigation,
+  ManagerRegistry,
+  PersonalInfoManager,
+  ProfileManager,
+  ProfileOperations,
+  ServerDataManager,
+  showToast,
+  UIUpdateCoordinator,
+  UIUpdateManager,
+  UnemploymentQuestionsManager,
+} from './index.js';
+
+// Type definitions for the main application
+interface AppData {
+  personal: Record<string, any>;
+  experience: any[];
+  education: any[];
+  skills: Record<string, any>;
+  compliance: Record<string, any>;
+  government: Record<string, any>;
+  unemployment: Record<string, any>;
+  custom: Record<string, any>;
+}
+
+interface DelegatedMethods {
+  [key: string]: string;
+}
+
+// Extend Window interface to include app
+declare global {
+  interface Window {
+    app: JobAutoFiller;
+  }
+}
+
+class JobAutoFiller {
+  public data: AppData;
+  public managers: ManagerRegistry;
+  public lastJsonTree: any;
+  public isInitializing: boolean;
+
+  constructor() {
+    this.data = {
+      personal: {},
+      experience: [],
+      education: [],
+      skills: {},
+      compliance: {},
+      government: {},
+      unemployment: {},
+      custom: {},
+    };
+
+    // Initialize manager registry
+    this.managers = new ManagerRegistry(this);
+
+    // Create a Proxy for the entire app instance to handle method delegation
+    const appInstance = new Proxy(this, this.createAppProxyHandler());
+
+    // Register managers - pass appInstance to managers that need it
+    this.managers.registerManager('profile', new ProfileManager());
+    this.managers.registerManager('personal', new PersonalInfoManager());
+    this.managers.registerManager('government', new GovernmentQuestionsManager());
+    this.managers.registerManager('unemployment', new UnemploymentQuestionsManager());
+    this.managers.registerManager('customFields', new CustomFieldsManager());
+    this.managers.registerManager('coverLetter', new CoverLetterManager(appInstance));
+    this.managers.registerManager('import', new ImportManager(appInstance));
+    this.managers.registerManager('export', new ExportManager(appInstance));
+    this.managers.registerManager('dataCollection', new DataCollectionManager(appInstance));
+    this.managers.registerManager('dataImportExport', new DataImportExportManager(appInstance));
+    this.managers.registerManager('eventBinding', new EventBindingManager(appInstance));
+    this.managers.registerManager('uiUpdate', new UIUpdateManager(appInstance));
+    this.managers.registerManager('uiUpdateCoordinator', new UIUpdateCoordinator(appInstance));
+    this.managers.registerManager('serverData', new ServerDataManager(appInstance));
+    this.managers.registerManager('customPlaceholder', new CustomPlaceholderManager(appInstance));
+    this.managers.registerManager('profileOperations', new ProfileOperations(appInstance));
+
+    this.lastJsonTree = null;
+    this.isInitializing = true;
+    window.app = appInstance;
+
+    this.init();
+
+    return appInstance;
+  }
+
+  createAppProxyHandler(): ProxyHandler<JobAutoFiller> {
+    return {
+      get: (target: JobAutoFiller, prop: string | symbol) => {
+        try {
+          // If the property exists on the target itself, return it
+          if (prop in target) {
+            return (target as any)[prop];
+          }
+
+          // Special handling for editItem and duplicateItem
+          if (prop === 'editItem' || prop === 'duplicateItem') {
+            return this.createTypeBasedDelegator(target, prop as string);
+          }
+
+          // Handle method delegation - check if this is a method call that should be delegated
+          const delegatedMethods: DelegatedMethods = {
+            // Import/Export methods
+            importProfileData: 'dataImportExport',
+            uploadData: 'dataImportExport',
+            uploadFile: 'import',
+            storeResumeFile: 'import',
+            displayExtractedDataPreview: 'import',
+            applyExtractedData: 'import',
+            applyAllExtractedData: 'import',
+            clearExtractedDataPreview: 'import',
+            applyExtractedResumeData: 'import',
+            updateProfileWithResumeData: 'import',
+
+            // Server data methods
+            saveDataToServer: 'serverData',
+            loadDataFromServer: 'serverData',
+            loadSpecificFile: 'serverData',
+
+            // Data collection methods
+            collectData: 'dataCollection',
+            saveToLocalStorage: 'dataCollection',
+            loadFromLocalStorage: 'dataCollection',
+
+            // UI update methods
+            updateDataPreview: 'uiUpdate',
+            populateFields: 'uiUpdate',
+            updateProfileDisplay: 'uiUpdate',
+            updateProfileStats: 'uiUpdate',
+            populateProfileSelector: 'uiUpdate',
+            switchTab: 'uiUpdate',
+            addCopyButtonsToTextareas: 'uiUpdate',
+            copyToClipboard: 'uiUpdate',
+
+            // Export methods
+            populateExportProfileSelector: 'export',
+            updateExportPreview: 'export',
+
+            // Custom placeholder methods
+            showAddCustomPlaceholderDialog: 'customPlaceholder',
+            showManageCustomPlaceholdersDialog: 'customPlaceholder',
+
+            // Cover letter methods
+            createCoverLetter: 'coverLetter',
+            createCoverLetterFromTemplate: 'coverLetter',
+            createTemplate: 'coverLetter',
+            toggleDefaultTemplate: 'coverLetter',
+            removeTemplate: 'coverLetter',
+            saveAsTemplate: 'coverLetter',
+            removeCoverLetter: 'coverLetter',
+            duplicateCoverLetter: 'coverLetter',
+            refreshCoverLetterData: 'coverLetter',
+            refreshAllCoverLetters: 'coverLetter',
+            showPreview: 'coverLetter',
+            showEdit: 'coverLetter',
+            copyToClipboard: 'coverLetter',
+            showPlaceholderPreview: 'coverLetter',
+            handleCoverLetterEditorKeydown: 'coverLetter',
+            handleCoverLetterEditorInput: 'coverLetter',
+            handleCoverLetterEditorKeyup: 'coverLetter',
+
+            // Custom field methods
+            addCustomField: 'customFields',
+            removeCustomField: 'customFields',
+            editCustomFieldName: 'customFields',
+            editCustomFieldDescription: 'customFields',
+            moveCustomFieldUp: 'customFields',
+            moveCustomFieldDown: 'customFields',
+            createCustomField: 'customFields',
+            moveCustomFieldDownUI: 'customFields',
+            moveCustomFieldUpUI: 'customFields',
+            removeCustomFieldUI: 'customFields',
+
+            // Profile operations methods
+            createProfile: 'profileOperations',
+            duplicateProfile: 'profileOperations',
+            deleteProfile: 'profileOperations',
+            switchProfile: 'profileOperations',
+
+            // UI Update Coordinator methods
+            updateProfileUI: 'uiUpdateCoordinator',
+            updateDataUI: 'uiUpdateCoordinator',
+            updateFormUI: 'uiUpdateCoordinator',
+          };
+
+          if (delegatedMethods[prop as string]) {
+            const managerName = delegatedMethods[prop as string];
+            const manager = target.managers.getManager(managerName);
+            return function (...args: any[]) {
+              return callManagerMethod(manager, prop as string, args);
+            };
+          }
+
+          // Return undefined for non-existent properties
+          return undefined;
+        } catch (error) {
+          console.error('Error in proxy get handler:', error);
+          return undefined;
+        }
+      },
+
+      set: (target: JobAutoFiller, prop: string | symbol, value: any) => {
+        try {
+          (target as any)[prop] = value;
+          return true;
+        } catch (error) {
+          console.error('Error in proxy set handler:', error);
+          return false;
+        }
+      },
+
+      has: (target: JobAutoFiller, prop: string | symbol) => {
+        return prop in target;
+      },
+    };
+  }
+
+  createTypeBasedDelegator(target: JobAutoFiller, prop: string) {
+    return function (...args: any[]) {
+      try {
+        // For cover letters/templates, the first argument is 'coverletter' or 'template'
+        if (args[0] === 'coverletter' || args[0] === 'template') {
+          const manager = target.managers.getManager('coverLetter');
+          return callManagerMethod(manager, prop, args);
+        }
+
+        // For custom fields, the first argument is 'customfield'
+        if (args[0] === 'customfield') {
+          const manager = target.managers.getManager('customFields');
+          return callManagerMethod(manager, prop, args);
+        }
+
+        // Default to cover letter manager for other cases
+        const manager = target.managers.getManager('coverLetter');
+        return callManagerMethod(manager, prop, args);
+      } catch (error) {
+        console.error('Error in type-based delegator:', error);
+        showToast('An error occurred while processing the request', 'error');
+      }
+    };
+  }
+
+  // Getter for profiles
+  get profiles(): Record<string, any> {
+    try {
+      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      return profileManager ? profileManager.getProfiles() : {};
+    } catch (error) {
+      console.error('Error getting profiles:', error);
+      return {};
+    }
+  }
+
+  // Getter for current profile
+  get currentProfile(): string | null {
+    try {
+      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      return profileManager ? profileManager.getCurrentProfile() : null;
+    } catch (error) {
+      console.error('Error getting current profile:', error);
+      return null;
+    }
+  }
+
+  // Setter for current profile
+  set currentProfile(val: string) {
+    try {
+      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      if (profileManager) {
+        profileManager.switchProfile(val);
+      }
+    } catch (error) {
+      console.error('Error setting current profile:', error);
+    }
+  }
+
+  // Getter for custom fields
+  get customFields(): Record<string, any> {
+    try {
+      const customFieldsManager = this.managers.getManager('customFields') as CustomFieldsManager;
+      return customFieldsManager ? customFieldsManager.getAllCustomFields() : {};
+    } catch (error) {
+      console.error('Error getting custom fields:', error);
+      return {};
+    }
+  }
+
+  // Getter for custom data
+  get customData(): Record<string, any> {
+    try {
+      const customFieldsManager = this.managers.getManager('customFields') as CustomFieldsManager;
+      return customFieldsManager ? customFieldsManager.getCustomFieldsData() : {};
+    } catch (error) {
+      console.error('Error getting custom data:', error);
+      return {};
+    }
+  }
+
+  // Getter for cover letters
+  get coverLetters(): Record<string, any> {
+    try {
+      const coverLetterManager = this.managers.getManager('coverLetter') as CoverLetterManager;
+      return coverLetterManager ? coverLetterManager.getAllCoverLetters() : {};
+    } catch (error) {
+      console.error('Error getting cover letters:', error);
+      return {};
+    }
+  }
+
+  // Getter for cover letter templates
+  get coverLetterTemplates(): Record<string, any> {
+    try {
+      const coverLetterManager = this.managers.getManager('coverLetter') as CoverLetterManager;
+      return coverLetterManager ? coverLetterManager.getAllCoverLetterTemplates() : {};
+    } catch (error) {
+      console.error('Error getting cover letter templates:', error);
+      return {};
+    }
+  }
+
+  init(): void {
+    try {
+      this.isInitializing = true;
+
+      // Initialize UI components
+      initializeBackToTop();
+      initializeResponsiveNavigation();
+
+      // Load data
+      this.loadProfileData();
+      this.loadCustomFields();
+
+      // Update all sections
+      this.updateAllSections();
+
+      // Bind events
+      const eventBindingManager = this.managers.getManager('eventBinding') as EventBindingManager;
+      if (eventBindingManager) {
+        eventBindingManager.bindEvents();
+      }
+
+      // Initialize managers
+      const importManager = this.managers.getManager('import') as ImportManager;
+      if (importManager) {
+        importManager.init();
+      }
+
+      const exportManager = this.managers.getManager('export') as ExportManager;
+      if (exportManager) {
+        exportManager.init();
+      }
+
+      // Add copy buttons to textareas
+      addCopyButtonsToTextareas(copyToClipboard);
+
+      // Add initial experience and education entries if none exist
+      addInitialExperience(this);
+      addInitialEducation(this);
+
+      this.isInitializing = false;
+      showToast('Application initialized successfully!', 'success');
+    } catch (error) {
+      console.error('Failed to initialize application:', error);
+      showToast('Failed to initialize application', 'error');
+      this.isInitializing = false;
+    }
+  }
+
+  loadProfileData(): void {
+    try {
+      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      if (profileManager) {
+        const profileData = profileManager.loadProfileData();
+        this.data = { ...this.data, ...profileData };
+      }
+    } catch (error) {
+      console.error('Failed to load profile data:', error);
+      showToast('Failed to load profile data', 'error');
+    }
+  }
+
+  saveProfileData(): void {
+    try {
+      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      if (profileManager) {
+        profileManager.saveProfileData(
+          this.data.personal,
+          this.data.experience,
+          this.data.education,
+          this.data.skills,
+          this.data.professionalSummary || '',
+        );
+      }
+    } catch (error) {
+      console.error('Failed to save profile data:', error);
+      showToast('Failed to save profile data', 'error');
+    }
+  }
+
+  loadCustomFields(): void {
+    try {
+      const customFieldsManager = this.managers.getManager('customFields') as CustomFieldsManager;
+      if (customFieldsManager) {
+        customFieldsManager.loadFromLocalStorage();
+      }
+    } catch (error) {
+      console.error('Failed to load custom fields:', error);
+      showToast('Failed to load custom fields', 'error');
+    }
+  }
+
+  updateAllSections(): void {
+    try {
+      // Update UI for all sections
+      const uiUpdateCoordinator = this.managers.getManager(
+        'uiUpdateCoordinator',
+      ) as UIUpdateCoordinator;
+      if (uiUpdateCoordinator) {
+        uiUpdateCoordinator.updateProfileUI();
+        uiUpdateCoordinator.updateDataUI();
+        uiUpdateCoordinator.updateFormUI();
+      }
+    } catch (error) {
+      console.error('Failed to update all sections:', error);
+      showToast('Failed to update sections', 'error');
+    }
+  }
+
+  clearAllFormFields(): void {
+    try {
+      // Clear all form fields
+      const personalManager = this.managers.getManager('personal') as PersonalInfoManager;
+      if (personalManager) {
+        personalManager.clearPersonalFields();
+      }
+
+      const governmentManager = this.managers.getManager(
+        'government',
+      ) as GovernmentQuestionsManager;
+      if (governmentManager) {
+        governmentManager.clearFields();
+      }
+
+      const unemploymentManager = this.managers.getManager(
+        'unemployment',
+      ) as UnemploymentQuestionsManager;
+      if (unemploymentManager) {
+        unemploymentManager.clearFields();
+      }
+
+      showToast('All form fields cleared', 'success');
+    } catch (error) {
+      console.error('Failed to clear form fields:', error);
+      showToast('Failed to clear form fields', 'error');
+    }
+  }
+
+  // Government data methods
+  getGovernmentDataSummary = (): any => {
+    try {
+      const governmentManager = this.managers.getManager(
+        'government',
+      ) as GovernmentQuestionsManager;
+      return governmentManager ? governmentManager.getExportSummary() : {};
+    } catch (error) {
+      console.error('Error getting government data summary:', error);
+      return {};
+    }
+  };
+
+  validateGovernmentData = (): any => {
+    try {
+      const governmentManager = this.managers.getManager(
+        'government',
+      ) as GovernmentQuestionsManager;
+      return governmentManager ? governmentManager.validateData() : { isValid: false };
+    } catch (error) {
+      console.error('Error validating government data:', error);
+      return { isValid: false };
+    }
+  };
+
+  getGovernmentDataByCategory = (category: string): any => {
+    try {
+      const governmentManager = this.managers.getManager(
+        'government',
+      ) as GovernmentQuestionsManager;
+      return governmentManager ? governmentManager.getDataByCategory(category) : {};
+    } catch (error) {
+      console.error('Error getting government data by category:', error);
+      return {};
+    }
+  };
+
+  // Unemployment data methods
+  getUnemploymentDataSummary = (): any => {
+    try {
+      const unemploymentManager = this.managers.getManager(
+        'unemployment',
+      ) as UnemploymentQuestionsManager;
+      return unemploymentManager ? unemploymentManager.getExportSummary() : {};
+    } catch (error) {
+      console.error('Error getting unemployment data summary:', error);
+      return {};
+    }
+  };
+
+  validateUnemploymentData = (): any => {
+    try {
+      const unemploymentManager = this.managers.getManager(
+        'unemployment',
+      ) as UnemploymentQuestionsManager;
+      return unemploymentManager ? unemploymentManager.validateData() : { isValid: false };
+    } catch (error) {
+      console.error('Error validating unemployment data:', error);
+      return { isValid: false };
+    }
+  };
+
+  getUnemploymentDataByCategory = (category: string): any => {
+    try {
+      const unemploymentManager = this.managers.getManager(
+        'unemployment',
+      ) as UnemploymentQuestionsManager;
+      return unemploymentManager ? unemploymentManager.getDataByCategory(category) : {};
+    } catch (error) {
+      console.error('Error getting unemployment data by category:', error);
+      return {};
+    }
+  };
+}
+
+export default JobAutoFiller;
