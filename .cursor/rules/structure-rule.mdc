@@ -1,0 +1,8 @@
+---
+description: 
+globs: 
+alwaysApply: true
+---
+1. Please keep all the code in the dev-inspector.js file.
+
+2. Please format the code and group functionality in approrpiate areas of the dev-inspector.js file
