@@ -55,12 +55,7 @@ interface DelegatedMethods {
   [key: string]: string;
 }
 
-// Extend Window interface to include app
-declare global {
-  interface Window {
-    app: any; // Use any to avoid type conflicts
-  }
-}
+// Window interface is already defined in sectionHandlers.ts
 
 class JobAutoFiller {
   public data: AppData;

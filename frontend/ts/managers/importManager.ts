@@ -392,10 +392,10 @@ export class ImportManager {
         break;
     }
 
-    this.app.collectData();
-    this.app.saveToLocalStorage();
-    this.app.updateDataPreview();
-    this.app.updateExportPreview();
+    (this.app as any).collectData();
+    (this.app as any).saveToLocalStorage();
+    (this.app as any).updateDataPreview();
+    (this.app as any).updateExportPreview();
   }
 
   applyAllExtractedData(): void {

@@ -129,6 +129,7 @@ export class ProfileManager {
       experience: experience || [],
       education: education || [],
       skills: this.deepCopySkills(skills),
+      createdAt: this.profiles[this.currentProfile]?.createdAt || getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
     };
     this.saveToLocalStorage();
