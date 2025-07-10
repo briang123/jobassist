@@ -77,10 +77,6 @@ export class ImportManager {
             this.app.data.skills = {};
             this.app.data.professionalSummary = '';
 
-            this.storeResumeFile(file, data.data);
-            this.app.populateProfileSelector();
-            this.app.updateProfileDisplay();
-            // --- Apply extracted data directly ---
             this.applyExtractedResumeData(data.data);
             // Use the final profile title after extraction for the toast
             const finalProfileName = this.app.profiles[this.app.currentProfile]?.name || uniqueName;
@@ -110,37 +106,6 @@ export class ImportManager {
         }
         event.target.value = '';
       });
-  }
-
-  storeResumeFile(file, extractedData) {
-    if (!this.app.currentProfile) {
-      // If no profile exists, create a default one
-      const profileName = 'Default Profile';
-      this.app.profiles[profileName] = {
-        name: profileName,
-        experience: [],
-        skills: {},
-        createdAt: getCurrentIsoTimestamp(),
-        lastModified: getCurrentIsoTimestamp(),
-      };
-      this.app.currentProfile = profileName;
-    }
-
-    // Store the file reference in current profile
-    if (!this.app.profiles[this.app.currentProfile].resumeFiles) {
-      this.app.profiles[this.app.currentProfile].resumeFiles = [];
-    }
-
-    this.app.profiles[this.app.currentProfile].resumeFiles.push({
-      filename: file.name,
-      originalName: file.name,
-      uploadedAt: getCurrentIsoTimestamp(),
-      extractedData: extractedData,
-    });
-
-    this.app.saveToLocalStorage();
-    this.app.renderResumeFiles();
-    this.app.updateProfileStats();
   }
 
   displayExtractedDataPreview(extractedData) {
@@ -560,26 +525,6 @@ export class ImportManager {
     }
   }
 
-  reimportResumeFile(filename) {
-    fetch(`/reimport-resume-file/${filename}`, {
-      method: 'POST',
-    })
-      .then((response) => response.json())
-      .then((data) => {
-        if (data.success) {
-          // Show preview of the re-imported data
-          this.displayExtractedDataPreview(data.data);
-          showToast('Resume data re-imported successfully!', 'success');
-        } else {
-          showToast('Failed to re-import resume data', 'error');
-        }
-      })
-      .catch((error) => {
-        console.error('Re-import error:', error);
-        showToast('Re-import failed. Please try again.', 'error');
-      });
-  }
-
   // Global handler for resume import choice modal
   handleResumeImportChoice(action) {
     if (action === 'replace') {
@@ -637,9 +582,6 @@ export class ImportManager {
         this.app.data.skills = {};
         this.app.data.professionalSummary = '';
 
-        this.storeResumeFile(this._pendingResumeFile, this._pendingExtractedData);
-        this.app.populateProfileSelector();
-        this.app.updateProfileDisplay();
         this.applyExtractedResumeData(this._pendingExtractedData);
         this.app.loadProfileData();
         this.app.updateProfileDisplay();

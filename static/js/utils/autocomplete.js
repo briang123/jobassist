@@ -140,13 +140,6 @@ export class PlaceholderAutocomplete {
   }
 
   selectPlaceholder(templateId, placeholder, textarea, autoReplace = false, letterId = null) {
-    console.log('[AUTOCOMPLETE] selectPlaceholder called with:', {
-      templateId,
-      placeholder,
-      autoReplace,
-      letterId,
-    });
-
     const cursorPos = textarea.selectionStart;
     const text = textarea.value;
     const beforeCursor = text.substring(0, cursorPos);
@@ -188,7 +181,6 @@ export class PlaceholderAutocomplete {
     // For cover letter edit mode, always insert the placeholder and do not insert the value or update .content
     if (templateId.startsWith('coverletter-')) {
       // Do nothing else—placeholder is already inserted
-      console.log('[AUTOCOMPLETE] Inserted placeholder only (cover letter edit mode)');
       // Trigger input event so the latest content is saved immediately
       textarea.dispatchEvent(new Event('input', { bubbles: true }));
       return;
@@ -200,7 +192,6 @@ export class PlaceholderAutocomplete {
     // Only auto-replace with value if in value mode (for templates, not cover letters)
     if (autoReplace && !isShowingPlaceholders) {
       const value = this.coverLetterManager.getPlaceholderValues()[placeholder] || '';
-      console.log('[AUTOCOMPLETE] Auto-replacing with value:', value);
       textarea.value = beforeCursor.substring(0, placeholderStart) + value + afterCursor;
       textarea.setSelectionRange(placeholderStart + value.length, placeholderStart + value.length);
       textarea.focus();
@@ -214,8 +205,6 @@ export class PlaceholderAutocomplete {
         this.coverLetterManager.getCurrentIsoTimestamp();
       this.coverLetterManager.saveToLocalStorage();
     }
-
-    console.log('[AUTOCOMPLETE] selectPlaceholder completed');
   }
 
   navigateAutocomplete(templateId, direction) {

@@ -1,13 +1,12 @@
 import {
   addCopyButtonsToTextareas,
-  addEducationEntry,
-  addExperienceEntry,
   addInitialEducation,
   addInitialExperience,
-  addSkillCategory,
+  callManagerMethod,
   copyToClipboard,
   CoverLetterManager,
   CustomFieldsManager,
+  CustomPlaceholderManager,
   DataCollectionManager,
   DataImportExportManager,
   EventBindingManager,
@@ -20,13 +19,11 @@ import {
   PersonalInfoManager,
   ProfileManager,
   ProfileOperations,
-  ResumeFileManager,
   ServerDataManager,
   showToast,
   UIUpdateCoordinator,
   UIUpdateManager,
   UnemploymentQuestionsManager,
-  CustomPlaceholderManager,
 } from '../index.js';
 
 class JobAutoFiller {
@@ -62,7 +59,6 @@ class JobAutoFiller {
     this.managers.registerManager('eventBinding', new EventBindingManager(appInstance));
     this.managers.registerManager('uiUpdate', new UIUpdateManager(appInstance));
     this.managers.registerManager('uiUpdateCoordinator', new UIUpdateCoordinator(appInstance));
-    this.managers.registerManager('resumeFile', new ResumeFileManager(appInstance));
     this.managers.registerManager('serverData', new ServerDataManager(appInstance));
     this.managers.registerManager('customPlaceholder', new CustomPlaceholderManager(appInstance));
     this.managers.registerManager('profileOperations', new ProfileOperations(appInstance));
@@ -84,15 +80,13 @@ class JobAutoFiller {
           return target[prop];
         }
 
+        // Special handling for editItem and duplicateItem
+        if (prop === 'editItem' || prop === 'duplicateItem') {
+          return this.createTypeBasedDelegator(target, prop);
+        }
+
         // Handle method delegation - check if this is a method call that should be delegated
         const delegatedMethods = {
-          // Resume file methods
-          attachResumeFile: 'resumeFile',
-          renderResumeFiles: 'resumeFile',
-          downloadResumeFile: 'resumeFile',
-          reimportResumeFile: 'resumeFile',
-          deleteResumeFile: 'resumeFile',
-
           // Import/Export methods
           importProfileData: 'dataImportExport',
           uploadData: 'dataImportExport',
@@ -133,6 +127,25 @@ class JobAutoFiller {
           showAddCustomPlaceholderDialog: 'customPlaceholder',
           showManageCustomPlaceholdersDialog: 'customPlaceholder',
 
+          // Cover letter methods
+          createCoverLetter: 'coverLetter',
+          createCoverLetterFromTemplate: 'coverLetter',
+          createTemplate: 'coverLetter',
+          toggleDefaultTemplate: 'coverLetter',
+          removeTemplate: 'coverLetter',
+          saveAsTemplate: 'coverLetter',
+          removeCoverLetter: 'coverLetter',
+          duplicateCoverLetter: 'coverLetter',
+          refreshCoverLetterData: 'coverLetter',
+          refreshAllCoverLetters: 'coverLetter',
+          showPreview: 'coverLetter',
+          showEdit: 'coverLetter',
+          copyToClipboard: 'coverLetter',
+          showPlaceholderPreview: 'coverLetter',
+          handleCoverLetterEditorKeydown: 'coverLetter',
+          handleCoverLetterEditorInput: 'coverLetter',
+          handleCoverLetterEditorKeyup: 'coverLetter',
+
           // Custom field methods
           addCustomField: 'customFields',
           removeCustomField: 'customFields',
@@ -140,6 +153,10 @@ class JobAutoFiller {
           editCustomFieldDescription: 'customFields',
           moveCustomFieldUp: 'customFields',
           moveCustomFieldDown: 'customFields',
+          createCustomField: 'customFields',
+          moveCustomFieldDownUI: 'customFields',
+          moveCustomFieldUpUI: 'customFields',
+          removeCustomFieldUI: 'customFields',
 
           // Profile operations methods
           createProfile: 'profileOperations',
@@ -156,12 +173,9 @@ class JobAutoFiller {
         if (delegatedMethods[prop]) {
           const managerName = delegatedMethods[prop];
           const manager = target.managers.getManager(managerName);
-          if (manager && typeof manager[prop] === 'function') {
-            // Return a function that delegates the call to the appropriate manager
-            return function (...args) {
-              return manager[prop].apply(manager, args);
-            };
-          }
+          return function (...args) {
+            return callManagerMethod(manager, prop, args);
+          };
         }
 
         // Return undefined for non-existent properties
@@ -176,6 +190,20 @@ class JobAutoFiller {
       has: (target, prop) => {
         return prop in target;
       },
+    };
+  }
+
+  createTypeBasedDelegator(target, prop) {
+    return function (...args) {
+      // For cover letters/templates, the first argument is 'coverletter' or 'template'
+      if (args[0] === 'coverletter' || args[0] === 'template') {
+        const manager = target.managers.getManager('coverLetter');
+        return callManagerMethod(manager, prop, args);
+      } else {
+        // Otherwise, assume customFields
+        const manager = target.managers.getManager('customFields');
+        return callManagerMethod(manager, prop, args);
+      }
     };
   }
 
@@ -203,20 +231,28 @@ class JobAutoFiller {
   }
 
   init() {
+    // Initialize core UI components
     initializeResponsiveNavigation();
     initializeBackToTop();
+
+    // Setup event bindings
     this.managers.eventBinding.bindEvents();
     this.managers.eventBinding.setupModalAccessibility();
     this.managers.eventBinding.setupJsonViewEvents();
 
-    // Load data
+    // Load data and initialize managers
     this.managers.dataCollection.loadFromLocalStorage();
     this.managers.profile.cleanupDefaultProfile();
+    this.managers.export.init();
+
+    // Initialize UI components
     this.managers.uiUpdate.populateProfileSelector();
     this.managers.uiUpdate.updateDataPreview();
+    this.managers.uiUpdateCoordinator.updateDataUI();
 
-    // Initialize export manager
-    this.managers.export.init();
+    // Add initial form entries
+    addInitialExperience(this);
+    addInitialEducation(this);
 
     // Load current profile data if one is selected
     if (this.currentProfile && this.profiles[this.currentProfile]) {
@@ -224,20 +260,13 @@ class JobAutoFiller {
       this.managers.uiUpdateCoordinator.updateFormUI();
     }
 
-    this.managers.uiUpdateCoordinator.updateDataUI();
-    addInitialExperience(this);
-    addInitialEducation(this);
+    // Initialize remaining components
     this.managers.uiUpdateCoordinator.updateProfileUI();
     this.loadCustomFields();
     this.managers.coverLetter.renderCoverLetters();
     this.managers.coverLetter.renderCoverLetterTemplates();
     this.managers.coverLetter.populateTemplateSelector();
     addCopyButtonsToTextareas((el) => copyToClipboard(el, showToast));
-
-    // Load resume files for Chrome Extension
-    setTimeout(() => {
-      this.managers.resumeFile.renderResumeFiles();
-    }, 100);
 
     this.isInitializing = false;
   }
@@ -332,88 +361,19 @@ class JobAutoFiller {
   }
 
   // Government/Unemployment utility methods
-  getGovernmentDataSummary() {
-    return this.managers.government.getExportSummary();
-  }
-  validateGovernmentData() {
-    return this.managers.government.validateData();
-  }
-  getGovernmentDataByCategory(category) {
-    return this.managers.government.getDataByCategory(category);
-  }
-  getUnemploymentDataSummary() {
-    return this.managers.unemployment.getExportSummary();
-  }
-  validateUnemploymentData() {
-    return this.managers.unemployment.validateData();
-  }
-  getUnemploymentDataByCategory(category) {
-    return this.managers.unemployment.getDataByCategory(category);
-  }
-
-  // Skills delegations
-  addSkillCategory() {
-    addSkillCategory(this);
-  }
-  addEducationEntry() {
-    addEducationEntry(this);
-  }
-  addExperienceEntry() {
-    addExperienceEntry(this);
-  }
+  getGovernmentDataSummary = () => this.managers.government.getExportSummary();
+  validateGovernmentData = () => this.managers.government.validateData();
+  getGovernmentDataByCategory = (category) => this.managers.government.getDataByCategory(category);
+  getUnemploymentDataSummary = () => this.managers.unemployment.getExportSummary();
+  validateUnemploymentData = () => this.managers.unemployment.validateData();
+  getUnemploymentDataByCategory = (category) =>
+    this.managers.unemployment.getDataByCategory(category);
 }
 
 // Initialize the application when DOM is loaded
+import { initializeApp, setupGlobalHandlers } from './appInitializer.js';
+
 document.addEventListener('DOMContentLoaded', () => {
-  window.app = new JobAutoFiller();
-
-  // Attach skills functions for HTML onclick handlers
-  window.app.moveSkillCategoryDown = function (button) {
-    const { moveSkillCategoryDown } = require('./skills.js');
-    moveSkillCategoryDown(window.app, button);
-  };
-  window.app.moveSkillCategoryUp = function (button) {
-    const { moveSkillCategoryUp } = require('./skills.js');
-    moveSkillCategoryUp(window.app, button);
-  };
-  window.app.removeSkillCategory = function (button) {
-    const { removeSkillCategory } = require('./skills.js');
-    removeSkillCategory(window.app, button);
-  };
-
-  // Set global handlers for experience actions
-  window.app.moveExperienceUp = function (button) {
-    const entryDiv = button.closest('.experience-entry');
-    const { moveExperienceUp } = require('./experience.js');
-    moveExperienceUp(window.app, entryDiv);
-  };
-  window.app.moveExperienceDown = function (button) {
-    const entryDiv = button.closest('.experience-entry');
-    const { moveExperienceDown } = require('./experience.js');
-    moveExperienceDown(window.app, entryDiv);
-  };
-  window.app.removeExperienceEntry = function (button) {
-    const entryDiv = button.closest('.experience-entry');
-    const { removeExperienceEntry } = require('./experience.js');
-    removeExperienceEntry(window.app, entryDiv);
-  };
-  window.app.toggleCurrentJob = function (checkbox) {
-    const { toggleCurrentJob } = require('./experience.js');
-    toggleCurrentJob(window.app, checkbox);
-  };
-  window.app.renderExperienceEntries = function () {
-    const { renderExperienceEntries } = require('./experience.js');
-    renderExperienceEntries(window.app);
-  };
-  window.app.removeEducationEntry = function (button) {
-    const { removeEducationEntry } = require('./education.js');
-    removeEducationEntry(window.app, button);
-  };
+  initializeApp(JobAutoFiller);
+  setupGlobalHandlers();
 });
-
-// Add global handlers for modal buttons
-window.handleResumeImportChoice = (action) => {
-  if (window.app && window.app.managers.import) {
-    window.app.managers.import.handleResumeImportChoice(action);
-  }
-};

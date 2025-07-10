@@ -8,9 +8,7 @@ export class DataCollectionManager {
   }
 
   collectData() {
-    console.log('DataCollectionManager.collectData called');
     if (this.app.isInitializing) {
-      console.log('App is initializing, returning early');
       return;
     }
 
@@ -41,7 +39,6 @@ export class DataCollectionManager {
   }
 
   collectExperienceData() {
-    console.log('DataCollectionManager.collectExperienceData called');
     // Call the imported function from experience.js
     collectExperienceData(this.app);
   }

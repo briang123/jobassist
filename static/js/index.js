@@ -10,7 +10,6 @@ export * from './managers/importManager.js';
 export * from './managers/managerRegistry.js';
 export * from './managers/profileManager.js';
 export * from './managers/profileOperations.js';
-export * from './managers/resumeFileManager.js';
 export * from './managers/serverDataManager.js';
 export * from './managers/uiUpdateCoordinator.js';
 export * from './managers/uiUpdateManager.js';
@@ -28,3 +27,7 @@ export * from './utils/constants.js';
 export * from './utils/utils.js';
 export * from './utils/ui.js';
 export * from './utils/autocomplete.js';
+export * from './utils/sectionHandlers.js';
+
+// Core modules
+export * from './core/appInitializer.js';

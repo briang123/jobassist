@@ -34,17 +34,7 @@ app = Flask(__name__, static_folder=None)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'job-autofiller-secret-key-2024')
 
 # Configuration
-UPLOAD_FOLDER = 'uploads'
 ALLOWED_EXTENSIONS = {'json', 'pdf', 'docx', 'doc'}
-
-# Ensure upload directory exists
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
-
-def allowed_file(filename):
-    """Check if the uploaded file has an allowed extension."""
-    return '.' in filename and \
-           filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
 def extract_text_from_pdf(file_path):
     """Extract text from PDF file using pdfplumber."""
@@ -366,11 +356,6 @@ def upload_data():
             app.logger.error("Empty filename")
             return jsonify({'error': 'No file selected'}), 400
         
-        if not allowed_file(file.filename):
-            app.logger.error(f"Invalid file type: {file.filename}")
-            return jsonify({'error': 'Invalid file type. Only JSON, PDF, and DOCX files are allowed.'}), 400
-        
-        # Get file extension
         if not file.filename or '.' not in file.filename:
             app.logger.error(f"Invalid filename: {file.filename}")
             return jsonify({'error': 'Invalid filename'}), 400
@@ -402,7 +387,7 @@ def upload_data():
             app.logger.info(f"Processing {file_ext.upper()} file")
             
             # Save file temporarily with a generic name first
-            temp_path = os.path.join(app.config['UPLOAD_FOLDER'], 'temp_uploaded_file.' + file_ext)
+            temp_path = os.path.join('uploads', 'temp_uploaded_file.' + file_ext)
             file.save(temp_path)
             
             text = ""
@@ -1050,42 +1035,6 @@ def export_resume(format_type):
         app.logger.error(f"Error exporting resume: {str(e)}")
         return jsonify({'error': 'Failed to export resume'}), 500
 
-@app.route('/reimport-resume-file/<filename>', methods=['POST'])
-def reimport_resume_file(filename):
-    """Re-import a resume file by filename, extract and parse its data, and return as JSON."""
-    try:
-        # Secure the filename to prevent directory traversal
-        safe_filename = secure_filename(filename)
-        file_path = os.path.join(app.config['UPLOAD_FOLDER'], safe_filename)
-        if not os.path.exists(file_path):
-            return jsonify({'error': 'File not found'}), 404
-
-        # Determine file extension
-        file_ext = safe_filename.rsplit('.', 1)[-1].lower()
-        if file_ext not in ['pdf', 'docx', 'doc']:
-            return jsonify({'error': 'Invalid file type. Only PDF and DOCX files are supported.'}), 400
-
-        # Extract text from file
-        if file_ext == 'pdf':
-            text = extract_text_from_pdf(file_path)
-        elif file_ext in ['docx', 'doc']:
-            text = extract_text_from_docx(file_path)
-        else:
-            return jsonify({'error': 'Unsupported file type'}), 400
-
-        # Parse resume data
-        data = parse_resume_data(text)
-
-        return jsonify({
-            'success': True,
-            'data': data,
-            'extracted_text': text[:500] + '...' if len(text) > 500 else text,
-            'message': f'Resume data re-imported successfully from {file_ext.upper()} file'
-        })
-    except Exception as e:
-        app.logger.error(f"Error re-importing resume file: {str(e)}")
-        return jsonify({'error': f'Failed to re-import resume file: {str(e)}'}), 500
-
 @app.route('/api/health')
 def health_check():
     """Health check endpoint."""
@@ -1115,7 +1064,6 @@ if __name__ == '__main__':
     # Create necessary directories
     os.makedirs('static/css', exist_ok=True)
     os.makedirs('static/js', exist_ok=True)
-    os.makedirs(UPLOAD_FOLDER, exist_ok=True)
     
     # Set debug mode based on environment
     debug_mode = os.getenv('FLASK_DEBUG', 'False').lower() == 'true'

@@ -213,34 +213,9 @@
                   </div>
                 </div>
 
-                <!-- Resume Files Management -->
-                <div class="card mb-4">
-                  <div class="card-header">
-                    <h5><i class="fas fa-file-alt"></i> Resume Files</h5>
-                  </div>
-                  <div class="card-body">
-                    <div class="mb-3">
-                      <label for="attachResumeFile" class="form-label">Attach Resume File</label>
-                      <input
-                        type="file"
-                        class="form-control"
-                        id="attachResumeFile"
-                        accept=".pdf,.doc,.docx"
-                        onchange="app.attachResumeFile(event)"
-                      />
-                      <small class="text-muted"
-                        >Attach PDF or Word documents for Chrome Extension integration</small
-                      >
-                    </div>
-                    <div id="resumeFilesContainer">
-                      <p class="text-muted">No resume files stored for this profile.</p>
-                    </div>
-                  </div>
-                </div>
-
                 <!-- Profile Statistics -->
                 <div class="row mb-4">
-                  <div class="col-md-3">
+                  <div class="col-md-4">
                     <div class="card text-center">
                       <div class="card-body">
                         <h5 class="card-title text-primary">
@@ -251,7 +226,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="col-md-3">
+                  <div class="col-md-4">
                     <div class="card text-center">
                       <div class="card-body">
                         <h5 class="card-title text-success">
@@ -262,18 +237,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="col-md-3">
-                    <div class="card text-center">
-                      <div class="card-body">
-                        <h5 class="card-title text-warning">
-                          <i class="fas fa-file-pdf"></i>
-                          <span id="profileResumeCount">0</span>
-                        </h5>
-                        <p class="card-text">Resume Files</p>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col-md-3">
+                  <div class="col-md-4">
                     <div class="card text-center">
                       <div class="card-body">
                         <h5 class="card-title text-info">
@@ -1408,7 +1372,7 @@
                     <button
                       type="button"
                       class="btn btn-primary btn-sm"
-                      onclick="app.customFieldsManager.createCustomField()"
+                      onclick="app.createCustomField()"
                     >
                       <i class="fas fa-plus"></i> Add Custom Field
                     </button>
@@ -1690,11 +1654,7 @@
                         </button>
                         <ul class="dropdown-menu" aria-labelledby="newCoverLetterDropdown">
                           <li>
-                            <a
-                              class="dropdown-item"
-                              href="#"
-                              onclick="app.coverLetterManager.createCoverLetter()"
-                            >
+                            <a class="dropdown-item" href="#" onclick="app.createCoverLetter()">
                               <i class="fas fa-file-alt"></i> Blank Cover Letter
                             </a>
                           </li>

@@ -76,23 +76,17 @@ export class EventBindingManager {
   bindCoverLetterManagement() {
     const createCoverLetterBtn = document.getElementById('createCoverLetter');
     if (createCoverLetterBtn) {
-      createCoverLetterBtn.addEventListener('click', () =>
-        this.app.managers.coverLetter.createCoverLetter(),
-      );
+      createCoverLetterBtn.addEventListener('click', () => this.app.createCoverLetter());
     }
 
     const addTemplateBtn = document.getElementById('addTemplate');
     if (addTemplateBtn) {
-      addTemplateBtn.addEventListener('click', () =>
-        this.app.managers.coverLetter.createTemplate(),
-      );
+      addTemplateBtn.addEventListener('click', () => this.app.createTemplate());
     }
 
     const addNewTemplateBtn = document.getElementById('addNewTemplate');
     if (addNewTemplateBtn) {
-      addNewTemplateBtn.addEventListener('click', () =>
-        this.app.managers.coverLetter.createTemplate(),
-      );
+      addNewTemplateBtn.addEventListener('click', () => this.app.createTemplate());
     }
 
     const createCoverLetterFromTemplateBtn = document.getElementById(
@@ -100,30 +94,26 @@ export class EventBindingManager {
     );
     if (createCoverLetterFromTemplateBtn) {
       createCoverLetterFromTemplateBtn.addEventListener('click', () => {
-        const defaultTemplate = Object.entries(
-          this.app.managers.coverLetter.coverLetterTemplates,
-        ).find(([, template]) => template.isDefault);
+        const defaultTemplate = Object.entries(this.app.coverLetterTemplates).find(
+          ([, template]) => template.isDefault,
+        );
 
         if (defaultTemplate) {
-          this.app.managers.coverLetter.createCoverLetterFromTemplate(defaultTemplate[0]);
+          this.app.createCoverLetterFromTemplate(defaultTemplate[0]);
         } else {
-          this.app.managers.coverLetter.createCoverLetter();
+          this.app.createCoverLetter();
         }
       });
     }
 
     const refreshAllCoverLettersBtn = document.getElementById('refreshAllCoverLetters');
     if (refreshAllCoverLettersBtn) {
-      refreshAllCoverLettersBtn.addEventListener('click', () =>
-        this.app.managers.coverLetter.refreshAllCoverLetters(),
-      );
+      refreshAllCoverLettersBtn.addEventListener('click', () => this.app.refreshAllCoverLetters());
     }
 
     const showPlaceholderPreviewBtn = document.getElementById('showPlaceholderPreview');
     if (showPlaceholderPreviewBtn) {
-      showPlaceholderPreviewBtn.addEventListener('click', () =>
-        this.app.managers.coverLetter.showPlaceholderPreview(),
-      );
+      showPlaceholderPreviewBtn.addEventListener('click', () => this.app.showPlaceholderPreview());
     }
 
     const addCustomPlaceholderBtn = document.getElementById('addCustomPlaceholder');
@@ -209,9 +199,7 @@ export class EventBindingManager {
 
   setupAutoSave() {
     document.addEventListener('input', (e) => {
-      console.log('Input event triggered:', e.target.tagName, e.target.className, e.target.value);
       if (e.target.matches('input, textarea, select')) {
-        console.log('Matches input/textarea/select, calling collectData');
         this.app.collectData();
         this.app.saveToLocalStorage();
         this.app.updateDataPreview();

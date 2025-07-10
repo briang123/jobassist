@@ -255,19 +255,19 @@ export class CustomFieldsManager {
         </td>
         <td>
           <div class="btn-group btn-group-sm">
-            <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.customFieldsManager.editItem('${fieldId}')" title="Edit">
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.editItem('${fieldId}')" title="Edit">
               <i class="fas fa-edit"></i>
             </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.customFieldsManager.duplicateItem('${fieldId}')" title="Duplicate">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.duplicateItem('${fieldId}')" title="Duplicate">
               <i class="fas fa-copy"></i>
             </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.customFieldsManager.moveCustomFieldUpUI('${fieldId}')" title="Move Up">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveCustomFieldUpUI('${fieldId}')" title="Move Up">
               <i class="fas fa-arrow-up"></i>
             </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.customFieldsManager.moveCustomFieldDownUI('${fieldId}')" title="Move Down">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveCustomFieldDownUI('${fieldId}')" title="Move Down">
               <i class="fas fa-arrow-down"></i>
             </button>
-            <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.customFieldsManager.removeCustomFieldUI('${fieldId}')" title="Delete">
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.removeCustomFieldUI('${fieldId}')" title="Delete">
               <i class="fas fa-trash"></i>
             </button>
           </div>
