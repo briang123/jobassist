@@ -1,9 +1,11 @@
 import type {
+  CoverLetter,
   CustomField,
   Education,
   Experience,
   GovernmentData,
   PersonalInfo,
+  ProfileData,
   SkillsData,
   UnemploymentData,
 } from '@app-types/data';
@@ -64,7 +66,9 @@ class JobAutoFiller {
   public data: AppData;
   public managers: ManagerRegistry;
   public lastJsonTree: unknown;
-  public isInitializing: boolean;
+
+  // Add index signature to allow dynamic property access
+  [key: string]: unknown;
 
   constructor() {
     this.data = {
@@ -76,13 +80,13 @@ class JobAutoFiller {
       government: {},
       unemployment: {},
       custom: {},
+      professionalSummary: '',
     };
+    this.lastJsonTree = null;
 
-    // Initialize manager registry
-    this.managers = new ManagerRegistry(this);
-
-    // Create a Proxy for the entire app instance to handle method delegation
-    const appInstance = new Proxy(this, this.createAppProxyHandler());
+    // Initialize managers
+    const appInstance = this as unknown as Record<string, unknown>;
+    this.managers = new ManagerRegistry(appInstance);
 
     // Register managers - pass appInstance to managers that need it
     this.managers.registerManager('profile', new ProfileManager() as unknown as Manager);
@@ -135,16 +139,15 @@ class JobAutoFiller {
       new CustomPlaceholderManager(appInstance) as unknown as Manager,
     );
 
-    // Attach section handlers
-    // attachSectionHandlers(this as unknown as Record<string, unknown>);
+    // Initialize data
+    (this as any).loadFromLocalStorage();
 
-    this.lastJsonTree = null;
-    this.isInitializing = true;
+    // Add initial experience and education entries if none exist
+    addInitialExperience(this as any);
+    addInitialEducation(this as any);
+
+    // Set up global app instance
     window.app = appInstance;
-
-    this.init();
-
-    return appInstance;
   }
 
   createAppProxyHandler(): ProxyHandler<JobAutoFiller> {
