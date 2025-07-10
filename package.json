@@ -7,8 +7,12 @@
     "start": "concurrently \"npm run server\" \"npm run open-browser\"",
     "dev": "concurrently \"npm run server:watch\" \"npm run open-browser\"",
     "server": "python backend/server.py",
-    "server:watch": "nodemon --watch backend --watch frontend --ext py,json,yml,yaml,html,css,js --exec \"python backend/server.py\"",
-    "open-browser": "start chrome --new-window --auto-open-devtools-for-tabs http://127.0.0.1:5000"
+    "server:watch": "nodemon --watch backend --watch frontend --ext py,json,yml,yaml,html,css,js,ts --exec \"python backend/server.py\"",
+    "open-browser": "start chrome --new-window --auto-open-devtools-for-tabs http://127.0.0.1:5000",
+    "build": "tsc",
+    "build:watch": "tsc --watch",
+    "type-check": "tsc --noEmit",
+    "type-check:watch": "tsc --noEmit --watch"
   },
   "keywords": [
     "job assist",
@@ -19,7 +23,9 @@
   "author": "Brian Gaines",
   "license": "MIT",
   "devDependencies": {
+    "@types/node": "^24.0.13",
     "concurrently": "^9.2.0",
-    "nodemon": "^3.0.2"
+    "nodemon": "^3.0.2",
+    "typescript": "^5.8.3"
   }
 }
