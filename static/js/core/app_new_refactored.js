@@ -46,27 +46,125 @@ class JobAutoFiller {
     // Initialize manager registry
     this.managers = new ManagerRegistry(this);
 
-    // Register managers
+    // Create a Proxy for the entire app instance to handle method delegation
+    const appInstance = new Proxy(this, this.createAppProxyHandler());
+
+    // Register managers - pass appInstance to managers that need it
     this.managers.registerManager('profile', new ProfileManager());
     this.managers.registerManager('personal', new PersonalInfoManager());
     this.managers.registerManager('government', new GovernmentQuestionsManager());
     this.managers.registerManager('unemployment', new UnemploymentQuestionsManager());
     this.managers.registerManager('customFields', new CustomFieldsManager());
-    this.managers.registerManager('coverLetter', new CoverLetterManager(this));
-    this.managers.registerManager('import', new ImportManager(this));
-    this.managers.registerManager('export', new ExportManager(this));
-    this.managers.registerManager('dataCollection', new DataCollectionManager(this));
-    this.managers.registerManager('dataImportExport', new DataImportExportManager(this));
-    this.managers.registerManager('eventBinding', new EventBindingManager(this));
-    this.managers.registerManager('uiUpdate', new UIUpdateManager(this));
-    this.managers.registerManager('resumeFile', new ResumeFileManager(this));
-    this.managers.registerManager('serverData', new ServerDataManager(this));
-    this.managers.registerManager('customPlaceholder', new CustomPlaceholderManager(this));
+    this.managers.registerManager('coverLetter', new CoverLetterManager(appInstance));
+    this.managers.registerManager('import', new ImportManager(appInstance));
+    this.managers.registerManager('export', new ExportManager(appInstance));
+    this.managers.registerManager('dataCollection', new DataCollectionManager(appInstance));
+    this.managers.registerManager('dataImportExport', new DataImportExportManager(appInstance));
+    this.managers.registerManager('eventBinding', new EventBindingManager(appInstance));
+    this.managers.registerManager('uiUpdate', new UIUpdateManager(appInstance));
+    this.managers.registerManager('resumeFile', new ResumeFileManager(appInstance));
+    this.managers.registerManager('serverData', new ServerDataManager(appInstance));
+    this.managers.registerManager('customPlaceholder', new CustomPlaceholderManager(appInstance));
 
     this.lastJsonTree = null;
-    window.app = this;
     this.isInitializing = true;
+    window.app = appInstance;
+
     this.init();
+
+    return appInstance;
+  }
+
+  createAppProxyHandler() {
+    return {
+      get: (target, prop) => {
+        // If the property exists on the target itself, return it
+        if (prop in target) {
+          return target[prop];
+        }
+
+        // Handle method delegation - check if this is a method call that should be delegated
+        const delegatedMethods = {
+          // Resume file methods
+          attachResumeFile: 'resumeFile',
+          renderResumeFiles: 'resumeFile',
+          downloadResumeFile: 'resumeFile',
+          reimportResumeFile: 'resumeFile',
+          deleteResumeFile: 'resumeFile',
+
+          // Import/Export methods
+          importProfileData: 'dataImportExport',
+          uploadData: 'dataImportExport',
+          uploadFile: 'import',
+          storeResumeFile: 'import',
+          displayExtractedDataPreview: 'import',
+          applyExtractedData: 'import',
+          applyAllExtractedData: 'import',
+          clearExtractedDataPreview: 'import',
+          applyExtractedResumeData: 'import',
+          updateProfileWithResumeData: 'import',
+
+          // Server data methods
+          saveDataToServer: 'serverData',
+          loadDataFromServer: 'serverData',
+          loadSpecificFile: 'serverData',
+
+          // Data collection methods
+          collectData: 'dataCollection',
+          saveToLocalStorage: 'dataCollection',
+          loadFromLocalStorage: 'dataCollection',
+
+          // UI update methods
+          updateDataPreview: 'uiUpdate',
+          populateFields: 'uiUpdate',
+          updateProfileDisplay: 'uiUpdate',
+          updateProfileStats: 'uiUpdate',
+          populateProfileSelector: 'uiUpdate',
+          switchTab: 'uiUpdate',
+          addCopyButtonsToTextareas: 'uiUpdate',
+          copyToClipboard: 'uiUpdate',
+
+          // Export methods
+          populateExportProfileSelector: 'export',
+          updateExportPreview: 'export',
+
+          // Custom placeholder methods
+          showAddCustomPlaceholderDialog: 'customPlaceholder',
+          showManageCustomPlaceholdersDialog: 'customPlaceholder',
+
+          // Custom field methods
+          addCustomField: 'customFields',
+          removeCustomField: 'customFields',
+          editCustomFieldName: 'customFields',
+          editCustomFieldDescription: 'customFields',
+          moveCustomFieldUp: 'customFields',
+          moveCustomFieldDown: 'customFields',
+        };
+
+        if (delegatedMethods[prop]) {
+          const managerName = delegatedMethods[prop];
+          const manager = target.managers.getManager(managerName);
+          if (manager && typeof manager[prop] === 'function') {
+            // Return a function that delegates the call to the appropriate manager
+            return function (...args) {
+              return manager[prop].apply(manager, args);
+            };
+          }
+        }
+
+        // Return undefined for non-existent properties
+        return undefined;
+      },
+
+      set: (target, prop, value) => {
+        target[prop] = value;
+        return true;
+      },
+
+      has: (target, prop) => {
+        return prop in target;
+      },
+    };
   }
 
   // Getters and setters
@@ -317,121 +415,6 @@ class JobAutoFiller {
     this.managers.uiUpdate.addCopyButtonsToTextareas();
   }
 
-  // Resume file management - delegated to ResumeFileManager
-  attachResumeFile(event) {
-    this.managers.resumeFile.attachResumeFile(event);
-  }
-  renderResumeFiles() {
-    this.managers.resumeFile.renderResumeFiles();
-  }
-  downloadResumeFile(filename, originalName) {
-    this.managers.resumeFile.downloadResumeFile(filename, originalName);
-  }
-  reimportResumeFile(filename) {
-    this.managers.resumeFile.reimportResumeFile(filename);
-  }
-  deleteResumeFile(index) {
-    this.managers.resumeFile.deleteResumeFile(index);
-  }
-
-  // Import/Export - delegated to DataImportExportManager
-  importProfileData(event) {
-    this.managers.dataImportExport.importProfileData(event);
-  }
-  uploadData(event) {
-    this.managers.dataImportExport.uploadData(event);
-  }
-  uploadFile(event) {
-    this.managers.import.uploadFile(event);
-  }
-  storeResumeFile(file, extractedData) {
-    this.managers.import.storeResumeFile(file, extractedData);
-  }
-
-  // Import manager delegations
-  displayExtractedDataPreview(extractedData) {
-    this.managers.import.displayExtractedDataPreview(extractedData);
-  }
-  applyExtractedData(section) {
-    this.managers.import.applyExtractedData(section);
-  }
-  applyAllExtractedData() {
-    this.managers.import.applyAllExtractedData();
-  }
-  clearExtractedDataPreview() {
-    this.managers.import.clearExtractedDataPreview();
-  }
-  applyExtractedResumeData(extractedData) {
-    this.managers.import.applyExtractedResumeData(extractedData);
-  }
-  updateProfileWithResumeData(extractedData) {
-    this.managers.import.updateProfileWithResumeData(extractedData);
-  }
-
-  // Server data management - delegated to ServerDataManager
-  saveDataToServer() {
-    this.managers.serverData.saveDataToServer();
-  }
-  loadDataFromServer() {
-    this.managers.serverData.loadDataFromServer();
-  }
-  loadSpecificFile(filename) {
-    this.managers.serverData.loadSpecificFile(filename);
-  }
-
-  // Data collection - delegated to DataCollectionManager
-  collectData() {
-    this.managers.dataCollection.collectData();
-  }
-  saveToLocalStorage() {
-    this.managers.dataCollection.saveToLocalStorage();
-  }
-  loadFromLocalStorage() {
-    this.managers.dataCollection.loadFromLocalStorage();
-  }
-
-  // UI updates - delegated to UIUpdateManager
-  updateDataPreview() {
-    this.managers.uiUpdate.updateDataPreview();
-  }
-  populateFields() {
-    this.managers.uiUpdate.populateFields();
-  }
-  updateProfileDisplay() {
-    this.managers.uiUpdate.updateProfileDisplay();
-  }
-  updateProfileStats() {
-    this.managers.uiUpdate.updateProfileStats();
-  }
-  populateProfileSelector() {
-    this.managers.uiUpdate.populateProfileSelector();
-  }
-  switchTab(tabName) {
-    this.managers.uiUpdate.switchTab(tabName);
-  }
-  addCopyButtonsToTextareas() {
-    this.managers.uiUpdate.addCopyButtonsToTextareas();
-  }
-  copyToClipboard(element) {
-    this.managers.uiUpdate.copyToClipboard(element);
-  }
-
-  // Export manager delegations
-  populateExportProfileSelector() {
-    this.managers.export.populateExportProfileSelector();
-  }
-  updateExportPreview() {
-    this.managers.export.updateExportPreview();
-  }
-
-  // Custom placeholder management - delegated to CustomPlaceholderManager
-  showAddCustomPlaceholderDialog() {
-    this.managers.customPlaceholder.showAddCustomPlaceholderDialog();
-  }
-  showManageCustomPlaceholdersDialog() {
-    this.managers.customPlaceholder.showManageCustomPlaceholdersDialog();
-  }
-
   // Utility methods
   clearAllFormFields() {
     const profileTitleElement = document.getElementById('profileTitle');
@@ -466,44 +449,6 @@ class JobAutoFiller {
   }
   getUnemploymentDataByCategory(category) {
     return this.managers.unemployment.getDataByCategory(category);
-  }
-
-  // Test method
-  testGovernmentDataPersistence() {
-    console.log('Testing government data persistence...');
-    const collectedData = this.managers.government.collectData();
-    console.log('Collected government data:', collectedData);
-    this.managers.dataCollection.collectData();
-    this.managers.dataCollection.saveToLocalStorage();
-    console.log('Saved data to localStorage');
-    const savedData = localStorage.getItem('jobAutoFillerData');
-    if (savedData) {
-      const parsedData = JSON.parse(savedData);
-      console.log('Loaded government data from localStorage:', parsedData.government);
-    }
-    this.managers.government.populateFields(this.data.government);
-    console.log('Populated fields with government data');
-    return true;
-  }
-
-  // Custom field delegations
-  addCustomField() {
-    this.managers.customFields.createCustomField();
-  }
-  removeCustomField(fieldId) {
-    this.managers.customFields.removeCustomFieldUI(fieldId);
-  }
-  editCustomFieldName(fieldId) {
-    this.managers.customFields.editCustomFieldNameUI(fieldId);
-  }
-  editCustomFieldDescription(fieldId) {
-    this.managers.customFields.editCustomFieldDescriptionUI(fieldId);
-  }
-  moveCustomFieldUp(fieldId) {
-    this.managers.customFields.moveCustomFieldUpUI(fieldId);
-  }
-  moveCustomFieldDown(fieldId) {
-    this.managers.customFields.moveCustomFieldDownUI(fieldId);
   }
 
   // Skills delegations
