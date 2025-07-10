@@ -30,8 +30,8 @@ export class UIUpdateManager {
     }
 
     // Build complete government/unemployment objects
-    const fullGovernment = this.app.governmentQuestionsManager.getAllData();
-    const fullUnemployment = this.app.unemploymentQuestionsManager.getAllData();
+    const fullGovernment = this.app.managers.government.getAllData();
+    const fullUnemployment = this.app.managers.unemployment.getAllData();
 
     // Build combined data object (remove top-level personal)
     let combinedData = {
@@ -40,8 +40,8 @@ export class UIUpdateManager {
       government: fullGovernment,
       unemployment: fullUnemployment,
       customFields: this.app.customFields,
-      coverLetters: this.app.coverLetterManager.getAllCoverLetters(),
-      coverLetterTemplates: this.app.coverLetterManager.getAllCoverLetterTemplates(),
+      coverLetters: this.app.managers.coverLetter.getAllCoverLetters(),
+      coverLetterTemplates: this.app.managers.coverLetter.getAllCoverLetterTemplates(),
     };
 
     profilesToShow.forEach((key) => {
@@ -55,47 +55,57 @@ export class UIUpdateManager {
   }
 
   populateFields() {
-    // Populate personal information from profile using the personal info manager
-    let personalData = this.app.data.personal;
-    if (
-      this.app.currentProfile &&
-      this.app.profiles[this.app.currentProfile] &&
-      this.app.profiles[this.app.currentProfile].personal
-    ) {
-      personalData = this.app.profiles[this.app.currentProfile].personal;
+    try {
+      // Populate personal information from profile using the personal info manager
+      let personalData = this.app.data.personal || {};
+      if (
+        this.app.currentProfile &&
+        this.app.profiles[this.app.currentProfile] &&
+        this.app.profiles[this.app.currentProfile].personal
+      ) {
+        personalData = this.app.profiles[this.app.currentProfile].personal;
+      }
+      this.app.managers.personal.populatePersonalFields(personalData);
+
+      // Populate professional summary
+      const summaryElement = document.getElementById('professionalSummary');
+      if (summaryElement) {
+        summaryElement.value = this.app.data.professionalSummary || '';
+      }
+
+      // Populate experience fields
+      renderExperienceEntries(this.app);
+
+      // Populate education fields
+      renderEducationEntries(this.app);
+
+      // Populate skills fields
+      renderSkillsEntries(this.app);
+
+      // Populate government fields using the manager (shared across profiles)
+      if (this.app.managers && this.app.managers.government) {
+        this.app.managers.government.populateFields(this.app.data.government || {});
+      }
+
+      // Populate unemployment fields using the manager (shared across profiles)
+      if (this.app.managers && this.app.managers.unemployment) {
+        this.app.managers.unemployment.populateFields(this.app.data.unemployment || {});
+      }
+
+      // Populate custom fields
+      if (this.app.managers && this.app.managers.customFields) {
+        this.app.managers.customFields.populateCustomFieldsData();
+      }
+    } catch (error) {
+      console.error('Error populating fields:', error);
     }
-    this.app.personalInfoManager.populatePersonalFields(personalData);
-
-    // Populate professional summary
-    const summaryElement = document.getElementById('professionalSummary');
-    if (summaryElement) {
-      summaryElement.value = this.app.data.professionalSummary || '';
-    }
-
-    // Populate experience fields
-    renderExperienceEntries(this.app);
-
-    // Populate education fields
-    renderEducationEntries(this.app);
-
-    // Populate skills fields
-    renderSkillsEntries(this.app);
-
-    // Populate government fields using the manager
-    this.app.governmentQuestionsManager.populateFields(this.app.data.government);
-
-    // Populate unemployment fields using the manager
-    this.app.unemploymentQuestionsManager.populateFields(this.app.data.unemployment);
-
-    // Populate custom fields
-    this.app.customFieldsManager.populateCustomFieldsData();
   }
 
   updateProfileDisplay() {
     const profileNameElement = document.getElementById('currentProfileName');
     const profileTitleElement = document.getElementById('profileTitle');
     const profileDescriptionElement = document.getElementById('profileDescription');
-    this.app.profileManager.updateProfileDisplay(
+    this.app.managers.profile.updateProfileDisplay(
       profileNameElement,
       profileTitleElement,
       profileDescriptionElement,
@@ -107,7 +117,7 @@ export class UIUpdateManager {
     const skillsCount = document.getElementById('profileSkillsCount');
     const resumeCount = document.getElementById('profileResumeCount');
     const lastModified = document.getElementById('profileLastModified');
-    this.app.profileManager.updateProfileStats(
+    this.app.managers.profile.updateProfileStats(
       experienceCount,
       skillsCount,
       resumeCount,
@@ -117,7 +127,7 @@ export class UIUpdateManager {
 
   populateProfileSelector() {
     const selector = document.getElementById('profileSelector');
-    this.app.profileManager.populateProfileSelector(selector);
+    this.app.managers.profile.populateProfileSelector(selector);
   }
 
   switchTab(tabName) {

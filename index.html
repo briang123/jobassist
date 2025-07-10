@@ -124,7 +124,7 @@
                 </select>
               </div>
               <div class="d-flex gap-2 w-100 w-md-auto">
-                <!-- Removed Save Data and Load Backup buttons -->
+                <!-- Profile management buttons moved to profiles tab -->
               </div>
             </div>
           </div>
@@ -163,7 +163,7 @@
                         </button>
                         <button
                           class="btn btn-outline-secondary btn-lg flex-fill"
-                          id="duplicateProfile"
+                          id="duplicateProfileMain"
                         >
                           <i class="fas fa-copy me-2"></i>Duplicate Current
                         </button>
@@ -213,34 +213,9 @@
                   </div>
                 </div>
 
-                <!-- Resume Files Management -->
-                <div class="card mb-4">
-                  <div class="card-header">
-                    <h5><i class="fas fa-file-alt"></i> Resume Files</h5>
-                  </div>
-                  <div class="card-body">
-                    <div class="mb-3">
-                      <label for="attachResumeFile" class="form-label">Attach Resume File</label>
-                      <input
-                        type="file"
-                        class="form-control"
-                        id="attachResumeFile"
-                        accept=".pdf,.doc,.docx"
-                        onchange="app.attachResumeFile(event)"
-                      />
-                      <small class="text-muted"
-                        >Attach PDF or Word documents for Chrome Extension integration</small
-                      >
-                    </div>
-                    <div id="resumeFilesContainer">
-                      <p class="text-muted">No resume files stored for this profile.</p>
-                    </div>
-                  </div>
-                </div>
-
                 <!-- Profile Statistics -->
                 <div class="row mb-4">
-                  <div class="col-md-3">
+                  <div class="col-md-4">
                     <div class="card text-center">
                       <div class="card-body">
                         <h5 class="card-title text-primary">
@@ -251,7 +226,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="col-md-3">
+                  <div class="col-md-4">
                     <div class="card text-center">
                       <div class="card-body">
                         <h5 class="card-title text-success">
@@ -262,18 +237,7 @@
                       </div>
                     </div>
                   </div>
-                  <div class="col-md-3">
-                    <div class="card text-center">
-                      <div class="card-body">
-                        <h5 class="card-title text-warning">
-                          <i class="fas fa-file-pdf"></i>
-                          <span id="profileResumeCount">0</span>
-                        </h5>
-                        <p class="card-text">Resume Files</p>
-                      </div>
-                    </div>
-                  </div>
-                  <div class="col-md-3">
+                  <div class="col-md-4">
                     <div class="card text-center">
                       <div class="card-body">
                         <h5 class="card-title text-info">
@@ -301,7 +265,7 @@
                             <p class="card-text">
                               Create a copy of the current profile as a starting point
                             </p>
-                            <button class="btn btn-outline-primary" id="duplicateProfile">
+                            <button class="btn btn-outline-primary" id="duplicateProfileCard">
                               <i class="fas fa-clipboard"></i> Duplicate
                             </button>
                           </div>
@@ -480,7 +444,7 @@
               </div>
               <div class="card-body">
                 <div id="experienceContainer">
-                  <!-- Experience entries will be added here dynamically -->
+                  <!-- Experience entries dynamically added via JavaScript -->
                 </div>
               </div>
             </div>
@@ -497,7 +461,7 @@
               </div>
               <div class="card-body">
                 <div id="educationContainer">
-                  <!-- Education entries will be added here dynamically -->
+                  <!-- Education entries dynamically added via JavaScript -->
                 </div>
               </div>
             </div>
@@ -1367,12 +1331,12 @@
                       </div>
                       <div class="col-md-6">
                         <div class="mb-3">
-                          <label for="willingToRelocate" class="form-label"
+                          <label for="willingToRelocateAdditional" class="form-label"
                             >Willing to relocate?</label
                           >
                           <select
                             class="form-control"
-                            id="willingToRelocate"
+                            id="willingToRelocateAdditional"
                             name="willingToRelocate"
                           >
                             <option value="">Select...</option>
@@ -1408,7 +1372,7 @@
                     <button
                       type="button"
                       class="btn btn-primary btn-sm"
-                      onclick="app.customFieldsManager.createCustomField()"
+                      onclick="app.createCustomField()"
                     >
                       <i class="fas fa-plus"></i> Add Custom Field
                     </button>
@@ -1426,7 +1390,7 @@
                           </tr>
                         </thead>
                         <tbody id="customFieldsTableBody">
-                          <!-- Custom fields will be populated here -->
+                          <!-- Custom fields dynamically populated via JavaScript -->
                         </tbody>
                       </table>
                     </div>
@@ -1666,7 +1630,7 @@
                           </tr>
                         </thead>
                         <tbody id="templatesTableBody">
-                          <!-- Templates will be populated here -->
+                          <!-- Cover letter templates dynamically populated via JavaScript -->
                         </tbody>
                       </table>
                     </div>
@@ -1690,18 +1654,14 @@
                         </button>
                         <ul class="dropdown-menu" aria-labelledby="newCoverLetterDropdown">
                           <li>
-                            <a
-                              class="dropdown-item"
-                              href="#"
-                              onclick="app.coverLetterManager.createCoverLetter()"
-                            >
+                            <a class="dropdown-item" href="#" onclick="app.createCoverLetter()">
                               <i class="fas fa-file-alt"></i> Blank Cover Letter
                             </a>
                           </li>
                           <li><hr class="dropdown-divider" /></li>
                           <li><h6 class="dropdown-header">From Template</h6></li>
                           <li id="templateOptions">
-                            <!-- Template options will be populated here -->
+                            <!-- Template dropdown options dynamically populated via JavaScript -->
                           </li>
                         </ul>
                       </div>
@@ -1712,7 +1672,6 @@
                       >
                         <i class="fas fa-sync-alt"></i>
                       </button>
-                      <!-- Help icon removed -->
                       <button
                         class="btn btn-outline-primary btn-sm"
                         id="showPlaceholderPreview"
@@ -1735,7 +1694,7 @@
                           </tr>
                         </thead>
                         <tbody id="coverLettersTableBody">
-                          <!-- Cover letters will be populated here -->
+                          <!-- Cover letters dynamically populated via JavaScript -->
                         </tbody>
                       </table>
                     </div>
@@ -2664,7 +2623,7 @@
           <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
         </div>
         <div class="toast-body" id="toastMessage">
-          <!-- Toast message will be inserted here -->
+          <!-- Toast notification content dynamically inserted via JavaScript -->
         </div>
       </div>
     </div>

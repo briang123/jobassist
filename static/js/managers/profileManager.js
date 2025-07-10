@@ -9,17 +9,32 @@ export class ProfileManager {
     this.loadFromLocalStorage();
   }
 
+  // Helper method to deep copy skills data to ensure arrays are properly copied
+  deepCopySkills(skills) {
+    if (!skills) return {};
+    const copied = {};
+    Object.keys(skills).forEach((key) => {
+      if (Array.isArray(skills[key])) {
+        copied[key] = [...skills[key]];
+      } else {
+        copied[key] = skills[key];
+      }
+    });
+    return copied;
+  }
+
   createProfile(profileName, personalData, experience, education, skills, professionalSummary) {
     if (!profileName) throw new Error('Profile name is required');
     if (this.profiles[profileName]) throw new Error('Profile already exists');
     const personalForNewProfile = { ...personalData };
     delete personalForNewProfile.profileTitle;
+
     this.profiles[profileName] = {
       name: profileName,
       personal: personalForNewProfile,
       experience: [...(experience || [])],
       education: [...(education || [])],
-      skills: { ...(skills || {}) },
+      skills: this.deepCopySkills(skills),
       professionalSummary: professionalSummary || '',
       createdAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
@@ -64,6 +79,7 @@ export class ProfileManager {
     if (!this.currentProfile) return;
     const personalCopy = { ...personal };
     delete personalCopy.profileTitle;
+
     this.profiles[this.currentProfile] = {
       ...this.profiles[this.currentProfile],
       name: this.currentProfile,
@@ -71,7 +87,7 @@ export class ProfileManager {
       professionalSummary: professionalSummary || '',
       experience: experience || [],
       education: education || [],
-      skills: skills || {},
+      skills: this.deepCopySkills(skills),
       lastModified: getCurrentIsoTimestamp(),
     };
     this.saveToLocalStorage();
@@ -88,11 +104,12 @@ export class ProfileManager {
       };
     }
     const profileData = this.profiles[this.currentProfile];
+
     const result = {
       personal: profileData.personal ? { ...profileData.personal } : {},
       experience: profileData.experience ? [...profileData.experience] : [],
       education: profileData.education ? [...profileData.education] : [],
-      skills: profileData.skills ? { ...profileData.skills } : {},
+      skills: this.deepCopySkills(profileData.skills),
       professionalSummary: profileData.professionalSummary || '',
     };
     return result;

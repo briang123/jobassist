@@ -1,8 +1,3 @@
-// Core application files
-export * from './core/app_new.js';
-export * from './core/app_new_refactored.js';
-export * from './core/app.js';
-
 // Manager classes
 export * from './managers/coverLetterManager.js';
 export * from './managers/customFieldsManager.js';
@@ -12,9 +7,11 @@ export * from './managers/dataImportExportManager.js';
 export * from './managers/eventBindingManager.js';
 export * from './managers/exportManager.js';
 export * from './managers/importManager.js';
+export * from './managers/managerRegistry.js';
 export * from './managers/profileManager.js';
-export * from './managers/resumeFileManager.js';
+export * from './managers/profileOperations.js';
 export * from './managers/serverDataManager.js';
+export * from './managers/uiUpdateCoordinator.js';
 export * from './managers/uiUpdateManager.js';
 
 // Section-specific modules
@@ -30,4 +27,7 @@ export * from './utils/constants.js';
 export * from './utils/utils.js';
 export * from './utils/ui.js';
 export * from './utils/autocomplete.js';
-export * from './utils/jsonview.js';
+export * from './utils/sectionHandlers.js';
+
+// Core modules
+export * from './core/appInitializer.js';

@@ -81,16 +81,16 @@ export class CoverLetterManager {
         </td>
         <td>
           <div class="btn-group btn-group-sm">
-            <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.coverLetterManager.editItem('coverletter', '${letterId}')" title="Edit">
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.editItem('coverletter', '${letterId}')" title="Edit">
               <i class="fas fa-edit"></i>
             </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.coverLetterManager.duplicateItem('coverletter', '${letterId}')" title="Duplicate">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.duplicateItem('coverletter', '${letterId}')" title="Duplicate">
               <i class="fas fa-copy"></i>
             </button>
-            <button type="button" class="btn btn-outline-success btn-sm" onclick="app.coverLetterManager.saveAsTemplate('${letterId}')" title="Save as Template">
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="app.saveAsTemplate('${letterId}')" title="Save as Template">
               <i class="fas fa-bookmark"></i>
             </button>
-            <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.coverLetterManager.removeCoverLetter('${letterId}')" title="Delete">
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.removeCoverLetter('${letterId}')" title="Delete">
               <i class="fas fa-trash"></i>
             </button>
           </div>
@@ -119,13 +119,19 @@ export class CoverLetterManager {
     this.coverLetters[letterId] = {
       name: name,
       placeholderContent: placeholderContent,
-      valueContent: this.replacePlaceholders(placeholderContent),
+      valueContent: '', // Defer placeholder replacement
       createdAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
     };
 
     this.saveToLocalStorage();
     this.renderCoverLetters();
+
+    // Defer expensive placeholder replacement to improve performance
+    setTimeout(() => {
+      this.coverLetters[letterId].valueContent = this.replacePlaceholders(placeholderContent);
+      this.saveToLocalStorage();
+    }, 0);
 
     // Open the new cover letter in the modal for editing
     setTimeout(() => {
@@ -229,8 +235,8 @@ export class CoverLetterManager {
     Object.assign(replacements, customReplacements);
 
     // Add custom fields
-    if (this.app && this.app.customFieldsManager) {
-      Object.assign(replacements, this.app.customFieldsManager.getCustomFieldValues());
+    if (this.app && this.app.managers.customFields) {
+      Object.assign(replacements, this.app.managers.customFields.getCustomFieldValues());
     }
 
     // Use a more robust replacement approach to avoid infinite loops
@@ -672,8 +678,8 @@ Sincerely,
     placeholders.push(...Object.keys(customPlaceholders));
 
     // Get custom fields
-    if (this.app && this.app.customFieldsManager) {
-      placeholders.push(...this.app.customFieldsManager.getCustomFieldPlaceholders());
+    if (this.app && this.app.managers.customFields) {
+      placeholders.push(...this.app.managers.customFields.getCustomFieldPlaceholders());
     }
 
     return placeholders.sort();
@@ -722,8 +728,8 @@ Sincerely,
     Object.assign(values, customPlaceholders);
 
     // Add custom fields
-    if (this.app && this.app.customFieldsManager) {
-      Object.assign(values, this.app.customFieldsManager.getCustomFieldValues());
+    if (this.app && this.app.managers.customFields) {
+      Object.assign(values, this.app.managers.customFields.getCustomFieldValues());
     }
 
     return values;
@@ -987,19 +993,19 @@ Sincerely,
         </td>
         <td>
           <div class="btn-group btn-group-sm">
-            <button type="button" class="btn btn-outline-success btn-sm" onclick="app.coverLetterManager.createCoverLetterFromTemplate('${templateId}')" title="Create Cover Letter">
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="app.createCoverLetterFromTemplate('${templateId}')" title="Create Cover Letter">
               <i class="fas fa-file-alt"></i>
             </button>
-            <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.coverLetterManager.editItem('template', '${templateId}')" title="Edit">
+            <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.editItem('template', '${templateId}')" title="Edit">
               <i class="fas fa-edit"></i>
             </button>
-            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.coverLetterManager.duplicateItem('template', '${templateId}')" title="Duplicate">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.duplicateItem('template', '${templateId}')" title="Duplicate">
               <i class="fas fa-copy"></i>
             </button>
-            <button type="button" class="btn btn-outline-warning btn-sm" onclick="app.coverLetterManager.toggleDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Remove Default' : 'Set as Default'}">
+            <button type="button" class="btn btn-outline-warning btn-sm" onclick="app.toggleDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Remove Default' : 'Set as Default'}">
               <i class="fas fa-star"></i>
             </button>
-            <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.coverLetterManager.removeTemplate('${templateId}')" title="Delete">
+            <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.removeTemplate('${templateId}')" title="Delete">
               <i class="fas fa-trash"></i>
             </button>
           </div>
@@ -1160,17 +1166,23 @@ Sincerely,
       showToast(`"${template.name}" set as default template!`, 'success');
     }
 
-    this.saveToLocalStorage();
-    this.renderCoverLetterTemplates();
-    this.populateTemplateSelector();
+    // Defer expensive operations to avoid blocking the UI
+    setTimeout(() => {
+      this.saveToLocalStorage();
+      this.renderCoverLetterTemplates();
+      this.populateTemplateSelector();
+    }, 0);
   }
 
   removeTemplate(templateId) {
     if (confirm('Are you sure you want to delete this template?')) {
       delete this.coverLetterTemplates[templateId];
-      this.saveToLocalStorage();
-      this.renderCoverLetterTemplates();
-      this.populateTemplateSelector();
+      // Defer expensive operations to avoid blocking the UI
+      setTimeout(() => {
+        this.saveToLocalStorage();
+        this.renderCoverLetterTemplates();
+        this.populateTemplateSelector();
+      }, 0);
       showToast('Template deleted!', 'success');
     }
   }
@@ -1181,8 +1193,6 @@ Sincerely,
       // Template selector doesn't exist in the new table layout
       return;
     }
-
-    console.log('Populating template selector with templates:', this.coverLetterTemplates);
 
     // Clear existing options
     selector.innerHTML = '<option value="">No Template (Blank)</option>';
@@ -1202,8 +1212,6 @@ Sincerely,
       option.selected = templateId === defaultTemplateId;
       selector.appendChild(option);
     });
-
-    console.log('Template selector populated with options:', selector.options.length);
   }
 
   exportCoverLetter(letterId, format) {
@@ -1449,16 +1457,16 @@ Sincerely,
               ${
                 !isTemplate
                   ? `
-                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.coverLetterManager.duplicateCoverLetter('${letterId}')" title="Duplicate">
+                <button type="button" class="btn btn-sm btn-outline-secondary" onclick="app.duplicateCoverLetter('${letterId}')" title="Duplicate">
                   <i class="fas fa-copy"></i>
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.coverLetterManager.saveAsTemplate('${letterId}')" title="Save as Template">
+                <button type="button" class="btn btn-sm btn-outline-primary" onclick="app.saveAsTemplate('${letterId}')" title="Save as Template">
                   <i class="fas fa-bookmark"></i>
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-success" onclick="app.coverLetterManager.refreshCoverLetterData('${letterId}')" title="Refresh with current data">
+                <button type="button" class="btn btn-sm btn-outline-success" onclick="app.refreshCoverLetterData('${letterId}')" title="Refresh with current data">
                   <i class="fas fa-sync-alt"></i>
                 </button>
-                <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.coverLetterManager.removeCoverLetter('${letterId}')" title="Remove">
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeCoverLetter('${letterId}')" title="Remove">
                   <i class="fas fa-times"></i>
                 </button>
               `
@@ -1467,16 +1475,16 @@ Sincerely,
             </div>
           </div>
           <div class="editor-controls mb-2" id="cover-letter-controls-${letterId}">
-            <button class="btn btn-sm btn-primary" onclick="app.coverLetterManager.showPreview('${letterId}')" id="preview-btn-${letterId}">
+            <button class="btn btn-sm btn-primary" onclick="app.showPreview('${letterId}')" id="preview-btn-${letterId}">
               Preview
             </button>
-            <button class="btn btn-sm btn-secondary" onclick="app.coverLetterManager.showEdit('${letterId}')" id="edit-btn-${letterId}" style="display:none;">
+            <button class="btn btn-sm btn-secondary" onclick="app.showEdit('${letterId}')" id="edit-btn-${letterId}" style="display:none;">
               Edit
             </button>
-            <button class="btn btn-sm btn-outline-primary" onclick="app.coverLetterManager.copyToClipboard(document.getElementById('${previewId}'))">
+            <button class="btn btn-sm btn-outline-primary" onclick="app.copyToClipboard(document.getElementById('${previewId}'))">
               Copy
             </button>
-            <button class="btn btn-sm btn-outline-info" onclick="app.coverLetterManager.showPlaceholderPreview()">
+            <button class="btn btn-sm btn-outline-info" onclick="app.showPlaceholderPreview()">
               Show Available Placeholders
             </button>
           </div>
@@ -1489,9 +1497,9 @@ Sincerely,
             rows="15" 
             style="display:block;"
             placeholder="Write your cover letter here... Use [placeholder] syntax for dynamic content."
-            onkeydown="app.coverLetterManager.handleCoverLetterEditorKeydown(event, '${letterId}')"
-            oninput="app.coverLetterManager.handleCoverLetterEditorInput(event, '${letterId}')"
-            onkeyup="app.coverLetterManager.handleCoverLetterEditorKeyup(event, '${letterId}')"
+            onkeydown="app.handleCoverLetterEditorKeydown(event, '${letterId}')"
+            oninput="app.handleCoverLetterEditorInput(event, '${letterId}')"
+            onkeyup="app.handleCoverLetterEditorKeyup(event, '${letterId}')"
           >${letter.placeholderContent || ''}</textarea>
           <textarea 
             id="${previewId}"
@@ -1861,6 +1869,9 @@ Sincerely,
         lastModified: getCurrentIsoTimestamp(),
       };
     } else {
+      const letter = this.coverLetters[this.currentEditItem.itemId];
+      if (!letter) return;
+
       const newLetterId = 'letter_' + Date.now();
       this.coverLetters[newLetterId] = {
         name: editName.value + ' (Copy)',
@@ -1961,7 +1972,7 @@ Sincerely,
       const li = document.createElement('li');
       const defaultIcon = template.isDefault ? '<i class="fas fa-star text-warning"></i> ' : '';
       li.innerHTML = `
-        <a class="dropdown-item" href="#" onclick="app.coverLetterManager.createCoverLetterFromTemplate('${templateId}')">
+        <a class="dropdown-item" href="#" onclick="app.createCoverLetterFromTemplate('${templateId}')">
           ${defaultIcon}${template.name}
         </a>
       `;

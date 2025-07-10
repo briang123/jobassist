@@ -153,8 +153,11 @@ export function removeSkillCategory(app, button) {
   if (category) {
     category.remove();
     updateSkillMoveButtons(app);
-    app.collectData();
-    app.saveToLocalStorage();
+    // Defer data collection and saving to avoid blocking the UI
+    setTimeout(() => {
+      app.collectData();
+      app.saveToLocalStorage();
+    }, 0);
   }
 }
 
@@ -164,8 +167,11 @@ export function moveSkillCategoryUp(app, button) {
   if (previousCategory) {
     category.parentNode.insertBefore(category, previousCategory);
     updateSkillMoveButtons(app);
-    app.collectData();
-    app.saveToLocalStorage();
+    // Defer data collection and saving to avoid blocking the UI
+    setTimeout(() => {
+      app.collectData();
+      app.saveToLocalStorage();
+    }, 0);
   }
 }
 
@@ -175,8 +181,11 @@ export function moveSkillCategoryDown(app, button) {
   if (nextCategory) {
     category.parentNode.insertBefore(nextCategory, category);
     updateSkillMoveButtons(app);
-    app.collectData();
-    app.saveToLocalStorage();
+    // Defer data collection and saving to avoid blocking the UI
+    setTimeout(() => {
+      app.collectData();
+      app.saveToLocalStorage();
+    }, 0);
   }
 }
 
@@ -220,7 +229,6 @@ export function collectSkillsData(app) {
 }
 
 export function autoCleanAllSkills(app) {
-  console.log('Auto-cleaning all skills categories...');
   const skillCategories = document.querySelectorAll('.skill-category');
 
   skillCategories.forEach((category) => {
@@ -254,6 +262,4 @@ export function autoCleanAllSkills(app) {
       }
     }
   });
-
-  console.log('Auto-cleaning complete');
 }

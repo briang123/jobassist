@@ -100,3 +100,17 @@ export function populateFieldsFromObject(obj, prefix = '') {
     }
   });
 }
+
+/**
+ * Safely call a method on a manager if it exists and is a function.
+ * @param {Object} manager - The manager object.
+ * @param {string} prop - The method name.
+ * @param {Array} args - Arguments to pass to the method.
+ * @returns {*} The result of the method call, or undefined if not found.
+ */
+export function callManagerMethod(manager, prop, args) {
+  if (manager && typeof manager[prop] === 'function') {
+    return manager[prop].apply(manager, args);
+  }
+  // Optionally, return undefined or throw an error if not found
+}

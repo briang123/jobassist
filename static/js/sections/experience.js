@@ -95,8 +95,11 @@ export function removeExperienceEntry(appInstance, entryDiv) {
   if (entryDiv) {
     entryDiv.remove();
     updateMoveButtons(appInstance);
-    appInstance.collectData();
-    appInstance.saveToLocalStorage();
+    // Defer data collection and saving to avoid blocking the UI
+    setTimeout(() => {
+      appInstance.collectData();
+      appInstance.saveToLocalStorage();
+    }, 0);
   }
 }
 
@@ -108,8 +111,11 @@ export function moveExperienceUp(appInstance, entryDiv) {
   if (previousEntry) {
     entryDiv.parentNode.insertBefore(entryDiv, previousEntry);
     updateMoveButtons(appInstance);
-    appInstance.collectData();
-    appInstance.saveToLocalStorage();
+    // Defer data collection and saving to avoid blocking the UI
+    setTimeout(() => {
+      appInstance.collectData();
+      appInstance.saveToLocalStorage();
+    }, 0);
   }
 }
 
@@ -121,8 +127,11 @@ export function moveExperienceDown(appInstance, entryDiv) {
   if (nextEntry) {
     entryDiv.parentNode.insertBefore(nextEntry, entryDiv);
     updateMoveButtons(appInstance);
-    appInstance.collectData();
-    appInstance.saveToLocalStorage();
+    // Defer data collection and saving to avoid blocking the UI
+    setTimeout(() => {
+      appInstance.collectData();
+      appInstance.saveToLocalStorage();
+    }, 0);
   }
 }
 
@@ -190,10 +199,8 @@ export function addInitialExperience(appInstance) {
 }
 
 export function collectExperienceData(app) {
-  console.log('collectExperienceData called');
   app.data.experience = [];
   const experienceEntries = document.querySelectorAll('.experience-entry');
-  console.log('Found experience entries:', experienceEntries.length);
 
   experienceEntries.forEach((entry) => {
     const jobTitle = entry.querySelector('.job-title')?.value || '';
@@ -202,15 +209,6 @@ export function collectExperienceData(app) {
     const endDate = entry.querySelector('.end-date')?.value || '';
     const current = entry.querySelector('.current-job')?.checked || false;
     const description = entry.querySelector('.job-description')?.value || '';
-
-    console.log('Experience entry data:', {
-      jobTitle,
-      company,
-      startDate,
-      endDate,
-      current,
-      description,
-    });
 
     if (jobTitle || company) {
       app.data.experience.push({
@@ -223,6 +221,4 @@ export function collectExperienceData(app) {
       });
     }
   });
-
-  console.log('Final experience data:', app.data.experience);
 }

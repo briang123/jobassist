@@ -10,11 +10,11 @@ export class CustomPlaceholderManager {
     const value = prompt(`Enter the value for ${placeholder}:`);
     if (value === null) return; // User cancelled
 
-    this.app.coverLetterManager.addCustomPlaceholder(placeholder.trim(), value.trim());
+    this.app.managers.coverLetter.addCustomPlaceholder(placeholder.trim(), value.trim());
   }
 
   showManageCustomPlaceholdersDialog() {
-    const customPlaceholders = this.app.coverLetterManager.getCustomPlaceholders();
+    const customPlaceholders = this.app.managers.coverLetter.getCustomPlaceholders();
     const placeholders = Object.keys(customPlaceholders);
 
     if (placeholders.length === 0) {
@@ -34,7 +34,7 @@ export class CustomPlaceholderManager {
     if (confirm(message)) {
       const toRemove = prompt('Enter the placeholder name to remove (e.g., [Company Name]):');
       if (toRemove && toRemove.trim()) {
-        this.app.coverLetterManager.removeCustomPlaceholder(toRemove.trim());
+        this.app.managers.coverLetter.removeCustomPlaceholder(toRemove.trim());
       }
     }
   }

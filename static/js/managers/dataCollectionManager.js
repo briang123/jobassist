@@ -1,5 +1,6 @@
 import { getFieldValue } from '../utils/utils.js';
 import { collectExperienceData } from '../sections/experience.js';
+import { collectSkillsData } from '../sections/skills.js';
 
 export class DataCollectionManager {
   constructor(app) {
@@ -7,14 +8,12 @@ export class DataCollectionManager {
   }
 
   collectData() {
-    console.log('DataCollectionManager.collectData called');
     if (this.app.isInitializing) {
-      console.log('App is initializing, returning early');
       return;
     }
 
     // Collect personal information using the personal info manager
-    this.app.data.personal = this.app.personalInfoManager.collectPersonalData();
+    this.app.data.personal = this.app.managers.personal.collectPersonalData();
 
     // Collect experience data
     this.collectExperienceData();
@@ -40,7 +39,6 @@ export class DataCollectionManager {
   }
 
   collectExperienceData() {
-    console.log('DataCollectionManager.collectExperienceData called');
     // Call the imported function from experience.js
     collectExperienceData(this.app);
   }
@@ -67,34 +65,22 @@ export class DataCollectionManager {
   }
 
   collectSkillsData() {
-    this.app.data.skills = {};
-    const skillCategories = document.querySelectorAll('.skill-category');
-
-    skillCategories.forEach((category) => {
-      const categoryName = getFieldValue('.skill-category-name', category);
-      const skillsList = getFieldValue('.skills-list', category);
-
-      if (categoryName && skillsList) {
-        this.app.data.skills[categoryName] = skillsList
-          .split(',')
-          .map((skill) => skill.trim())
-          .filter((skill) => skill);
-      }
-    });
+    // Use the imported function from skills.js which handles both formats correctly
+    collectSkillsData(this.app);
   }
 
   collectGovernmentData() {
     // Use the government questions manager to collect data
-    this.app.data.government = this.app.governmentQuestionsManager.collectData();
+    this.app.data.government = this.app.managers.government.collectData();
   }
 
   collectUnemploymentData() {
     // Use the unemployment questions manager to collect data
-    this.app.data.unemployment = this.app.unemploymentQuestionsManager.collectData();
+    this.app.data.unemployment = this.app.managers.unemployment.collectData();
   }
 
   collectCustomFieldsData() {
-    this.app.data.custom = this.app.customFieldsManager.collectCustomFieldsData();
+    this.app.data.custom = this.app.managers.customFields.collectCustomFieldsData();
   }
 
   saveToLocalStorage() {
@@ -116,8 +102,8 @@ export class DataCollectionManager {
     localStorage.setItem('jobAutoFillerData', JSON.stringify(this.app.data));
     localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(this.app.profiles));
     localStorage.setItem('jobAutoFillerCurrentProfile', this.app.currentProfile || '');
-    this.app.customFieldsManager.saveToLocalStorage();
-    this.app.coverLetterManager.saveToLocalStorage();
+    this.app.managers.customFields.saveToLocalStorage();
+    this.app.managers.coverLetter.saveToLocalStorage();
   }
 
   loadFromLocalStorage() {
@@ -146,10 +132,10 @@ export class DataCollectionManager {
       // The ProfileManager handles its own localStorage loading
 
       // Custom fields are handled by CustomFieldsManager
-      this.app.customFieldsManager.loadFromLocalStorage();
+      this.app.managers.customFields.loadFromLocalStorage();
 
       // Cover letters are handled by CoverLetterManager
-      this.app.coverLetterManager.loadFromLocalStorage();
+      this.app.managers.coverLetter.loadFromLocalStorage();
     } catch (error) {
       console.error('Error loading from localStorage:', error);
     }

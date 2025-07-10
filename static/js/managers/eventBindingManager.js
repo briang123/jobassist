@@ -64,28 +64,29 @@ export class EventBindingManager {
   bindFileUpload() {
     const fileInput = document.getElementById('fileInput');
     if (fileInput) {
-      fileInput.addEventListener('change', (e) => this.app.uploadFile(e));
+      // Remove any previous handler if present
+      if (this._fileInputHandler) {
+        fileInput.removeEventListener('change', this._fileInputHandler);
+      }
+      this._fileInputHandler = (e) => this.app.uploadFile(e);
+      fileInput.addEventListener('change', this._fileInputHandler);
     }
   }
 
   bindCoverLetterManagement() {
     const createCoverLetterBtn = document.getElementById('createCoverLetter');
     if (createCoverLetterBtn) {
-      createCoverLetterBtn.addEventListener('click', () =>
-        this.app.coverLetterManager.createCoverLetter(),
-      );
+      createCoverLetterBtn.addEventListener('click', () => this.app.createCoverLetter());
     }
 
     const addTemplateBtn = document.getElementById('addTemplate');
     if (addTemplateBtn) {
-      addTemplateBtn.addEventListener('click', () => this.app.coverLetterManager.createTemplate());
+      addTemplateBtn.addEventListener('click', () => this.app.createTemplate());
     }
 
     const addNewTemplateBtn = document.getElementById('addNewTemplate');
     if (addNewTemplateBtn) {
-      addNewTemplateBtn.addEventListener('click', () =>
-        this.app.coverLetterManager.createTemplate(),
-      );
+      addNewTemplateBtn.addEventListener('click', () => this.app.createTemplate());
     }
 
     const createCoverLetterFromTemplateBtn = document.getElementById(
@@ -93,30 +94,26 @@ export class EventBindingManager {
     );
     if (createCoverLetterFromTemplateBtn) {
       createCoverLetterFromTemplateBtn.addEventListener('click', () => {
-        const defaultTemplate = Object.entries(
-          this.app.coverLetterManager.coverLetterTemplates,
-        ).find(([, template]) => template.isDefault);
+        const defaultTemplate = Object.entries(this.app.coverLetterTemplates).find(
+          ([, template]) => template.isDefault,
+        );
 
         if (defaultTemplate) {
-          this.app.coverLetterManager.createCoverLetterFromTemplate(defaultTemplate[0]);
+          this.app.createCoverLetterFromTemplate(defaultTemplate[0]);
         } else {
-          this.app.coverLetterManager.createCoverLetter();
+          this.app.createCoverLetter();
         }
       });
     }
 
     const refreshAllCoverLettersBtn = document.getElementById('refreshAllCoverLetters');
     if (refreshAllCoverLettersBtn) {
-      refreshAllCoverLettersBtn.addEventListener('click', () =>
-        this.app.coverLetterManager.refreshAllCoverLetters(),
-      );
+      refreshAllCoverLettersBtn.addEventListener('click', () => this.app.refreshAllCoverLetters());
     }
 
     const showPlaceholderPreviewBtn = document.getElementById('showPlaceholderPreview');
     if (showPlaceholderPreviewBtn) {
-      showPlaceholderPreviewBtn.addEventListener('click', () =>
-        this.app.coverLetterManager.showPlaceholderPreview(),
-      );
+      showPlaceholderPreviewBtn.addEventListener('click', () => this.app.showPlaceholderPreview());
     }
 
     const addCustomPlaceholderBtn = document.getElementById('addCustomPlaceholder');
@@ -161,11 +158,13 @@ export class EventBindingManager {
             this.app.profiles[newTitle] = {
               ...this.app.profiles[oldKey],
               name: newTitle,
+              profileTitle: newTitle, // Ensure profileTitle is set
             };
             delete this.app.profiles[oldKey];
             this.app.currentProfile = newTitle;
           } else {
             this.app.profiles[oldKey].name = newTitle;
+            this.app.profiles[oldKey].profileTitle = newTitle; // Ensure profileTitle is set
           }
           this.app.saveProfileData();
           this.app.populateProfileSelector();
@@ -200,9 +199,7 @@ export class EventBindingManager {
 
   setupAutoSave() {
     document.addEventListener('input', (e) => {
-      console.log('Input event triggered:', e.target.tagName, e.target.className, e.target.value);
       if (e.target.matches('input, textarea, select')) {
-        console.log('Matches input/textarea/select, calling collectData');
         this.app.collectData();
         this.app.saveToLocalStorage();
         this.app.updateDataPreview();
