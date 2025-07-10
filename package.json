@@ -1,0 +1,25 @@
+{
+  "name": "jobassist",
+  "version": "1.0.0",
+  "description": "Job Assist App",
+  "main": "backend/server.py",
+  "scripts": {
+    "start": "concurrently \"npm run server\" \"npm run open-browser\"",
+    "dev": "concurrently \"npm run server:watch\" \"npm run open-browser\"",
+    "server": "python backend/server.py",
+    "server:watch": "nodemon --watch backend --watch frontend --ext py,json,yml,yaml,html,css,js --exec \"python backend/server.py\"",
+    "open-browser": "start chrome --new-window --auto-open-devtools-for-tabs http://127.0.0.1:5000"
+  },
+  "keywords": [
+    "job assist",
+    "chrome extension",
+    "resume builder",
+    "cover letter builder"
+  ],
+  "author": "Brian Gaines",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^9.2.0",
+    "nodemon": "^3.0.2"
+  }
+}
