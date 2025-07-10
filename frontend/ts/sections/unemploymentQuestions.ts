@@ -12,7 +12,7 @@ export interface UnemploymentDataByCategory {
   [category: string]: UnemploymentCategoryData;
 }
 
-export interface ValidationResult {
+export interface UnemploymentValidationResult {
   isValid: boolean;
   missingFields: string[];
   categoryValidation: {
@@ -23,7 +23,7 @@ export interface ValidationResult {
   };
 }
 
-export interface ExportSummary {
+export interface UnemploymentExportSummary {
   totalFields: number;
   categories: number;
   completedFields: number;
@@ -205,9 +205,9 @@ export class UnemploymentQuestionsManager {
    * Validate unemployment data completeness
    * @returns Validation results with missing required fields
    */
-  validateData(): ValidationResult {
+  validateData(): UnemploymentValidationResult {
     try {
-      const validation: ValidationResult = {
+      const validation: UnemploymentValidationResult = {
         isValid: true,
         missingFields: [],
         categoryValidation: {},
@@ -256,9 +256,9 @@ export class UnemploymentQuestionsManager {
    * Get a summary of unemployment data for export
    * @returns Summary of unemployment data
    */
-  getExportSummary(): ExportSummary {
+  getExportSummary(): UnemploymentExportSummary {
     try {
-      const summary: ExportSummary = {
+      const summary: UnemploymentExportSummary = {
         totalFields: this.allFieldIds.length,
         categories: Object.keys(this.categories).length,
         completedFields: 0,
