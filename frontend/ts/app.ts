@@ -3,42 +3,49 @@ import type {
   CustomField,
   Education,
   Experience,
+  GovernmentData,
   PersonalInfo,
   ProfileData,
   SkillsData,
+  UnemploymentData,
 } from '../types/data';
 import type { Manager } from '../types/managers';
-import { ManagerRegistry } from './managers/managerRegistry.js';
-import { addInitialEducation } from './sections/education.js';
-import { addInitialExperience } from './sections/experience.js';
+import { ManagerRegistry } from './managers/managerRegistry';
+import { addInitialEducation } from './sections/education';
+import { addInitialExperience } from './sections/experience';
 import {
   addCopyButtonsToTextareas,
   copyToClipboard,
   initializeBackToTop,
   initializeResponsiveNavigation,
   showToast,
-} from './utils/ui.js';
+} from './utils/ui';
 
 // Import all manager classes
-import { CoverLetterManager } from './managers/coverLetterManager.js';
-import { CustomFieldsManager } from './managers/customFieldsManager.js';
-import { CustomPlaceholderManager } from './managers/customPlaceholderManager.js';
-import { DataCollectionManager } from './managers/dataCollectionManager.js';
-import { DataImportExportManager } from './managers/dataImportExportManager.js';
-import { EventBindingManager } from './managers/eventBindingManager.js';
-import { ExportManager } from './managers/exportManager.js';
-import { ImportManager } from './managers/importManager.js';
-import { ProfileManager } from './managers/profileManager.js';
-import { ProfileOperations } from './managers/profileOperations.js';
-import { ServerDataManager } from './managers/serverDataManager.js';
-import { UIUpdateCoordinator } from './managers/uiUpdateCoordinator.js';
-import { UIUpdateManager } from './managers/uiUpdateManager.js';
-import { GovernmentQuestionsManager } from './sections/governmentQuestions.js';
-import { PersonalInfoManager } from './sections/personal.js';
-import { UnemploymentQuestionsManager } from './sections/unemploymentQuestions.js';
+import { CoverLetterManager } from './managers/coverLetterManager';
+import { CustomFieldsManager } from './managers/customFieldsManager';
+import { CustomPlaceholderManager } from './managers/customPlaceholderManager';
+import { DataCollectionManager } from './managers/dataCollectionManager';
+import { DataImportExportManager } from './managers/dataImportExportManager';
+import { EventBindingManager } from './managers/eventBindingManager';
+import { ExportManager } from './managers/exportManager';
+import { ImportManager } from './managers/importManager';
+import { ProfileManager } from './managers/profileManager';
+import { ProfileOperations } from './managers/profileOperations';
+import { ServerDataManager } from './managers/serverDataManager';
+import { UIUpdateCoordinator } from './managers/uiUpdateCoordinator';
+import { UIUpdateManager } from './managers/uiUpdateManager';
+import { GovernmentQuestionsManager } from './sections/governmentQuestions';
+import { PersonalInfoManager } from './sections/personal';
+import { UnemploymentQuestionsManager } from './sections/unemploymentQuestions';
 
-// Import the callManagerMethod function
-import { callManagerMethod } from './utils/sectionHandlers.js';
+// Helper function to call manager methods
+function callManagerMethod(manager: any, methodName: string, args: unknown[]): unknown {
+  if (manager && typeof manager[methodName] === 'function') {
+    return manager[methodName](...args);
+  }
+  return undefined;
+}
 
 // Import the minimal types from the section files
 type MinimalAppInstance = {
@@ -61,8 +68,8 @@ interface AppData {
   education: Education[];
   skills: SkillsData;
   compliance: Record<string, string>;
-  government: Record<string, string>;
-  unemployment: Record<string, string>;
+  government: Record<string, string> | GovernmentData;
+  unemployment: Record<string, string> | UnemploymentData;
   custom: Record<string, CustomField>;
   professionalSummary?: string;
 }
@@ -356,7 +363,7 @@ class JobAutoFiller {
     try {
       const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
       if (profileManager) {
-        profileManager.setCurrentProfile(val);
+        profileManager.switchProfile(val);
       }
     } catch (error) {
       console.error('Error setting current profile:', error);
@@ -476,7 +483,7 @@ class JobAutoFiller {
 
   loadProfileData(): void {
     try {
-      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
       if (profileManager) {
         const profileData = profileManager.loadProfileData();
         this.data = { ...this.data, ...profileData };
@@ -489,7 +496,7 @@ class JobAutoFiller {
 
   saveProfileData(): void {
     try {
-      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
       if (profileManager) {
         profileManager.saveProfileData(
           this.data.personal,
@@ -507,7 +514,9 @@ class JobAutoFiller {
 
   loadCustomFields(): void {
     try {
-      const customFieldsManager = this.managers.getManager('customFields') as CustomFieldsManager;
+      const customFieldsManager = this.managers.getManager(
+        'customFields',
+      ) as unknown as CustomFieldsManager;
       if (customFieldsManager) {
         customFieldsManager.loadFromLocalStorage();
       }
@@ -522,7 +531,7 @@ class JobAutoFiller {
       // Update UI for all sections
       const uiUpdateCoordinator = this.managers.getManager(
         'uiUpdateCoordinator',
-      ) as UIUpdateCoordinator;
+      ) as unknown as UIUpdateCoordinator;
       if (uiUpdateCoordinator) {
         uiUpdateCoordinator.updateProfileUI();
         uiUpdateCoordinator.updateDataUI();
@@ -537,21 +546,23 @@ class JobAutoFiller {
   clearAllFormFields(): void {
     try {
       // Clear all form fields
-      const personalManager = this.managers.getManager('personal') as PersonalInfoManager;
+      const personalManager = this.managers.getManager(
+        'personal',
+      ) as unknown as PersonalInfoManager;
       if (personalManager) {
         personalManager.clearPersonalFields();
       }
 
       const governmentManager = this.managers.getManager(
         'government',
-      ) as GovernmentQuestionsManager;
+      ) as unknown as GovernmentQuestionsManager;
       if (governmentManager) {
         governmentManager.clearFields();
       }
 
       const unemploymentManager = this.managers.getManager(
         'unemployment',
-      ) as UnemploymentQuestionsManager;
+      ) as unknown as UnemploymentQuestionsManager;
       if (unemploymentManager) {
         unemploymentManager.clearFields();
       }
@@ -568,7 +579,7 @@ class JobAutoFiller {
     try {
       const governmentManager = this.managers.getManager(
         'government',
-      ) as GovernmentQuestionsManager;
+      ) as unknown as GovernmentQuestionsManager;
       return governmentManager ? governmentManager.getExportSummary() : {};
     } catch (error) {
       console.error('Error getting government data summary:', error);
@@ -580,7 +591,7 @@ class JobAutoFiller {
     try {
       const governmentManager = this.managers.getManager(
         'government',
-      ) as GovernmentQuestionsManager;
+      ) as unknown as GovernmentQuestionsManager;
       return governmentManager ? governmentManager.validateData() : { isValid: false };
     } catch (error) {
       console.error('Error validating government data:', error);
@@ -592,7 +603,7 @@ class JobAutoFiller {
     try {
       const governmentManager = this.managers.getManager(
         'government',
-      ) as GovernmentQuestionsManager;
+      ) as unknown as GovernmentQuestionsManager;
       return governmentManager ? governmentManager.getDataByCategory(category) : {};
     } catch (error) {
       console.error('Error getting government data by category:', error);
@@ -605,7 +616,7 @@ class JobAutoFiller {
     try {
       const unemploymentManager = this.managers.getManager(
         'unemployment',
-      ) as UnemploymentQuestionsManager;
+      ) as unknown as UnemploymentQuestionsManager;
       return unemploymentManager ? unemploymentManager.getExportSummary() : {};
     } catch (error) {
       console.error('Error getting unemployment data summary:', error);
@@ -617,7 +628,7 @@ class JobAutoFiller {
     try {
       const unemploymentManager = this.managers.getManager(
         'unemployment',
-      ) as UnemploymentQuestionsManager;
+      ) as unknown as UnemploymentQuestionsManager;
       return unemploymentManager ? unemploymentManager.validateData() : { isValid: false };
     } catch (error) {
       console.error('Error validating unemployment data:', error);
@@ -629,7 +640,7 @@ class JobAutoFiller {
     try {
       const unemploymentManager = this.managers.getManager(
         'unemployment',
-      ) as UnemploymentQuestionsManager;
+      ) as unknown as UnemploymentQuestionsManager;
       return unemploymentManager ? unemploymentManager.getDataByCategory(category) : {};
     } catch (error) {
       console.error('Error getting unemployment data by category:', error);
