@@ -1,7 +1,10 @@
 // Cover letter manager for the app
 
 import type { CoverLetter } from '@app-types/data';
-import { getCurrentIsoTimestamp, PlaceholderAutocomplete, showToast } from '../index';
+import { PlaceholderAutocomplete } from '@utils/autocomplete';
+import { showToast } from '@utils/ui';
+import { getCurrentIsoTimestamp } from '@utils/utils';
+import type { ProfileData } from '../../types/data';
 
 // Type for cover letter template
 type CoverLetterTemplate = CoverLetter;
@@ -412,26 +415,27 @@ export class CoverLetterManager {
   }
 
   /**
-   * Generates advanced dynamic replacements including calculated values.
-   * Provides computed fields like total experience, formatted addresses, and durations.
+   * Get advanced dynamic replacements for cover letter placeholders.
+   * Provides sophisticated placeholder replacements based on profile data.
    *
-   * @param {any} profileData - The profile data to generate replacements from
-   * @returns {PlaceholderReplacements} Object mapping advanced placeholders to calculated values
+   * @param {ProfileData} profileData - The profile data to generate replacements from
+   * @returns {PlaceholderReplacements} Object containing placeholder replacements
    *
-   * @description This method:
-   * 1. Calculates total experience across all jobs
-   * 2. Formats addresses and contact information
-   * 3. Calculates individual job durations
-   * 4. Provides computed fields not available in basic replacements
+   * @description This method provides advanced dynamic replacements including:
+   * - Total experience calculation
+   * - Formatted address and contact information
+   * - Individual experience durations
+   * - Dynamic skill matching
    *
    * @example
-   * // Returns: {
+   * // Returns:
+   * // {
    * //   "{{totalExperience}}": "5 years",
    * //   "{{formattedAddress}}": "123 Main St, City, State 12345",
    * //   "{{experience.0.duration}}": "2 years 3 months"
    * // }
    */
-  getAdvancedDynamicReplacements(profileData: any): PlaceholderReplacements {
+  getAdvancedDynamicReplacements(profileData: ProfileData): PlaceholderReplacements {
     const replacements: PlaceholderReplacements = {};
 
     // Calculate total experience

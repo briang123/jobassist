@@ -3,16 +3,16 @@
 import type { UnemploymentData } from '@app-types/data';
 import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from '../index';
 
-// Type definitions for unemployment questions
-interface UnemploymentCategoryData {
+// Export the types for use in other files
+export interface UnemploymentCategoryData {
   [fieldId: string]: string;
 }
 
-interface UnemploymentDataByCategory {
+export interface UnemploymentDataByCategory {
   [category: string]: UnemploymentCategoryData;
 }
 
-interface ValidationResult {
+export interface ValidationResult {
   isValid: boolean;
   missingFields: string[];
   categoryValidation: {
@@ -23,7 +23,7 @@ interface ValidationResult {
   };
 }
 
-interface ExportSummary {
+export interface ExportSummary {
   totalFields: number;
   categories: number;
   completedFields: number;

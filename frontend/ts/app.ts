@@ -37,6 +37,14 @@ import {
   UnemploymentQuestionsManager,
 } from './index';
 
+// Import the specific types we need
+import type {
+  ExportSummary,
+  GovernmentCategoryData,
+  ValidationResult,
+} from './sections/governmentQuestions';
+import type { UnemploymentCategoryData } from './sections/unemploymentQuestions';
+
 // Helper function to call manager methods
 function callManagerMethod(manager: any, methodName: string, args: unknown[]): unknown {
   if (manager && typeof manager[methodName] === 'function') {
@@ -731,18 +739,30 @@ class JobAutoFiller {
    * Gets a summary of government compliance data for export purposes.
    * This method provides a formatted summary of all government question responses.
    *
-   * @returns {any} Object containing government data summary, or empty object if error occurs
+   * @returns {ExportSummary} Object containing government data summary, or empty summary if error occurs
    * @throws {Error} Logs error to console if government manager is not available
    */
-  getGovernmentDataSummary = (): any => {
+  getGovernmentDataSummary = (): ExportSummary => {
     try {
       const governmentManager = this.managers.getManager(
         'government',
       ) as unknown as GovernmentQuestionsManager;
-      return governmentManager ? governmentManager.getExportSummary() : {};
+      return governmentManager
+        ? governmentManager.getExportSummary()
+        : {
+            totalFields: 0,
+            categories: 0,
+            completedFields: 0,
+            categoryBreakdown: {},
+          };
     } catch (error) {
       console.error('Error getting government data summary:', error);
-      return {};
+      return {
+        totalFields: 0,
+        categories: 0,
+        completedFields: 0,
+        categoryBreakdown: {},
+      };
     }
   };
 
@@ -750,18 +770,28 @@ class JobAutoFiller {
    * Validates government compliance data to ensure all required fields are completed.
    * This method checks if all mandatory government questions have been answered.
    *
-   * @returns {any} Object containing validation results, or { isValid: false } if error occurs
+   * @returns {ValidationResult} Object containing validation results, or { isValid: false } if error occurs
    * @throws {Error} Logs error to console if government manager is not available
    */
-  validateGovernmentData = (): any => {
+  validateGovernmentData = (): ValidationResult => {
     try {
       const governmentManager = this.managers.getManager(
         'government',
       ) as unknown as GovernmentQuestionsManager;
-      return governmentManager ? governmentManager.validateData() : { isValid: false };
+      return governmentManager
+        ? governmentManager.validateData()
+        : {
+            isValid: false,
+            missingFields: [],
+            categoryValidation: {},
+          };
     } catch (error) {
       console.error('Error validating government data:', error);
-      return { isValid: false };
+      return {
+        isValid: false,
+        missingFields: [],
+        categoryValidation: {},
+      };
     }
   };
 
@@ -770,10 +800,10 @@ class JobAutoFiller {
    * This method provides government question responses grouped by their categories.
    *
    * @param {string} category - The category of government questions to retrieve
-   * @returns {any} Object containing government data for the specified category, or empty object if error occurs
+   * @returns {GovernmentCategoryData} Object containing government data for the specified category, or empty object if error occurs
    * @throws {Error} Logs error to console if government manager is not available
    */
-  getGovernmentDataByCategory = (category: string): any => {
+  getGovernmentDataByCategory = (category: string): GovernmentCategoryData => {
     try {
       const governmentManager = this.managers.getManager(
         'government',
@@ -789,18 +819,30 @@ class JobAutoFiller {
    * Gets a summary of unemployment data for export purposes.
    * This method provides a formatted summary of all unemployment question responses.
    *
-   * @returns {any} Object containing unemployment data summary, or empty object if error occurs
+   * @returns {ExportSummary} Object containing unemployment data summary, or empty summary if error occurs
    * @throws {Error} Logs error to console if unemployment manager is not available
    */
-  getUnemploymentDataSummary = (): any => {
+  getUnemploymentDataSummary = (): ExportSummary => {
     try {
       const unemploymentManager = this.managers.getManager(
         'unemployment',
       ) as unknown as UnemploymentQuestionsManager;
-      return unemploymentManager ? unemploymentManager.getExportSummary() : {};
+      return unemploymentManager
+        ? unemploymentManager.getExportSummary()
+        : {
+            totalFields: 0,
+            categories: 0,
+            completedFields: 0,
+            categoryBreakdown: {},
+          };
     } catch (error) {
       console.error('Error getting unemployment data summary:', error);
-      return {};
+      return {
+        totalFields: 0,
+        categories: 0,
+        completedFields: 0,
+        categoryBreakdown: {},
+      };
     }
   };
 
@@ -808,18 +850,28 @@ class JobAutoFiller {
    * Validates unemployment data to ensure all required fields are completed.
    * This method checks if all mandatory unemployment questions have been answered.
    *
-   * @returns {any} Object containing validation results, or { isValid: false } if error occurs
+   * @returns {ValidationResult} Object containing validation results, or { isValid: false } if error occurs
    * @throws {Error} Logs error to console if unemployment manager is not available
    */
-  validateUnemploymentData = (): any => {
+  validateUnemploymentData = (): ValidationResult => {
     try {
       const unemploymentManager = this.managers.getManager(
         'unemployment',
       ) as unknown as UnemploymentQuestionsManager;
-      return unemploymentManager ? unemploymentManager.validateData() : { isValid: false };
+      return unemploymentManager
+        ? unemploymentManager.validateData()
+        : {
+            isValid: false,
+            missingFields: [],
+            categoryValidation: {},
+          };
     } catch (error) {
       console.error('Error validating unemployment data:', error);
-      return { isValid: false };
+      return {
+        isValid: false,
+        missingFields: [],
+        categoryValidation: {},
+      };
     }
   };
 
@@ -828,10 +880,10 @@ class JobAutoFiller {
    * This method provides unemployment question responses grouped by their categories.
    *
    * @param {string} category - The category of unemployment questions to retrieve
-   * @returns {any} Object containing unemployment data for the specified category, or empty object if error occurs
+   * @returns {UnemploymentCategoryData} Object containing unemployment data for the specified category, or empty object if error occurs
    * @throws {Error} Logs error to console if unemployment manager is not available
    */
-  getUnemploymentDataByCategory = (category: string): any => {
+  getUnemploymentDataByCategory = (category: string): UnemploymentCategoryData => {
     try {
       const unemploymentManager = this.managers.getManager(
         'unemployment',

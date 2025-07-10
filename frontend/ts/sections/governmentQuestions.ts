@@ -3,16 +3,16 @@
 import type { GovernmentData } from '@app-types/data';
 import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '../index';
 
-// Type definitions for government questions
-interface GovernmentCategoryData {
+// Export the types for use in other files
+export interface GovernmentCategoryData {
   [fieldId: string]: string;
 }
 
-interface GovernmentDataByCategory {
+export interface GovernmentDataByCategory {
   [category: string]: GovernmentCategoryData;
 }
 
-interface ValidationResult {
+export interface ValidationResult {
   isValid: boolean;
   missingFields: string[];
   categoryValidation: {
@@ -23,7 +23,7 @@ interface ValidationResult {
   };
 }
 
-interface ExportSummary {
+export interface ExportSummary {
   totalFields: number;
   categories: number;
   completedFields: number;
