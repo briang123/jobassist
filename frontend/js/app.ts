@@ -46,7 +46,7 @@ interface DelegatedMethods {
 // Extend Window interface to include app
 declare global {
   interface Window {
-    app: JobAutoFiller;
+    app: any;
   }
 }
 
@@ -358,9 +358,7 @@ class JobAutoFiller {
 
       // Initialize managers
       const importManager = this.managers.getManager('import') as ImportManager;
-      if (importManager) {
-        importManager.init();
-      }
+      // Note: ImportManager doesn't have an init method, so we skip this
 
       const exportManager = this.managers.getManager('export') as ExportManager;
       if (exportManager) {

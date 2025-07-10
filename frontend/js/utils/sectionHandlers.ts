@@ -2,27 +2,28 @@
 // These functions are attached to window.app for use in HTML templates
 
 import {
+  addSkillCategory,
   moveSkillCategoryDown,
   moveSkillCategoryUp,
   removeSkillCategory,
-  addSkillCategory,
 } from '../sections/skills.js';
 
 import {
-  moveExperienceUp,
-  moveExperienceDown,
-  removeExperienceEntry,
-  toggleCurrentJob,
-  renderExperienceEntries,
   addExperienceEntry,
+  moveExperienceDown,
+  moveExperienceUp,
+  removeExperienceEntry,
+  renderExperienceEntries,
+  toggleCurrentJob,
 } from '../sections/experience.js';
 
-import { removeEducationEntry, addEducationEntry } from '../sections/education.js';
+import { addEducationEntry, removeEducationEntry } from '../sections/education.js';
 
 // Type declarations for the global app instance
 declare global {
   interface Window {
     app: any;
+    handleResumeImportChoice: (action: string) => void;
   }
 }
 
@@ -32,9 +33,12 @@ declare global {
  */
 export function attachSectionHandlers(app: any): void {
   // Skills handlers
-  app.moveSkillCategoryDown = (button: HTMLElement) => moveSkillCategoryDown(app, button);
-  app.moveSkillCategoryUp = (button: HTMLElement) => moveSkillCategoryUp(app, button);
-  app.removeSkillCategory = (button: HTMLElement) => removeSkillCategory(app, button);
+  app.moveSkillCategoryDown = (button: HTMLElement) =>
+    moveSkillCategoryDown(app, button as HTMLButtonElement);
+  app.moveSkillCategoryUp = (button: HTMLElement) =>
+    moveSkillCategoryUp(app, button as HTMLButtonElement);
+  app.removeSkillCategory = (button: HTMLElement) =>
+    removeSkillCategory(app, button as HTMLButtonElement);
   app.addSkillCategory = () => addSkillCategory(app);
 
   // Experience handlers
@@ -49,7 +53,8 @@ export function attachSectionHandlers(app: any): void {
   app.addExperienceEntry = () => addExperienceEntry(app);
 
   // Education handlers
-  app.removeEducationEntry = (button: HTMLElement) => removeEducationEntry(app, button);
+  app.removeEducationEntry = (button: HTMLElement) =>
+    removeEducationEntry(app, button as HTMLButtonElement);
   app.addEducationEntry = () => addEducationEntry(app);
 }
 
