@@ -30,4 +30,4 @@ export * from './utils/autocomplete.js';
 export * from './utils/sectionHandlers.js';
 
 // Core modules
-export * from './core/appInitializer.js';
+export * from './appInitializer.js';

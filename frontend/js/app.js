@@ -24,7 +24,7 @@ import {
   UIUpdateCoordinator,
   UIUpdateManager,
   UnemploymentQuestionsManager,
-} from '../index.js';
+} from './index.js';
 
 class JobAutoFiller {
   constructor() {

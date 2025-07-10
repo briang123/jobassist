@@ -1,5 +1,5 @@
 // App initialization and global handler setup
-import { attachSectionHandlers, handleResumeImportChoice } from '../utils/sectionHandlers.js';
+import { attachSectionHandlers, handleResumeImportChoice } from './utils/sectionHandlers.js';
 
 /**
  * Initialize the application when DOM is loaded
