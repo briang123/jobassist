@@ -12,7 +12,7 @@ from werkzeug.utils import secure_filename
 import pdfplumber
 import PyPDF2
 from docx import Document
-from docx.shared import Inches
+from docx.shared import Inches, Pt
 from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
 import markdown
 from reportlab.lib import colors
@@ -22,6 +22,13 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import inch
 from io import BytesIO
 import dateutil.parser
+from resume_sections import (
+    get_personal_section,
+    get_summary_section,
+    get_experience_section,
+    get_education_section,
+    get_skills_section
+)
 
 app = Flask(__name__)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'job-autofiller-secret-key-2024')
@@ -605,109 +612,78 @@ def generate_cover_letter_docx(name, content, personal_data):
         return jsonify({'error': 'Failed to generate DOCX'}), 500
 
 def generate_markdown_resume(data):
-    """Generate ATS-optimized markdown format resume from user data."""
     md_content = []
-    
-    # Personal Information - Simple header
-    personal = data.get('personal', {})
-    if personal.get('firstName') or personal.get('lastName'):
-        name = f"{personal.get('firstName', '')} {personal.get('lastName', '')}".strip()
-        md_content.append(f"# {name}\n")
-    
-    # Contact information - each on separate line for better ATS parsing
-    if personal.get('email'):
-        md_content.append(f"Email: {personal['email']}\n")
-    if personal.get('phone'):
-        md_content.append(f"Phone: {personal['phone']}\n")
-    if personal.get('linkedin'):
-        md_content.append(f"LinkedIn: {personal['linkedin']}\n")
-    
-    # Location (city, state, zip only - exclude street address for privacy)
-    location_parts = []
-    if personal.get('city'):
-        location_parts.append(personal['city'])
-    if personal.get('state'):
-        location_parts.append(personal['state'])
-    if personal.get('zipCode'):
-        location_parts.append(personal['zipCode'])
-    
-    if location_parts:
-        md_content.append(f"Location: {', '.join(location_parts)}\n")
-    
-    md_content.append("\n")
-    
-    # Professional Summary (if available)
-    professional_summary = data.get('professionalSummary', '')
-    if professional_summary:
-        md_content.append("## Professional Summary\n\n")
-        md_content.append(f"{professional_summary}\n\n")
-    
-    # Work Experience - using standard ATS heading
-    experience = data.get('experience', [])
-    md_content.append("## Work Experience\n\n")
-    if experience:
-        for exp in experience:
-            if exp.get('title') and exp.get('company'):
-                # Format: Job Title | Company | Location | Dates (ATS-friendly)
-                title_parts = [exp['title']]
-                if exp.get('company'):
-                    title_parts.append(exp['company'])
-                if exp.get('location'):
-                    title_parts.append(exp['location'])
-                # Add dates
-                if exp.get('startDate') or exp.get('endDate'):
-                    start = exp.get('startDate', '')
-                    end = exp.get('endDate', 'Present')
-                    title_parts.append(f"{start} – {end}")
-                md_content.append(f"{' | '.join(title_parts)}\n\n")
-                # Description with proper bullet point formatting and smaller bullets
-                if exp.get('description'):
-                    lines = exp['description'].strip().split('\n')
-                    for line in lines:
-                        line = line.strip()
-                        if line:
-                            # Replace large bullets with smaller ones
-                            line = line.replace('●', '•').replace('*', '•')
-                            if not line.startswith('•') and not line.startswith('-'):
-                                line = f"• {line}"
-                            md_content.append(f"{line}\n")
-                    md_content.append("\n")
+    # Personal Info
+    personal_lines = get_personal_section(data)
+    if personal_lines:
+        md_content.append(f"# {personal_lines[0]}\n")
+        for line in personal_lines[1:]:
+            md_content.append(f"- {line}\n")
+        md_content.append("\n")
+    # Summary
+    summary = get_summary_section(data)
+    if summary:
+        md_content.append("## PROFESSIONAL SUMMARY\n\n")
+        md_content.append(f"{summary}\n\n")
+    # Experience
+    md_content.append("## WORK EXPERIENCE\n\n")
+    experience_entries = get_experience_section(data)
+    if experience_entries:
+        for entry in experience_entries:
+            if entry['header']:
+                md_content.append(f"**{entry['header']}**\n")
+            for bullet in entry['bullets']:
+                bullet_line = bullet.lstrip('•●*-').strip()
+                md_content.append(f"- {bullet_line}\n")
+            md_content.append("\n")
     else:
         md_content.append("No experience listed.\n\n")
-    # Education - standard ATS heading
-    education = data.get('education', [])
-    md_content.append("## Education\n\n")
-    if education:
-        for edu in education:
-            if edu.get('degree') and edu.get('institution'):
-                # Format: Degree | School | Date
-                edu_parts = [edu['degree'], edu['institution']]
-                if edu.get('endYear'):
-                    edu_parts.append(edu['endYear'])
-                md_content.append(f"{' | '.join(edu_parts)}\n")
-                if edu.get('details'):
-                    md_content.append("\n")
-                    lines = edu['details'].strip().split('\n')
-                    for line in lines:
-                        line = line.strip()
-                        if line:
-                            md_content.append(f"{line}\n")
-                md_content.append("\n")
+    # Education
+    md_content.append("## EDUCATION\n\n")
+    education_entries = get_education_section(data)
+    if education_entries:
+        for entry in education_entries:
+            if entry['header']:
+                md_content.append(f"- {entry['header']}\n")
+            if entry['dates']:
+                md_content.append(f"- Dates: {entry['dates']}\n")
+            if entry['gpa']:
+                md_content.append(f"- GPA: {entry['gpa']}\n")
+            for bullet in entry['bullets']:
+                bullet_line = bullet.lstrip('•●*-').strip()
+                md_content.append(f"- {bullet_line}\n")
+            md_content.append("\n")
     else:
         md_content.append("No education listed.\n\n")
-    # Skills - formatted by category for better readability
-    skills = data.get('skills', {})
-    non_empty_skills = [(cat, val) for cat, val in skills.items() if str(val).strip()]
-    if non_empty_skills:
-        md_content.append("## SKILLS\n\n")
-        for category, content in non_empty_skills:
-            category_name = category.replace('_', ' ').title()
-            md_content.append(f"**{category_name}:**\n")
-            for line in content.strip().split('\n'):
-                md_content.append(f"{line}\n")
+    # Skills
+    md_content.append("## SKILLS\n\n")
+    skills_entries = get_skills_section(data)
+    if skills_entries:
+        for cat in skills_entries:
+            md_content.append(f"**{cat['category']}:**\n")
+            bullets = cat['bullets']
+            if isinstance(bullets, str):
+                lines = [line.strip() for line in bullets.split('\n') if line.strip()]
+                for line in lines:
+                    if line.startswith(('•', '●', '-', '*')):
+                        md_content.append(f"- {line.lstrip('•●*-').strip()}\n")
+                    else:
+                        if md_content and md_content[-1].startswith('- '):
+                            md_content[-1] = md_content[-1].rstrip('\n') + ' ' + line + '\n'
+                        else:
+                            md_content.append(f"{line}\n")
+            else:
+                for bullet in bullets:
+                    md_content.append(f"- {bullet.lstrip('•●*-').strip()}\n")
             md_content.append("\n")
-    
+    else:
+        md_content.append("No skills listed.\n\n")
     return ''.join(md_content)
+
+from reportlab.lib.pagesizes import letter
+from reportlab.platypus import SimpleDocTemplate, Paragraph, Spacer, Table, TableStyle, Preformatted
+from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
+from reportlab.lib.units import inch
 
 def generate_pdf_resume(data):
     """Generate ATS-optimized PDF format resume from user data."""
@@ -778,146 +754,67 @@ def generate_pdf_resume(data):
     )
     
     # Personal Information - ATS readable format
-    personal = data.get('personal', {})
-    if personal.get('firstName') or personal.get('lastName'):
-        name = f"{personal.get('firstName', '')} {personal.get('lastName', '')}".strip()
-        story.append(Paragraph(name, title_style))
-    if personal.get('email'):
-        story.append(Paragraph(f"Email: {personal['email']}", contact_style))
-    if personal.get('phone'):
-        story.append(Paragraph(f"Phone: {personal['phone']}", contact_style))
-    if personal.get('linkedin'):
-        story.append(Paragraph(f"LinkedIn: {personal['linkedin']}", contact_style))
-    if personal.get('portfolio'):
-        story.append(Paragraph(f"Portfolio: {personal['portfolio']}", contact_style))
-    location_parts = []
-    if personal.get('city'):
-        location_parts.append(personal['city'])
-    if personal.get('state'):
-        location_parts.append(personal['state'])
-    if personal.get('zipCode'):
-        location_parts.append(personal['zipCode'])
-    if location_parts:
-        story.append(Paragraph(f"Location: {', '.join(location_parts)}", contact_style))
-    story.append(Spacer(1, 12))
+    personal_lines = get_personal_section(data)
+    if personal_lines:
+        story.append(Paragraph(personal_lines[0], title_style))
+        for line in personal_lines[1:]:
+            story.append(Paragraph(line, contact_style))
+        story.append(Spacer(1, 12))
     # Professional Summary (if available)
-    professional_summary = data.get('professionalSummary', '')
-    if professional_summary:
+    summary = get_summary_section(data)
+    if summary:
         story.append(Paragraph("PROFESSIONAL SUMMARY", heading_style))
-        story.append(Paragraph(professional_summary, normal_style))
+        story.append(Paragraph(summary, normal_style))
         story.append(Spacer(1, 12))
     # Work Experience - using standard ATS heading
-    experience = data.get('experience', [])
+    experience_entries = get_experience_section(data)
     story.append(Paragraph("WORK EXPERIENCE", heading_style))
-    if experience:
-        for exp in experience:
-            # Accept both 'title' and 'jobTitle' for job title
-            job_title = exp.get('title') or exp.get('jobTitle')
-            company = exp.get('company')
-            if job_title and company:
-                title_parts = [job_title]
-                if company:
-                    title_parts.append(company)
-                if exp.get('location'):
-                    title_parts.append(exp.get('location'))
-                if exp.get('startDate') or exp.get('endDate'):
-                    start = exp.get('startDate', '')
-                    end = exp.get('endDate', 'Present')
-                    title_parts.append(f"{start} – {end}")
-                story.append(Paragraph(' | '.join(title_parts), job_title_style))
-                if exp.get('description'):
-                    lines = exp['description'].strip().split('\n')
-                    for line in lines:
-                        line = line.strip()
-                        if line:
-                            # Always use small bullet (•)
-                            line = line.replace('●', '•').replace('*', '•')
-                            if not line.startswith('•') and not line.startswith('-'):
-                                line = f"• {line}"
-                            story.append(Paragraph(line, normal_style))
-                story.append(Spacer(1, 8))
+    if experience_entries:
+        for entry in experience_entries:
+            if entry['header']:
+                story.append(Paragraph(entry['header'], job_title_style))
+            for bullet in entry['bullets']:
+                story.append(Paragraph(bullet, normal_style))
+            story.append(Spacer(1, 8))
     else:
         story.append(Paragraph("No experience listed.", normal_style))
         story.append(Spacer(1, 8))
     # Education - ATS optimized
-    education = data.get('education', [])
+    education_entries = get_education_section(data)
     story.append(Paragraph("EDUCATION", heading_style))
-    if education:
-        for edu in education:
-            # Accept both 'institution' and 'school' for institution name
-            institution = edu.get('institution') or edu.get('school')
-            if institution:
-                story.append(Paragraph(institution, job_title_style))
-                degree_line = ""
-                if edu.get('degree'):
-                    degree_line = edu['degree']
-                    if edu.get('field'):
-                        degree_line += f" in {edu['field']}"
-                elif edu.get('field'):
-                    degree_line = edu['field']
-                dates = []
-                if edu.get('startYear'):
-                    dates.append(str(edu['startYear']))
-                if edu.get('endYear'):
-                    dates.append(str(edu['endYear']))
-                if edu.get('graduationDate'):
-                    dates.append(str(edu['graduationDate']))
-                if dates:
-                    degree_line += f" | {' - '.join(dates)}"
-                if degree_line:
-                    story.append(Paragraph(degree_line, normal_style))
-                if edu.get('gpa'):
-                    story.append(Paragraph(f"GPA: {edu['gpa']}", normal_style))
-                if edu.get('details'):
-                    # Always use small bullet (•) in details
-                    details_lines = edu['details'].strip().split('\n')
-                    for line in details_lines:
-                        line = line.strip()
-                        if line:
-                            line = line.replace('●', '•').replace('*', '•')
-                            if not line.startswith('•') and not line.startswith('-'):
-                                line = f"• {line}"
-                            story.append(Paragraph(line, normal_style))
-                story.append(Spacer(1, 6))
+    if education_entries:
+        for entry in education_entries:
+            if entry['header']:
+                story.append(Paragraph(entry['header'], job_title_style))
+            if entry['dates']:
+                story.append(Paragraph(f"Dates: {entry['dates']}", normal_style))
+            if entry['gpa']:
+                story.append(Paragraph(f"GPA: {entry['gpa']}", normal_style))
+            for bullet in entry['bullets']:
+                story.append(Paragraph(bullet, normal_style))
+            story.append(Spacer(1, 6))
     else:
         story.append(Paragraph("No education listed.", normal_style))
         story.append(Spacer(1, 6))
     # Skills - formatted by category for better readability
-    skills = data.get('skills', {})
-    non_empty_skills = [(cat, val) for cat, val in skills.items() if str(val).strip()]
-    if non_empty_skills:
+    skills_entries = get_skills_section(data)
+    if skills_entries:
         story.append(Paragraph("SKILLS", heading_style))
-        for category, content in non_empty_skills:
-            category_name = category.replace('_', ' ').title()
-            story.append(Paragraph(f"<b>{category_name}:</b>", normal_style))
-            # Smart bullet parsing: new line for each bullet, append continuations
-            lines = content.strip().split('\n')
-            bullets = []
-            for line in lines:
-                line = line.strip()
-                if not line:
-                    continue
-                if line.startswith(('●', '•', '*', '-')):
-                    # Start a new bullet, always use small bullet
-                    bullets.append(f"• {line.lstrip('●•*-').strip()}")
-                else:
-                    # Continuation of previous bullet
-                    if bullets:
-                        bullets[-1] += f" {line}"
-                    else:
-                        bullets.append(line)
-            for bullet in bullets:
+        for cat in skills_entries:
+            story.append(Paragraph(f"<b>{cat['category']}:</b>", normal_style))
+            for bullet in cat['bullets']:
                 story.append(Paragraph(bullet, normal_style))
             story.append(Spacer(1, 6))
-    
     doc.build(story)
     buffer.seek(0)
     return buffer
 
 def generate_docx_resume(data):
     """Generate ATS-optimized DOCX format resume from user data."""
+    from docx import Document
+    from docx.shared import Inches, Pt
+    from docx.enum.text import WD_PARAGRAPH_ALIGNMENT
     doc = Document()
-    
     # Set document margins for ATS optimization (0.75 inches)
     sections = doc.sections
     for section in sections:
@@ -925,152 +822,99 @@ def generate_docx_resume(data):
         section.bottom_margin = Inches(0.75)
         section.left_margin = Inches(0.75)
         section.right_margin = Inches(0.75)
-    
-    # Personal Information - ATS readable format (left-aligned)
-    personal = data.get('personal', {})
-    if personal.get('firstName') or personal.get('lastName'):
-        name = f"{personal.get('firstName', '')} {personal.get('lastName', '')}".strip()
+    # Personal Info
+    personal_lines = get_personal_section(data)
+    if personal_lines:
         name_para = doc.add_paragraph()
-        name_run = name_para.add_run(name)
+        name_run = name_para.add_run(personal_lines[0])
         name_run.bold = True
-        name_run.font.size = Inches(0.16)  # 16pt font
+        name_run.font.size = Pt(16)
         name_para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
-    
-    # Contact information on separate lines for better ATS parsing
-    if personal.get('email'):
-        doc.add_paragraph(f"Email: {personal['email']}")
-    if personal.get('phone'):
-        doc.add_paragraph(f"Phone: {personal['phone']}")
-    if personal.get('linkedin'):
-        doc.add_paragraph(f"LinkedIn: {personal['linkedin']}")
-    if personal.get('portfolio'):
-        doc.add_paragraph(f"Portfolio: {personal['portfolio']}")
-    
-    # Location (city, state, zip only - exclude street address for privacy)
-    location_parts = []
-    if personal.get('city'):
-        location_parts.append(personal['city'])
-    if personal.get('state'):
-        location_parts.append(personal['state'])
-    if personal.get('zipCode'):
-        location_parts.append(personal['zipCode'])
-    
-    if location_parts:
-        doc.add_paragraph(f"Location: {', '.join(location_parts)}")
-    
-    # Add spacing
-    doc.add_paragraph("")
-    
-    # Professional Summary (if available)
-    professional_summary = data.get('professionalSummary', '')
-    if professional_summary:
+        for line in personal_lines[1:]:
+            para = doc.add_paragraph(line)
+            para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+        doc.add_paragraph("")
+    # Summary
+    summary = get_summary_section(data)
+    if summary:
         summary_heading = doc.add_heading('PROFESSIONAL SUMMARY', level=2)
         summary_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
-        doc.add_paragraph(professional_summary)
+        para = doc.add_paragraph(summary)
+        para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
         doc.add_paragraph("")
-    
-    # Work Experience - using standard ATS heading
-    experience = data.get('experience', [])
+    # Experience
     exp_heading = doc.add_heading('WORK EXPERIENCE', level=2)
     exp_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
-    
-    if experience:
-        for exp in experience:
-            if exp.get('title') and exp.get('company'):
-                # Format: Job Title | Company | Location | Dates (ATS-friendly)
-                title_parts = [exp['title']]
-                if exp.get('company'):
-                    title_parts.append(exp['company'])
-                if exp.get('location'):
-                    title_parts.append(exp['location'])
-                
-                # Add dates
-                if exp.get('startDate') or exp.get('endDate'):
-                    start = exp.get('startDate', '')
-                    end = exp.get('endDate', 'Present')
-                    title_parts.append(f"{start} – {end}")
-                
-                # Add the title line in bold
+    experience_entries = get_experience_section(data)
+    if experience_entries:
+        for entry in experience_entries:
+            if entry['header']:
                 title_para = doc.add_paragraph()
-                title_run = title_para.add_run(' | '.join(title_parts))
+                title_run = title_para.add_run(entry['header'])
                 title_run.bold = True
-                
-                # Description with proper bullet point formatting and smaller bullets
-                if exp.get('description'):
-                    lines = exp['description'].strip().split('\n')
-                    for line in lines:
-                        line = line.strip()
-                        if line:
-                            # Replace large bullets with smaller ones
-                            line = line.replace('●', '•').replace('*', '•')
-                            if not line.startswith('•') and not line.startswith('-'):
-                                line = f"• {line}"
-                            doc.add_paragraph(line)
-                
-                doc.add_paragraph("")
+                title_run.font.size = Pt(11)
+                title_para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+            for bullet in entry['bullets']:
+                bullet_para = doc.add_paragraph()
+                bullet_run = bullet_para.add_run(bullet)
+                bullet_run.font.size = Pt(10)
+                bullet_para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+            doc.add_paragraph("")
     else:
-        doc.add_paragraph("No experience listed.")
+        para = doc.add_paragraph("No experience listed.")
+        para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
         doc.add_paragraph("")
-    
-    # Education - ATS optimized
-    education = data.get('education', [])
+    # Education
     edu_heading = doc.add_heading('EDUCATION', level=2)
     edu_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
-    
-    if education:
-        for edu in education:
-            if edu.get('institution'):
-                # Institution name on its own line
+    education_entries = get_education_section(data)
+    if education_entries:
+        for entry in education_entries:
+            if entry['header']:
                 inst_para = doc.add_paragraph()
-                inst_run = inst_para.add_run(edu['institution'])
+                inst_run = inst_para.add_run(entry['header'])
                 inst_run.bold = True
-                
-                # Degree and field on separate line
-                degree_para = doc.add_paragraph()
-                degree_line = ""
-                if edu.get('degree'):
-                    degree_line = edu['degree']
-                    if edu.get('field'):
-                        degree_line += f" in {edu['field']}"
-                elif edu.get('field'):
-                    degree_line = edu['field']
-                
-                dates = []
-                if edu.get('startYear'):
-                    dates.append(str(edu['startYear']))
-                if edu.get('endYear'):
-                    dates.append(str(edu['endYear']))
-                if dates:
-                    degree_line += f" | {' - '.join(dates)}"
-                
-                if degree_line:
-                    degree_para.add_run(degree_line)
-                
-                if edu.get('gpa'):
-                    doc.add_paragraph(f"GPA: {edu['gpa']}")
-                
-                if edu.get('details'):
-                    doc.add_paragraph(edu['details'])
-    else:
-        doc.add_paragraph("No education listed.")
-        doc.add_paragraph("")
-    
-    # Skills - formatted by category for better readability
-    skills = data.get('skills', {})
-    non_empty_skills = [(cat, val) for cat, val in skills.items() if str(val).strip()]
-    if non_empty_skills:
-        skills_heading = doc.add_heading('SKILLS', level=2)
-        skills_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
-        for category, content in non_empty_skills:
-            category_name = category.replace('_', ' ').title()
-            cat_para = doc.add_paragraph()
-            cat_run = cat_para.add_run(f"{category_name}:")
-            cat_run.bold = True
-            for line in content.strip().split('\n'):
-                doc.add_paragraph(line)
+                inst_run.font.size = Pt(11)
+                inst_para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+            if entry['dates']:
+                date_para = doc.add_paragraph()
+                date_run = date_para.add_run(f"Dates: {entry['dates']}")
+                date_run.font.size = Pt(10)
+                date_para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+            if entry['gpa']:
+                para = doc.add_paragraph(f"GPA: {entry['gpa']}")
+                para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+            for bullet in entry['bullets']:
+                detail_para = doc.add_paragraph()
+                detail_run = detail_para.add_run(bullet)
+                detail_run.font.size = Pt(10)
+                detail_para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
             doc.add_paragraph("")
-    
-    # Save to BytesIO
+    else:
+        para = doc.add_paragraph("No education listed.")
+        para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+        doc.add_paragraph("")
+    # Skills
+    skills_heading = doc.add_heading('SKILLS', level=2)
+    skills_heading.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+    skills_entries = get_skills_section(data)
+    if skills_entries:
+        for cat in skills_entries:
+            cat_para = doc.add_paragraph()
+            cat_run = cat_para.add_run(f"{cat['category']}:")
+            cat_run.bold = True
+            cat_run.font.size = Pt(11)
+            cat_para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+            for bullet in cat['bullets']:
+                bullet_para = doc.add_paragraph()
+                bullet_run = bullet_para.add_run(bullet)
+                bullet_run.font.size = Pt(10)
+                bullet_para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+            doc.add_paragraph("")
+    else:
+        para = doc.add_paragraph("No skills listed.")
+        para.alignment = WD_PARAGRAPH_ALIGNMENT.LEFT
+        doc.add_paragraph("")
     buffer = BytesIO()
     doc.save(buffer)
     buffer.seek(0)
@@ -1081,6 +925,13 @@ def export_resume(format_type):
     """Export resume in specified format (md, pdf, docx)."""
     try:
         data = request.get_json()
+        print('EXPORT DATA:', data)  # Debug: log incoming data
+        # Log section structures
+        print('PERSONAL SECTION:', get_personal_section(data))
+        print('SUMMARY SECTION:', get_summary_section(data))
+        print('EXPERIENCE SECTION:', get_experience_section(data))
+        print('EDUCATION SECTION:', get_education_section(data))
+        print('SKILLS SECTION:', get_skills_section(data))
         if not data:
             return jsonify({'error': 'No data provided'}), 400
         

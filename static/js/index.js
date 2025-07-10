@@ -3,6 +3,7 @@ export * from './coverLetterManager.js';
 export * from './customFieldsManager.js';
 export * from './education.js';
 export * from './experience.js';
+export * from './exportManager.js';
 export * from './governmentQuestions.js';
 export * from './importManager.js';
 export * from './personal.js';

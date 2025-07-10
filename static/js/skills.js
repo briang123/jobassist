@@ -1,6 +1,23 @@
 // Skills management module
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
+function cleanSkillsForTextarea(skills) {
+  // If it's an array, join with newlines and clean up
+  if (Array.isArray(skills)) {
+    skills = skills.join('\n');
+  }
+  const lines = skills.split(/\r?\n/);
+  const cleaned = [];
+  for (let line of lines) {
+    if (/^([•●\*-])/.test(line) || cleaned.length === 0) {
+      cleaned.push(line.trim());
+    } else {
+      cleaned[cleaned.length - 1] += ' ' + line.trim();
+    }
+  }
+  return cleaned.join('\n');
+}
+
 export function renderSkillsEntries(app) {
   const container = document.getElementById('skillsContainer');
   if (!container) return;
@@ -9,7 +26,7 @@ export function renderSkillsEntries(app) {
 
   if (app.data.skills && Object.keys(app.data.skills).length > 0) {
     Object.entries(app.data.skills).forEach(([category, skills]) => {
-      addSkillCategory(app, category, Array.isArray(skills) ? skills.join(', ') : skills);
+      addSkillCategory(app, category, cleanSkillsForTextarea(skills));
     });
   } else {
     addSkillCategory(app, 'Technical Skills', '');
@@ -58,19 +75,63 @@ export function addSkillCategory(app, categoryName = '', skillsList = '') {
                     <input type="text" class="form-control skill-category-name" value="${categoryName}" placeholder="e.g., Programming Languages">
                 </div>
                 <div>
-                    <label class="form-label">
-                        Skills (comma-separated)
-                        <button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="app.copyToClipboard(this.parentElement.nextElementSibling)" title="Copy to clipboard">
-                            <i class="fas fa-clipboard"></i>
-                        </button>
-                    </label>
-                    <textarea class="form-control skills-list" rows="3" placeholder="e.g., JavaScript, Python, React, Node.js">${skillsList}</textarea>
+                    <div class="d-flex justify-content-between align-items-center mb-1">
+                        <label class="form-label mb-0">Skills (one bullet per line, use • or - at the start of each line)</label>
+                        <div>
+                            <button type="button" class="btn btn-sm btn-outline-secondary copy-skills-btn" title="Copy to clipboard">
+                                <i class="fas fa-clipboard"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-success clean-skills-btn" title="Clean Skills Data">🧹 Clean Skills</button>
+                        </div>
+                    </div>
+                    <textarea class="form-control skills-list" rows="3" placeholder="e.g., • JavaScript, • Python, • React, • Node.js">${skillsList}</textarea>
                 </div>
             </div>
         `;
 
   container.appendChild(categoryDiv);
   updateSkillMoveButtons(app);
+
+  // Add event listener for the Clean Skills button
+  const cleanBtn = categoryDiv.querySelector('.clean-skills-btn');
+  const textarea = categoryDiv.querySelector('.skills-list');
+  if (cleanBtn && textarea) {
+    cleanBtn.addEventListener('click', () => {
+      textarea.value = cleanSkillsForTextarea(textarea.value);
+      // Save only this category
+      const categoryNameInput = categoryDiv.querySelector('.skill-category-name');
+      const categoryName = categoryNameInput ? categoryNameInput.value.trim() : '';
+      if (categoryName) {
+        const lines = textarea.value
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line);
+        if (lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))) {
+          app.data.skills[categoryName] = lines;
+        } else {
+          app.data.skills[categoryName] = textarea.value.trim();
+        }
+        // Save just the skills data to localStorage for the current profile
+        if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
+          app.profiles[app.currentProfile].skills = { ...app.data.skills };
+          localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(app.profiles));
+          localStorage.setItem('jobAutoFillerData', JSON.stringify({ ...app.data }));
+        }
+      }
+    });
+  }
+
+  // Add event listener for the Copy Skills button
+  const copyBtn = categoryDiv.querySelector('.copy-skills-btn');
+  if (copyBtn && textarea) {
+    copyBtn.addEventListener('click', () => {
+      navigator.clipboard.writeText(textarea.value).then(() => {
+        if (typeof showToast === 'function') {
+          showToast('Skills copied to clipboard!', 'success');
+        }
+      });
+    });
+  }
 }
 
 export function removeSkillCategory(app, button) {
@@ -129,10 +190,17 @@ export function collectSkillsData(app) {
     const skillsList = category.querySelector('.skills-list')?.value || '';
 
     if (categoryName && skillsList) {
-      app.data.skills[categoryName] = skillsList
-        .split(',')
-        .map((skill) => skill.trim())
-        .filter((skill) => skill);
+      // Only split into lines if the line starts with a bullet
+      const lines = skillsList
+        .split(/\r?\n/)
+        .map((line) => line.trim())
+        .filter((line) => line);
+      // If every line starts with a bullet, store as array; otherwise, store as a single string
+      if (lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))) {
+        app.data.skills[categoryName] = lines;
+      } else {
+        app.data.skills[categoryName] = skillsList.trim();
+      }
     }
   });
 }
