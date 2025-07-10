@@ -87,7 +87,7 @@ export class ProfileManager {
       lastModified: getCurrentIsoTimestamp(),
       resumeFiles: currentProfileData.resumeFiles || [],
       description: currentProfileData.description || '',
-    };
+    } as Profile;
     this.currentProfile = newName;
     this.saveToLocalStorage();
   }
@@ -145,6 +145,15 @@ export class ProfileManager {
       };
     }
     const profileData = this.profiles[this.currentProfile];
+    if (!profileData) {
+      return {
+        personal: {},
+        experience: [],
+        education: [],
+        skills: {},
+        professionalSummary: '',
+      };
+    }
 
     const result: ProfileData = {
       personal: profileData.personal ? { ...profileData.personal } : {},
@@ -183,11 +192,13 @@ export class ProfileManager {
   ): void {
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       const profile = this.profiles[this.currentProfile];
-      if (profileNameElement)
-        profileNameElement.textContent = profile.name || 'No profile selected';
-      if (profileTitleElement) profileTitleElement.value = profile.name || '';
-      if (profileDescriptionElement)
-        profileDescriptionElement.value = profile.professionalSummary || '';
+      if (profile) {
+        if (profileNameElement)
+          profileNameElement.textContent = profile.name || 'No profile selected';
+        if (profileTitleElement) profileTitleElement.value = profile.name || '';
+        if (profileDescriptionElement)
+          profileDescriptionElement.value = profile.professionalSummary || '';
+      }
     } else {
       if (profileNameElement) profileNameElement.textContent = 'No profile selected';
     }
@@ -201,18 +212,20 @@ export class ProfileManager {
   ): void {
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       const profile = this.profiles[this.currentProfile];
-      if (experienceCount) {
-        experienceCount.textContent = (profile.experience || []).length.toString();
-      }
-      if (skillsCount) {
-        skillsCount.textContent = Object.keys(profile.skills || {}).length.toString();
-      }
-      if (resumeCount) {
-        resumeCount.textContent = (profile.resumeFiles || []).length.toString();
-      }
-      if (lastModified) {
-        const date = new Date(profile.lastModified);
-        lastModified.textContent = date.toLocaleDateString();
+      if (profile) {
+        if (experienceCount) {
+          experienceCount.textContent = (profile.experience || []).length.toString();
+        }
+        if (skillsCount) {
+          skillsCount.textContent = Object.keys(profile.skills || {}).length.toString();
+        }
+        if (resumeCount) {
+          resumeCount.textContent = (profile.resumeFiles || []).length.toString();
+        }
+        if (lastModified) {
+          const date = new Date(profile.lastModified);
+          lastModified.textContent = date.toLocaleDateString();
+        }
       }
     } else {
       if (experienceCount) experienceCount.textContent = '0';

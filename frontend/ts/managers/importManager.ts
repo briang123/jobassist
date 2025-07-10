@@ -161,7 +161,7 @@ export class ImportManager {
           }
           // Show modal to ask user if they want to add as new profile or replace current
           this._pendingResumeFile = file;
-          this._pendingExtractedData = data['data'];
+          this._pendingExtractedData = data['data'] as Record<string, unknown>;
           const modal = new (window as any).bootstrap.Modal(
             document.getElementById('resumeImportProfileModal'),
           );

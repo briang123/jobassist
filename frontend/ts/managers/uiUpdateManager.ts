@@ -146,9 +146,9 @@ export class UIUpdateManager {
 
     // Update export preview when export tab is shown
     if (tabName === 'export') {
-      this.app.populateExportProfileSelector();
-      this.app.updateExportPreview();
-      this.app.updateDataPreview();
+      (this.app as any).populateExportProfileSelector();
+      (this.app as any).updateExportPreview();
+      (this.app as any).updateDataPreview();
     }
   }
 
@@ -163,7 +163,7 @@ export class UIUpdateManager {
             '.btn[title="Copy to clipboard"]',
           ) as HTMLButtonElement | null;
           if (copyButton && !copyButton.dataset['listenerAdded']) {
-            copyButton.addEventListener('click', () => this.app.copyToClipboard(textarea));
+            copyButton.addEventListener('click', () => (this.app as any).copyToClipboard(textarea));
             copyButton.dataset['listenerAdded'] = 'true';
           }
         }
@@ -177,18 +177,18 @@ export class UIUpdateManager {
     const textToCopy =
       (element as HTMLInputElement | HTMLTextAreaElement).value || element.textContent;
     if (!textToCopy) {
-      this.app.showToast('Nothing to copy!', 'warning');
+      (this.app as any).showToast('Nothing to copy!', 'warning');
       return;
     }
 
     navigator.clipboard
       .writeText(textToCopy)
       .then(() => {
-        this.app.showToast('Copied to clipboard!', 'success');
+        (this.app as any).showToast('Copied to clipboard!', 'success');
       })
       .catch((err) => {
         console.error('Failed to copy: ', err);
-        this.app.showToast('Failed to copy to clipboard', 'error');
+        (this.app as any).showToast('Failed to copy to clipboard', 'error');
       });
   }
 }

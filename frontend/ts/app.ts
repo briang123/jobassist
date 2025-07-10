@@ -58,7 +58,7 @@ interface DelegatedMethods {
 // Extend Window interface to include app
 declare global {
   interface Window {
-    app: Record<string, unknown>;
+    app: any; // Use any to avoid type conflicts
   }
 }
 
