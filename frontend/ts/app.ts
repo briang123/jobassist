@@ -280,61 +280,43 @@ class JobAutoFiller {
     };
   }
 
-  // Getters and setters
+  // Getters and setters with type-safe access
   get profiles() {
     const manager = this.managers.getManager('profile');
-    if (manager && typeof manager['getProfiles'] === 'function') {
-      return (manager as any)['getProfiles']() || {};
-    }
-    return {};
+    return manager ? (manager as any).getProfiles() || {} : {};
   }
 
   get currentProfile(): string | null {
     const manager = this.managers.getManager('profile');
-    if (manager && typeof manager['getCurrentProfile'] === 'function') {
-      return (manager as any)['getCurrentProfile']() || null;
-    }
-    return null;
+    return manager ? (manager as any).getCurrentProfile() || null : null;
   }
 
   set currentProfile(val: string | null) {
     if (val === null) return;
     const manager = this.managers.getManager('profile');
-    if (manager && typeof manager['switchProfile'] === 'function') {
-      (manager as any)['switchProfile'](val);
+    if (manager) {
+      (manager as any).switchProfile(val);
     }
   }
 
   get customFields() {
     const manager = this.managers.getManager('customFields');
-    if (manager && typeof manager['getAllCustomFields'] === 'function') {
-      return (manager as any)['getAllCustomFields']() || {};
-    }
-    return {};
+    return manager ? (manager as any).getAllCustomFields() || {} : {};
   }
 
   get customData() {
     const manager = this.managers.getManager('customFields');
-    if (manager && typeof manager['getCustomFieldsData'] === 'function') {
-      return (manager as any)['getCustomFieldsData']() || {};
-    }
-    return {};
+    return manager ? (manager as any).getCustomFieldsData() || {} : {};
   }
 
   get coverLetters() {
     const manager = this.managers.getManager('coverLetter');
-    if (manager && typeof manager['getAllCoverLetters'] === 'function') {
-      return (manager as any)['getAllCoverLetters']() || {};
-    }
-    return {};
+    return manager ? (manager as any).getAllCoverLetters() || {} : {};
   }
 
   get coverLetterTemplates() {
     const manager = this.managers.getManager('coverLetter');
-    if (manager && typeof manager['getAllCoverLetterTemplates'] === 'function') {
-      return (manager as any)['getAllCoverLetterTemplates']() || {};
-    }
-    return {};
+    return manager ? (manager as any).getAllCoverLetterTemplates() || {} : {};
   }
 
   /**

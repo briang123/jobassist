@@ -8,42 +8,35 @@ export class UIUpdateManager {
   }
 
   updateDataPreview(): void {
-    try {
-      const previewElement = document.getElementById('dataPreview');
-      if (!previewElement) return;
+    const personalData = (this.app as any)['data']?.personal || {};
+    const experienceData = (this.app as any)['data']?.experience || [];
+    const educationData = (this.app as any)['data']?.education || [];
+    const skillsData = (this.app as any)['data']?.skills || {};
+    const governmentData = (this.app as any)['data']?.government || {};
+    const unemploymentData = (this.app as any)['data']?.unemployment || {};
+    const customFieldsData = (this.app as any).customFields || {};
 
-      // Collect all data from the app using type assertions
-      const personalData = (this.app as any).data?.personal || {};
-      const experienceData = (this.app as any).data?.experience || [];
-      const educationData = (this.app as any).data?.education || [];
-      const skillsData = (this.app as any).data?.skills || {};
-      const governmentData = (this.app as any).data?.government || {};
-      const unemploymentData = (this.app as any).data?.unemployment || {};
-      const customFieldsData = (this.app as any).customFields || {};
+    const combinedData = {
+      personal: personalData,
+      experience: experienceData,
+      education: educationData,
+      skills: skillsData,
+      government: governmentData,
+      unemployment: unemploymentData,
+      customFields: customFieldsData,
+    };
 
-      // Combine all data
-      let combinedData: Record<string, unknown> = {
-        personal: personalData,
-        experience: experienceData,
-        education: educationData,
-        skills: skillsData,
-        government: governmentData,
-        unemployment: unemploymentData,
-        customFields: customFieldsData,
-      };
+    const previewElement = document.getElementById('dataPreview');
+    if (!previewElement) return;
 
-      // Create JSON tree for visualization
-      if ((window as any).jsonview) {
-        const tree = (window as any).jsonview.create(combinedData);
-        (window as any).jsonview.render(tree, previewElement);
-        (window as any).jsonview.expand(tree);
-      } else {
-        // Fallback to simple JSON display
-        previewElement.innerHTML = `<pre>${JSON.stringify(combinedData, null, 2)}</pre>`;
-      }
-    } catch (error) {
-      console.error('Error updating data preview:', error);
-      showToast('Error updating data preview', 'error');
+    // Use JSONView if available
+    if ((window as any).jsonview) {
+      const tree = (window as any).jsonview.create(combinedData);
+      (window as any).jsonview.render(tree, previewElement);
+      (window as any).jsonview.expand(tree);
+    } else {
+      // Fallback to simple JSON display
+      previewElement.innerHTML = `<pre>${JSON.stringify(combinedData, null, 2)}</pre>`;
     }
   }
 
@@ -88,34 +81,67 @@ export class UIUpdateManager {
   }
 
   updateProfileDisplay(): void {
-    const profileNameElement = document.getElementById('currentProfileName') as HTMLElement | null;
-    const profileTitleElement = document.getElementById('profileTitle') as HTMLInputElement | null;
-    const profileDescriptionElement = document.getElementById(
-      'profileDescription',
-    ) as HTMLTextAreaElement | null;
-    (this.app as any).managers.profile.updateProfileDisplay(
-      profileNameElement,
-      profileTitleElement,
-      profileDescriptionElement,
-    );
+    const manager = this.app.managers?.getManager('profile');
+    if (manager) {
+      (manager as any).updateProfileDisplay();
+    }
   }
 
   updateProfileStats(): void {
-    const experienceCount = document.getElementById('profileExperienceCount') as HTMLElement | null;
-    const skillsCount = document.getElementById('profileSkillsCount') as HTMLElement | null;
-    const resumeCount = document.getElementById('profileResumeCount') as HTMLElement | null;
-    const lastModified = document.getElementById('profileLastModified') as HTMLElement | null;
-    (this.app as any).managers.profile.updateProfileStats(
-      experienceCount,
-      skillsCount,
-      resumeCount,
-      lastModified,
-    );
+    const currentProfile = (this.app as any).currentProfile;
+    if (!currentProfile) return;
+
+    const profiles = (this.app as any).profiles;
+    if (!profiles || !profiles[currentProfile]) return;
+
+    const profile = profiles[currentProfile];
+    const statsContainer = document.getElementById('profileStats');
+    if (!statsContainer) return;
+
+    const experienceCount = profile.experience?.length || 0;
+    const educationCount = profile.education?.length || 0;
+    const skillsCount = Object.keys(profile.skills || {}).length;
+
+    statsContainer.innerHTML = `
+      <div class="stats-grid">
+        <div class="stat-item">
+          <span class="stat-number">${experienceCount}</span>
+          <span class="stat-label">Experience</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">${educationCount}</span>
+          <span class="stat-label">Education</span>
+        </div>
+        <div class="stat-item">
+          <span class="stat-number">${skillsCount}</span>
+          <span class="stat-label">Skills</span>
+        </div>
+      </div>
+    `;
   }
 
   populateProfileSelector(): void {
-    const selector = document.getElementById('profileSelector') as HTMLSelectElement | null;
-    (this.app as any).managers.profile.populateProfileSelector(selector);
+    const selector = document.getElementById('profileSelector') as HTMLSelectElement;
+    if (!selector) return;
+
+    const manager = this.app.managers?.getManager('profile');
+    if (manager) {
+      (manager as any).populateProfileSelector(selector);
+    }
+  }
+
+  populateExportProfileSelector(): void {
+    const manager = this.app.managers?.getManager('export');
+    if (manager) {
+      (manager as any).populateExportProfileSelector();
+    }
+  }
+
+  updateExportPreview(): void {
+    const manager = this.app.managers?.getManager('export');
+    if (manager) {
+      (manager as any).updateExportPreview();
+    }
   }
 
   switchTab(tabName: string): void {
@@ -153,42 +179,39 @@ export class UIUpdateManager {
   }
 
   addCopyButtonsToTextareas(): void {
-    // This will be called after DOM updates to ensure all textareas have copy buttons
-    setTimeout(() => {
-      const textareas = document.querySelectorAll('textarea');
-      textareas.forEach((textarea) => {
-        const parentElement = textarea.parentElement;
-        if (parentElement) {
-          const copyButton = parentElement.querySelector(
-            '.btn[title="Copy to clipboard"]',
-          ) as HTMLButtonElement | null;
-          if (copyButton && !copyButton.dataset['listenerAdded']) {
-            copyButton.addEventListener('click', () => (this.app as any).copyToClipboard(textarea));
-            copyButton.dataset['listenerAdded'] = 'true';
-          }
+    const textareas = document.querySelectorAll('textarea');
+    textareas.forEach((textarea) => {
+      if (textarea.parentElement?.querySelector('.copy-button')) return;
+
+      const copyButton = document.createElement('button');
+      copyButton.type = 'button';
+      copyButton.className = 'copy-button btn btn-sm btn-outline-secondary';
+      copyButton.innerHTML = '<i class="fas fa-copy"></i>';
+      copyButton.title = 'Copy to clipboard';
+
+      copyButton.addEventListener('click', () => {
+        if (textarea.value.trim()) {
+          this.app.copyToClipboard(textarea);
+        } else {
+          this.app.showToast('Nothing to copy!', 'warning');
         }
       });
-    }, 100);
+
+      textarea.parentElement?.appendChild(copyButton);
+    });
   }
 
-  copyToClipboard(element: HTMLElement | null): void {
-    if (!element) return;
+  copyToClipboard(element: HTMLElement): void {
+    if (element instanceof HTMLTextAreaElement || element instanceof HTMLInputElement) {
+      element.select();
+      element.setSelectionRange(0, 99999); // For mobile devices
 
-    const textToCopy =
-      (element as HTMLInputElement | HTMLTextAreaElement).value || element.textContent;
-    if (!textToCopy) {
-      (this.app as any).showToast('Nothing to copy!', 'warning');
-      return;
+      try {
+        document.execCommand('copy');
+        this.app.showToast('Copied to clipboard!', 'success');
+      } catch (err) {
+        this.app.showToast('Failed to copy to clipboard', 'error');
+      }
     }
-
-    navigator.clipboard
-      .writeText(textToCopy)
-      .then(() => {
-        (this.app as any).showToast('Copied to clipboard!', 'success');
-      })
-      .catch((err) => {
-        console.error('Failed to copy: ', err);
-        (this.app as any).showToast('Failed to copy to clipboard', 'error');
-      });
   }
 }
