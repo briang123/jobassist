@@ -1,5 +1,7 @@
 // Experience management module for JobAutoFiller
 
+import { showToast } from '../utils/ui.js';
+
 /**
  * Add a new experience entry to the DOM and update state.
  * @param {JobAutoFiller} appInstance
@@ -188,8 +190,10 @@ export function addInitialExperience(appInstance) {
 }
 
 export function collectExperienceData(app) {
+  console.log('collectExperienceData called');
   app.data.experience = [];
   const experienceEntries = document.querySelectorAll('.experience-entry');
+  console.log('Found experience entries:', experienceEntries.length);
 
   experienceEntries.forEach((entry) => {
     const jobTitle = entry.querySelector('.job-title')?.value || '';
@@ -198,6 +202,15 @@ export function collectExperienceData(app) {
     const endDate = entry.querySelector('.end-date')?.value || '';
     const current = entry.querySelector('.current-job')?.checked || false;
     const description = entry.querySelector('.job-description')?.value || '';
+
+    console.log('Experience entry data:', {
+      jobTitle,
+      company,
+      startDate,
+      endDate,
+      current,
+      description,
+    });
 
     if (jobTitle || company) {
       app.data.experience.push({
@@ -210,4 +223,6 @@ export function collectExperienceData(app) {
       });
     }
   });
+
+  console.log('Final experience data:', app.data.experience);
 }

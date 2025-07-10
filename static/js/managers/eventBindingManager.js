@@ -1,0 +1,258 @@
+import { showToast } from '../utils/ui.js';
+
+export class EventBindingManager {
+  constructor(app) {
+    this.app = app;
+  }
+
+  bindEvents() {
+    this.bindTabNavigation();
+    this.bindProfileManagement();
+    this.bindSkillsAndEducation();
+    this.bindFileUpload();
+    this.bindCoverLetterManagement();
+    this.bindCustomFields();
+    this.bindImportExport();
+    this.bindProfileFields();
+    this.bindExperienceManagement();
+    this.setupAutoSave();
+  }
+
+  bindTabNavigation() {
+    document.querySelectorAll('[data-tab]').forEach((tab) => {
+      tab.addEventListener('click', (e) => {
+        e.preventDefault();
+        this.app.switchTab(e.target.getAttribute('data-tab'));
+      });
+    });
+  }
+
+  bindProfileManagement() {
+    const createProfileBtn = document.getElementById('createProfile');
+    if (createProfileBtn) {
+      createProfileBtn.addEventListener('click', () => this.app.createProfile());
+    }
+
+    const duplicateProfileBtn = document.getElementById('duplicateProfile');
+    if (duplicateProfileBtn) {
+      duplicateProfileBtn.addEventListener('click', () => this.app.duplicateProfile());
+    }
+
+    const deleteProfileBtn = document.getElementById('deleteProfile');
+    if (deleteProfileBtn) {
+      deleteProfileBtn.addEventListener('click', () => this.app.deleteProfile());
+    }
+
+    const profileSelector = document.getElementById('profileSelector');
+    if (profileSelector) {
+      profileSelector.addEventListener('change', (e) => this.app.switchProfile(e.target.value));
+    }
+  }
+
+  bindSkillsAndEducation() {
+    const addSkillBtn = document.getElementById('addSkillCategory');
+    if (addSkillBtn) {
+      addSkillBtn.addEventListener('click', () => this.app.addSkillCategory());
+    }
+
+    const addEducationBtn = document.getElementById('addEducation');
+    if (addEducationBtn) {
+      addEducationBtn.addEventListener('click', () => this.app.addEducationEntry());
+    }
+  }
+
+  bindFileUpload() {
+    const fileInput = document.getElementById('fileInput');
+    if (fileInput) {
+      fileInput.addEventListener('change', (e) => this.app.uploadFile(e));
+    }
+  }
+
+  bindCoverLetterManagement() {
+    const createCoverLetterBtn = document.getElementById('createCoverLetter');
+    if (createCoverLetterBtn) {
+      createCoverLetterBtn.addEventListener('click', () =>
+        this.app.coverLetterManager.createCoverLetter(),
+      );
+    }
+
+    const addTemplateBtn = document.getElementById('addTemplate');
+    if (addTemplateBtn) {
+      addTemplateBtn.addEventListener('click', () => this.app.coverLetterManager.createTemplate());
+    }
+
+    const addNewTemplateBtn = document.getElementById('addNewTemplate');
+    if (addNewTemplateBtn) {
+      addNewTemplateBtn.addEventListener('click', () =>
+        this.app.coverLetterManager.createTemplate(),
+      );
+    }
+
+    const createCoverLetterFromTemplateBtn = document.getElementById(
+      'createCoverLetterFromTemplate',
+    );
+    if (createCoverLetterFromTemplateBtn) {
+      createCoverLetterFromTemplateBtn.addEventListener('click', () => {
+        const defaultTemplate = Object.entries(
+          this.app.coverLetterManager.coverLetterTemplates,
+        ).find(([, template]) => template.isDefault);
+
+        if (defaultTemplate) {
+          this.app.coverLetterManager.createCoverLetterFromTemplate(defaultTemplate[0]);
+        } else {
+          this.app.coverLetterManager.createCoverLetter();
+        }
+      });
+    }
+
+    const refreshAllCoverLettersBtn = document.getElementById('refreshAllCoverLetters');
+    if (refreshAllCoverLettersBtn) {
+      refreshAllCoverLettersBtn.addEventListener('click', () =>
+        this.app.coverLetterManager.refreshAllCoverLetters(),
+      );
+    }
+
+    const showPlaceholderPreviewBtn = document.getElementById('showPlaceholderPreview');
+    if (showPlaceholderPreviewBtn) {
+      showPlaceholderPreviewBtn.addEventListener('click', () =>
+        this.app.coverLetterManager.showPlaceholderPreview(),
+      );
+    }
+
+    const addCustomPlaceholderBtn = document.getElementById('addCustomPlaceholder');
+    if (addCustomPlaceholderBtn) {
+      addCustomPlaceholderBtn.addEventListener('click', () =>
+        this.app.showAddCustomPlaceholderDialog(),
+      );
+    }
+
+    const manageCustomPlaceholdersBtn = document.getElementById('manageCustomPlaceholders');
+    if (manageCustomPlaceholdersBtn) {
+      manageCustomPlaceholdersBtn.addEventListener('click', () =>
+        this.app.showManageCustomPlaceholdersDialog(),
+      );
+    }
+  }
+
+  bindCustomFields() {
+    // Custom field button is handled in setupCustomFieldButton()
+  }
+
+  bindImportExport() {
+    const importProfileFile = document.getElementById('importProfileFile');
+    if (importProfileFile) {
+      importProfileFile.addEventListener('change', (e) => this.app.importProfileData(e));
+    }
+
+    const importJSONFile = document.getElementById('importJSON');
+    if (importJSONFile) {
+      importJSONFile.addEventListener('change', (e) => this.app.uploadData(e));
+    }
+  }
+
+  bindProfileFields() {
+    const profileTitleInput = document.getElementById('profileTitle');
+    if (profileTitleInput) {
+      profileTitleInput.addEventListener('blur', () => {
+        if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
+          const newTitle = profileTitleInput.value.trim();
+          const oldKey = this.app.currentProfile;
+          if (newTitle && newTitle !== oldKey) {
+            this.app.profiles[newTitle] = {
+              ...this.app.profiles[oldKey],
+              name: newTitle,
+            };
+            delete this.app.profiles[oldKey];
+            this.app.currentProfile = newTitle;
+          } else {
+            this.app.profiles[oldKey].name = newTitle;
+          }
+          this.app.saveProfileData();
+          this.app.populateProfileSelector();
+          this.app.updateProfileDisplay();
+          this.app.updateDataPreview();
+          this.app.populateExportProfileSelector();
+        }
+      });
+    }
+
+    const profileDescriptionInput = document.getElementById('profileDescription');
+    if (profileDescriptionInput) {
+      profileDescriptionInput.addEventListener('blur', () => {
+        if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
+          const newDesc = profileDescriptionInput.value.trim();
+          this.app.profiles[this.app.currentProfile].professionalSummary = newDesc;
+          this.app.saveProfileData();
+          this.app.updateProfileDisplay();
+        }
+      });
+    }
+  }
+
+  bindExperienceManagement() {
+    const addExperienceBtn = document.getElementById('addExperience');
+    if (addExperienceBtn) {
+      addExperienceBtn.addEventListener('click', () => {
+        this.app.addExperienceEntry();
+      });
+    }
+  }
+
+  setupAutoSave() {
+    document.addEventListener('input', (e) => {
+      console.log('Input event triggered:', e.target.tagName, e.target.className, e.target.value);
+      if (e.target.matches('input, textarea, select')) {
+        console.log('Matches input/textarea/select, calling collectData');
+        this.app.collectData();
+        this.app.saveToLocalStorage();
+        this.app.updateDataPreview();
+        this.app.updateExportPreview();
+      }
+    });
+  }
+
+  setupModalAccessibility() {
+    const coverLetterModal = document.getElementById('coverLetterEditModal');
+    if (coverLetterModal) {
+      coverLetterModal.addEventListener('hidden.bs.modal', function () {
+        setTimeout(() => {
+          const addTemplateBtn = document.getElementById('addTemplate');
+          const createCoverLetterBtn = document.getElementById('createCoverLetter');
+          if (addTemplateBtn && addTemplateBtn.offsetParent !== null) {
+            addTemplateBtn.focus();
+          } else if (createCoverLetterBtn && createCoverLetterBtn.offsetParent !== null) {
+            createCoverLetterBtn.focus();
+          }
+        }, 10);
+      });
+    }
+
+    const customFieldModal = document.getElementById('customFieldEditModal');
+    if (customFieldModal) {
+      customFieldModal.addEventListener('hidden.bs.modal', function () {
+        setTimeout(() => {
+          const addCustomFieldBtn = document.querySelector("button[onclick*='createCustomField']");
+          if (addCustomFieldBtn && addCustomFieldBtn.offsetParent !== null) {
+            addCustomFieldBtn.focus();
+          }
+        }, 10);
+      });
+    }
+  }
+
+  setupJsonViewEvents() {
+    const expandBtn = document.getElementById('expandJsonBtn');
+    if (expandBtn) {
+      expandBtn.addEventListener('click', () => {
+        if (this.app.lastJsonTree) jsonview.expand(this.app.lastJsonTree);
+      });
+    }
+
+    const collapseBtn = document.getElementById('collapseJsonBtn');
+    if (collapseBtn) {
+      collapseBtn.addEventListener('click', () => {
+        if (this.app.lastJsonTree) jsonview.collapse(this.app.lastJsonTree);
+      });
+    }
+  }
+}

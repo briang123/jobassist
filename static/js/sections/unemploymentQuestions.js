@@ -1,5 +1,5 @@
-import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from './constants.js';
-import { getFieldValue, getFieldOrEmpty, populateFieldsFromObject } from './utils.js';
+import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from '../utils/constants.js';
+import { getFieldValue, getFieldOrEmpty, populateFieldsFromObject } from '../utils/utils.js';
 
 /**
  * UnemploymentQuestionsManager - Handles all unemployment benefits questions functionality
@@ -28,14 +28,6 @@ export class UnemploymentQuestionsManager {
           collectedData[category][fieldId] = element.value || '';
         }
       });
-    });
-
-    // Also maintain flat structure for backward compatibility
-    this.allFieldIds.forEach((fieldId) => {
-      const element = document.getElementById(fieldId);
-      if (element) {
-        collectedData[fieldId] = element.value || '';
-      }
     });
 
     this.data = collectedData;

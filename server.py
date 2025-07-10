@@ -30,7 +30,7 @@ from resume_sections import (
     get_skills_section
 )
 
-app = Flask(__name__)
+app = Flask(__name__, static_folder=None)
 app.config['SECRET_KEY'] = os.getenv('SECRET_KEY', 'job-autofiller-secret-key-2024')
 
 # Configuration
@@ -223,7 +223,15 @@ def parse_resume_data(text):
             if cat_match:
                 # Save previous category
                 if current_category and category_content:
-                    data['skills'][current_category] = '\n'.join(category_content)
+                    # Preserve the original format - if it looks like comma-separated, keep it that way
+                    content = '\n'.join(category_content)
+                    # If the content contains commas, preserve them; otherwise, join with commas
+                    if ',' in content:
+                        data['skills'][current_category] = content
+                    else:
+                        # Split by newlines and join with commas
+                        skills_list = [skill.strip() for skill in content.split('\n') if skill.strip()]
+                        data['skills'][current_category] = ', '.join(skills_list)
                 # Use the full heading as the category name (strip colon)
                 current_category = cat_match.group(1).strip()
                 category_content = []
@@ -236,7 +244,15 @@ def parse_resume_data(text):
             # End of section: save last category
             if idx == len(skills_lines):
                 if current_category and category_content:
-                    data['skills'][current_category] = '\n'.join(category_content)
+                    # Preserve the original format - if it looks like comma-separated, keep it that way
+                    content = '\n'.join(category_content)
+                    # If the content contains commas, preserve them; otherwise, join with commas
+                    if ',' in content:
+                        data['skills'][current_category] = content
+                    else:
+                        # Split by newlines and join with commas
+                        skills_list = [skill.strip() for skill in content.split('\n') if skill.strip()]
+                        data['skills'][current_category] = ', '.join(skills_list)
     # Experience
     if 'experience' in section_content:
         job = {}
@@ -318,9 +334,25 @@ def index():
 @app.route('/static/<path:filename>')
 def static_files(filename):
     """Serve static files (CSS, JS, images)."""
+    print(f"DEBUG: Requested file: {filename}")
+    
     file_path = os.path.join('static', filename)
+    print(f"DEBUG: Full file path: {file_path}")
+    print(f"DEBUG: File exists: {os.path.exists(file_path)}")
+    
+    if not os.path.exists(file_path):
+        return "File not found", 404
+    
+    # Explicitly set MIME type for JavaScript files
     if filename.endswith('.js'):
-        return send_file(file_path, mimetype='application/javascript')
+        print(f"DEBUG: Serving JS file with explicit MIME type")
+        response = send_file(file_path, mimetype='application/javascript')
+        response.headers['Content-Type'] = 'application/javascript; charset=utf-8'
+        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+        return response
+    
     return send_file(file_path)
 
 @app.route('/mystatic/<path:filename>')

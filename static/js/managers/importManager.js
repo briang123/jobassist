@@ -1,9 +1,9 @@
-import { getCurrentIsoTimestamp, getProfileTitleFromExtractedData } from './utils.js';
-import { PERSONAL_FIELD_IDS } from './constants.js';
-import { showToast } from './ui.js';
-import { renderExperienceEntries } from './experience.js';
-import { renderEducationEntries } from './education.js';
-import { renderSkillsEntries } from './skills.js';
+import { getCurrentIsoTimestamp, getProfileTitleFromExtractedData } from '../utils/utils.js';
+import { PERSONAL_FIELD_IDS } from '../utils/constants.js';
+import { showToast } from '../utils/ui.js';
+import { renderExperienceEntries } from '../sections/experience.js';
+import { renderEducationEntries } from '../sections/education.js';
+import { renderSkillsEntries, autoCleanAllSkills } from '../sections/skills.js';
 
 export class ImportManager {
   constructor(app) {
@@ -334,6 +334,12 @@ export class ImportManager {
         if (this.extractedResumeData.skills) {
           this.app.data.skills = { ...this.extractedResumeData.skills };
           renderSkillsEntries(this.app);
+
+          // Auto-clean all skills categories after import
+          setTimeout(() => {
+            autoCleanAllSkills(this.app);
+          }, 100); // Small delay to ensure DOM is ready
+
           showToast('Skills applied!', 'success');
         }
         break;
@@ -465,6 +471,11 @@ export class ImportManager {
     renderExperienceEntries(this.app);
     renderEducationEntries(this.app);
     renderSkillsEntries(this.app);
+
+    // Auto-clean all skills categories after import
+    setTimeout(() => {
+      autoCleanAllSkills(this.app);
+    }, 100); // Small delay to ensure DOM is ready
   }
 
   updateProfileWithResumeData(extractedData) {
@@ -538,6 +549,12 @@ export class ImportManager {
       renderExperienceEntries(this.app);
       renderEducationEntries(this.app);
       renderSkillsEntries(this.app);
+
+      // Auto-clean all skills categories after import
+      setTimeout(() => {
+        autoCleanAllSkills(this.app);
+      }, 100); // Small delay to ensure DOM is ready
+
       this.app.updateDataPreview();
       this.app.updateExportPreview();
     }
@@ -631,6 +648,12 @@ export class ImportManager {
         renderExperienceEntries(this.app);
         renderEducationEntries(this.app);
         renderSkillsEntries(this.app);
+
+        // Auto-clean all skills categories after import
+        setTimeout(() => {
+          autoCleanAllSkills(this.app);
+        }, 100); // Small delay to ensure DOM is ready
+
         this.app.updateExportPreview();
 
         // Use the final profile title after extraction for the toast

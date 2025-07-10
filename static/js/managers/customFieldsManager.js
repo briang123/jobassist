@@ -1,7 +1,7 @@
 // CustomFieldsManager module for handling all custom fields management logic
 
-import { getCurrentIsoTimestamp } from './utils.js';
-import { showToast } from './ui.js';
+import { getCurrentIsoTimestamp } from '../utils/utils.js';
+import { showToast } from '../utils/ui.js';
 
 export class CustomFieldsManager {
   constructor() {

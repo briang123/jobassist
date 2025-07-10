@@ -1,6 +1,6 @@
-import { getCurrentIsoTimestamp } from './utils.js';
-import { showToast } from './ui.js';
-import { PlaceholderAutocomplete } from './autocomplete.js';
+import { getCurrentIsoTimestamp } from '../utils/utils.js';
+import { showToast } from '../utils/ui.js';
+import { PlaceholderAutocomplete } from '../utils/autocomplete.js';
 
 export class CoverLetterManager {
   constructor(app) {

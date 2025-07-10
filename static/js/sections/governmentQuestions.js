@@ -1,5 +1,5 @@
-import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from './constants.js';
-import { getFieldValue, getFieldOrEmpty, populateFieldsFromObject } from './utils.js';
+import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '../utils/constants.js';
+import { getFieldValue, getFieldOrEmpty, populateFieldsFromObject } from '../utils/utils.js';
 
 /**
  * GovernmentQuestionsManager - Handles all government compliance questions functionality
@@ -28,14 +28,6 @@ export class GovernmentQuestionsManager {
           collectedData[category][fieldId] = element.value || '';
         }
       });
-    });
-
-    // Also maintain flat structure for backward compatibility
-    this.allFieldIds.forEach((fieldId) => {
-      const element = document.getElementById(fieldId);
-      if (element) {
-        collectedData[fieldId] = element.value || '';
-      }
     });
 
     this.data = collectedData;

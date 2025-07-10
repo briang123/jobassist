@@ -1,6 +1,6 @@
 // ProfileManager module for handling all profile management logic
 
-import { getCurrentIsoTimestamp } from './utils.js';
+import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
 export class ProfileManager {
   constructor() {

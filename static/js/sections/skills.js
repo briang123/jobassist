@@ -1,11 +1,25 @@
 // Skills management module
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
+import { showToast } from '../utils/ui.js';
+
 function cleanSkillsForTextarea(skills) {
   // If it's an array, join with newlines and clean up
   if (Array.isArray(skills)) {
     skills = skills.join('\n');
   }
+
+  // If the skills contain commas, preserve them as comma-separated format
+  if (skills.includes(',')) {
+    // Split by commas, clean each skill, and rejoin with commas
+    const skillList = skills
+      .split(',')
+      .map((skill) => skill.trim())
+      .filter((skill) => skill);
+    return skillList.join(', ');
+  }
+
+  // Otherwise, handle as bullet-pointed format
   const lines = skills.split(/\r?\n/);
   const cleaned = [];
   for (let line of lines) {
@@ -203,4 +217,43 @@ export function collectSkillsData(app) {
       }
     }
   });
+}
+
+export function autoCleanAllSkills(app) {
+  console.log('Auto-cleaning all skills categories...');
+  const skillCategories = document.querySelectorAll('.skill-category');
+
+  skillCategories.forEach((category) => {
+    const textarea = category.querySelector('.skills-list');
+    const categoryNameInput = category.querySelector('.skill-category-name');
+
+    if (textarea && categoryNameInput) {
+      const categoryName = categoryNameInput.value.trim();
+      if (categoryName) {
+        // Clean the skills using the same logic as the clean skills button
+        textarea.value = cleanSkillsForTextarea(textarea.value);
+
+        // Update the data structure
+        const lines = textarea.value
+          .split(/\r?\n/)
+          .map((line) => line.trim())
+          .filter((line) => line);
+
+        if (lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))) {
+          app.data.skills[categoryName] = lines;
+        } else {
+          app.data.skills[categoryName] = textarea.value.trim();
+        }
+
+        // Save to localStorage
+        if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
+          app.profiles[app.currentProfile].skills = { ...app.data.skills };
+          localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(app.profiles));
+          localStorage.setItem('jobAutoFillerData', JSON.stringify({ ...app.data }));
+        }
+      }
+    }
+  });
+
+  console.log('Auto-cleaning complete');
 }

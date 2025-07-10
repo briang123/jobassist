@@ -38,8 +38,8 @@ import {
   showToast,
   toggleCurrentJob,
   UnemploymentQuestionsManager,
-} from './index.js';
-import { UNEMPLOYMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_CATEGORIES } from './constants.js';
+} from '../index.js';
+import { UNEMPLOYMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_CATEGORIES } from '../utils/constants.js';
 
 class JobAutoFiller {
   constructor() {
@@ -369,7 +369,9 @@ class JobAutoFiller {
   setupAutoSave() {
     // Auto-save on input changes
     document.addEventListener('input', (e) => {
+      console.log('Input event triggered:', e.target.tagName, e.target.className, e.target.value);
       if (e.target.matches('input, textarea, select')) {
+        console.log('Matches input/textarea/select, calling collectData');
         this.collectData();
         this.saveToLocalStorage();
         this.updateDataPreview();

@@ -1,5 +1,7 @@
 // UI utility functions for JobAutoFiller
 
+import { getCurrentIsoTimestamp } from './utils.js';
+
 /**
  * Show a toast notification
  * @param {string} message

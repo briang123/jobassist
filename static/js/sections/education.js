@@ -1,6 +1,8 @@
 // Education management module
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
+import { showToast } from '../utils/ui.js';
+
 export function addInitialEducation(app) {
   const container = document.getElementById('educationContainer');
   if (!container || container.children.length > 0) return;
