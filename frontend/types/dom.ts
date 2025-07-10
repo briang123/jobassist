@@ -144,8 +144,8 @@ export type CoverLetterModalType = ModalType & {
 };
 
 export type CustomFieldModalType = ModalType & {
-  setFieldData(data: any): void;
-  getFieldData(): any;
+  setFieldData(data: Record<string, string>): void;
+  getFieldData(): Record<string, string>;
   setFieldName(name: string): void;
   getFieldName(): string;
   setFieldDescription(description: string): void;
@@ -230,7 +230,7 @@ export type SelectType = HTMLSelectElement & {
 
 // Table types
 export type TableType = HTMLTableElement & {
-  addRow(data: any[]): HTMLTableRowElement;
+  addRow(data: string[]): HTMLTableRowElement;
   removeRow(index: number): void;
   getRow(index: number): HTMLTableRowElement | null;
   getAllRows(): HTMLTableRowElement[];

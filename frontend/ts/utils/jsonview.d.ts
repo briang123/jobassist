@@ -2,12 +2,12 @@
 
 declare module 'jsonview' {
   interface JsonViewOptions {
-    value?: any;
+    value?: unknown;
     key?: string | null;
-    parent?: any;
+    parent?: JsonViewNode | null;
     isExpanded?: boolean;
     type?: string | null;
-    children?: any[];
+    children?: JsonViewNode[];
     el?: HTMLElement | null;
     depth?: number;
     dispose?: (() => void) | null;
@@ -15,11 +15,11 @@ declare module 'jsonview' {
 
   interface JsonViewNode {
     key: string | null;
-    parent: any;
-    value: any;
+    parent: JsonViewNode | null;
+    value: unknown;
     isExpanded: boolean;
     type: string | null;
-    children: any[];
+    children: JsonViewNode[];
     el: HTMLElement | null;
     depth: number;
     dispose: (() => void) | null;
@@ -28,8 +28,8 @@ declare module 'jsonview' {
   interface JsonViewAPI {
     toggleNode: (node: JsonViewNode) => void;
     render: (node: JsonViewNode, container: HTMLElement) => void;
-    create: (data: any) => JsonViewNode;
-    renderJSON: (data: any, container: HTMLElement) => JsonViewNode;
+    create: (data: unknown) => JsonViewNode;
+    renderJSON: (data: unknown, container: HTMLElement) => JsonViewNode;
     expand: (node: JsonViewNode) => void;
     collapse: (node: JsonViewNode) => void;
     traverse: (node: JsonViewNode, callback: (node: JsonViewNode) => void) => void;

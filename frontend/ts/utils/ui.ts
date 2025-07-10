@@ -6,7 +6,7 @@ declare global {
     bootstrap: {
       Toast: new (
         element: HTMLElement,
-        options?: any,
+        options?: Record<string, unknown>,
       ) => {
         show(): void;
         hide(): void;

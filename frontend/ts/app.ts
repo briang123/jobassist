@@ -1,3 +1,13 @@
+import type {
+  CustomField,
+  Education,
+  Experience,
+  GovernmentData,
+  PersonalInfo,
+  SkillsData,
+  UnemploymentData,
+} from '@app-types/data';
+import type { Manager } from '@app-types/managers';
 import {
   addCopyButtonsToTextareas,
   addInitialEducation,
@@ -28,14 +38,14 @@ import {
 
 // Type definitions for the main application
 interface AppData {
-  personal: Record<string, any>;
-  experience: any[];
-  education: any[];
-  skills: Record<string, any>;
-  compliance: Record<string, any>;
-  government: Record<string, any>;
-  unemployment: Record<string, any>;
-  custom: Record<string, any>;
+  personal: PersonalInfo;
+  experience: Experience[];
+  education: Education[];
+  skills: SkillsData;
+  compliance: Record<string, string>;
+  government: GovernmentData;
+  unemployment: UnemploymentData;
+  custom: Record<string, CustomField>;
   professionalSummary?: string;
 }
 
@@ -46,14 +56,14 @@ interface DelegatedMethods {
 // Extend Window interface to include app
 declare global {
   interface Window {
-    app: any;
+    app: Record<string, unknown>;
   }
 }
 
 class JobAutoFiller {
   public data: AppData;
   public managers: ManagerRegistry;
-  public lastJsonTree: any;
+  public lastJsonTree: unknown;
   public isInitializing: boolean;
 
   constructor() {
@@ -75,22 +85,55 @@ class JobAutoFiller {
     const appInstance = new Proxy(this, this.createAppProxyHandler());
 
     // Register managers - pass appInstance to managers that need it
-    this.managers.registerManager('profile', new ProfileManager());
-    this.managers.registerManager('personal', new PersonalInfoManager());
-    this.managers.registerManager('government', new GovernmentQuestionsManager());
-    this.managers.registerManager('unemployment', new UnemploymentQuestionsManager());
-    this.managers.registerManager('customFields', new CustomFieldsManager());
-    this.managers.registerManager('coverLetter', new CoverLetterManager(appInstance));
-    this.managers.registerManager('import', new ImportManager(appInstance));
-    this.managers.registerManager('export', new ExportManager(appInstance));
-    this.managers.registerManager('dataCollection', new DataCollectionManager(appInstance));
-    this.managers.registerManager('dataImportExport', new DataImportExportManager(appInstance));
-    this.managers.registerManager('eventBinding', new EventBindingManager(appInstance));
-    this.managers.registerManager('uiUpdate', new UIUpdateManager(appInstance));
-    this.managers.registerManager('uiUpdateCoordinator', new UIUpdateCoordinator(appInstance));
-    this.managers.registerManager('serverData', new ServerDataManager(appInstance));
-    this.managers.registerManager('customPlaceholder', new CustomPlaceholderManager(appInstance));
-    this.managers.registerManager('profileOperations', new ProfileOperations(appInstance));
+    this.managers.registerManager('profile', new ProfileManager() as unknown as Manager);
+    this.managers.registerManager('personal', new PersonalInfoManager() as unknown as Manager);
+    this.managers.registerManager(
+      'government',
+      new GovernmentQuestionsManager() as unknown as Manager,
+    );
+    this.managers.registerManager(
+      'unemployment',
+      new UnemploymentQuestionsManager() as unknown as Manager,
+    );
+    this.managers.registerManager('customFields', new CustomFieldsManager() as unknown as Manager);
+    this.managers.registerManager(
+      'coverLetter',
+      new CoverLetterManager(appInstance) as unknown as Manager,
+    );
+    this.managers.registerManager('import', new ImportManager(appInstance) as unknown as Manager);
+    this.managers.registerManager('export', new ExportManager(appInstance) as unknown as Manager);
+    this.managers.registerManager(
+      'dataCollection',
+      new DataCollectionManager(appInstance) as unknown as Manager,
+    );
+    this.managers.registerManager(
+      'dataImportExport',
+      new DataImportExportManager(appInstance) as unknown as Manager,
+    );
+    this.managers.registerManager(
+      'eventBinding',
+      new EventBindingManager(appInstance) as unknown as Manager,
+    );
+    this.managers.registerManager(
+      'uiUpdate',
+      new UIUpdateManager(appInstance) as unknown as Manager,
+    );
+    this.managers.registerManager(
+      'uiUpdateCoordinator',
+      new UIUpdateCoordinator(appInstance) as unknown as Manager,
+    );
+    this.managers.registerManager(
+      'serverData',
+      new ServerDataManager(appInstance) as unknown as Manager,
+    );
+    this.managers.registerManager(
+      'customPlaceholder',
+      new CustomPlaceholderManager(appInstance) as unknown as Manager,
+    );
+    this.managers.registerManager(
+      'profileOperations',
+      new ProfileOperations(appInstance) as unknown as Manager,
+    );
 
     this.lastJsonTree = null;
     this.isInitializing = true;

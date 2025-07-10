@@ -148,9 +148,13 @@ export function populateFieldsFromObject(
  * @param args - Arguments to pass to the method
  * @returns The result of the method call, or undefined if not found
  */
-export function callManagerMethod(manager: any, prop: string, args: any[]): any {
+export function callManagerMethod(
+  manager: Record<string, unknown>,
+  prop: string,
+  args: unknown[],
+): unknown {
   if (manager && typeof manager[prop] === 'function') {
-    return manager[prop].apply(manager, args);
+    return (manager[prop] as (...args: unknown[]) => unknown).apply(manager, args);
   }
   // Optionally, return undefined or throw an error if not found
   return undefined;

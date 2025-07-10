@@ -1,7 +1,18 @@
 // Manager interfaces for the Job Application Assistant
+import {
+  CoverLetter,
+  CustomField,
+  Education,
+  Experience,
+  GovernmentData,
+  PersonalInfo,
+  ProfileData,
+  SkillsData,
+  UnemploymentData,
+} from './data';
 
 export interface Manager {
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
 export interface ManagerRegistry {
@@ -11,90 +22,94 @@ export interface ManagerRegistry {
 }
 
 export interface ProfileManager extends Manager {
-  profiles: Record<string, any>;
+  profiles: Record<string, ProfileData>;
   currentProfile: string | null;
   createProfile(
     profileName: string,
-    personalData?: any,
-    experience?: any[],
-    education?: any[],
-    skills?: any,
+    personalData?: PersonalInfo,
+    experience?: Experience[],
+    education?: Education[],
+    skills?: SkillsData,
     professionalSummary?: string,
   ): void;
   duplicateProfile(newName: string): void;
   deleteProfile(): void;
   switchProfile(profileName: string): void;
   saveProfileData(
-    personal: any,
-    experience: any[],
-    education: any[],
-    skills: any,
+    personal: PersonalInfo,
+    experience: Experience[],
+    education: Education[],
+    skills: SkillsData,
     professionalSummary?: string,
   ): void;
-  loadProfileData(): any;
+  loadProfileData(): ProfileData;
   cleanupDefaultProfile(): void;
   saveToLocalStorage(): void;
   loadFromLocalStorage(): void;
 }
 
 export interface PersonalInfoManager extends Manager {
-  collectPersonalData(): any;
+  collectPersonalData(): PersonalInfo;
   clearPersonalFields(): void;
-  populatePersonalFields(personalData: any): void;
-  mergePersonalData(existingData?: any, newData?: any, additionalData?: any): any;
+  populatePersonalFields(personalData: PersonalInfo): void;
+  mergePersonalData(
+    existingData?: PersonalInfo,
+    newData?: PersonalInfo,
+    additionalData?: PersonalInfo,
+  ): PersonalInfo;
 }
 
 export interface GovernmentQuestionsManager extends Manager {
-  collectData(): any;
-  populateFields(data?: any): void;
+  collectData(): GovernmentData;
+  populateFields(data?: GovernmentData): void;
   clearFields(): void;
-  getDataByCategory(category: string): any;
+  getDataByCategory(category: string): Record<string, string>;
   validateData(): boolean;
-  getExportSummary(): any;
+  getExportSummary(): GovernmentData;
   hasFieldValue(fieldId: string): boolean;
-  getFieldValue(fieldId: string): any;
-  setFieldValue(fieldId: string, value: any): void;
+  getFieldValue(fieldId: string): string;
+  setFieldValue(fieldId: string, value: string): void;
   getFieldIdsForCategory(category: string): string[];
   getCategories(): string[];
   hasData(): boolean;
-  getAllData(): any;
-  mergeData(sourceData: any): void;
+  getAllData(): GovernmentData;
+  mergeData(sourceData: GovernmentData): void;
   reset(): void;
-  exportData(): any;
+  exportData(): GovernmentData;
 }
 
 export interface UnemploymentQuestionsManager extends Manager {
-  collectData(): any;
-  populateFields(data?: any): void;
+  collectData(): UnemploymentData;
+  populateFields(data?: UnemploymentData): void;
   clearFields(): void;
-  getDataByCategory(category: string): any;
+  getDataByCategory(category: string): Record<string, string>;
   validateData(): boolean;
-  getExportSummary(): any;
+  getExportSummary(): UnemploymentData;
   hasFieldValue(fieldId: string): boolean;
-  getFieldValue(fieldId: string): any;
-  setFieldValue(fieldId: string, value: any): void;
+  getFieldValue(fieldId: string): string;
+  setFieldValue(fieldId: string, value: string): void;
   getFieldIdsForCategory(category: string): string[];
   getCategories(): string[];
   hasData(): boolean;
-  getAllData(): any;
-  mergeData(sourceData: any): void;
+  getAllData(): UnemploymentData;
+  mergeData(sourceData: UnemploymentData): void;
   reset(): void;
-  exportData(): any;
+  exportData(): UnemploymentData;
 }
 
 export interface CustomFieldsManager extends Manager {
-  getAllCustomFields(): any[];
-  getCustomFieldsData(): any;
-  setCustomFieldsData(customFields: any): void;
+  getAllCustomFields(): CustomField[];
+  getCustomFieldsData(): Record<string, CustomField>;
+  setCustomFieldsData(customFields: Record<string, CustomField>): void;
   addCustomField(fieldName: string, fieldDescription?: string): void;
   removeCustomField(fieldId: string): void;
   editCustomFieldName(fieldId: string, newName: string): void;
   editCustomFieldDescription(fieldId: string, newDescription: string): void;
   moveCustomFieldUp(fieldId: string): void;
   moveCustomFieldDown(fieldId: string): void;
-  getFieldEntriesInOrder(): any[];
-  reorderFieldsFromEntries(fieldEntries: any[]): void;
-  collectCustomFieldsData(): any;
+  getFieldEntriesInOrder(): CustomField[];
+  reorderFieldsFromEntries(fieldEntries: CustomField[]): void;
+  collectCustomFieldsData(): Record<string, CustomField>;
   populateCustomFieldsData(): void;
   renderCustomFields(): void;
   createCustomField(): void;
@@ -115,10 +130,10 @@ export interface CustomFieldsManager extends Manager {
 }
 
 export interface CoverLetterManager extends Manager {
-  getAllCoverLetters(): any[];
-  getAllCoverLetterTemplates(): any[];
-  setCoverLetters(coverLetters: any[]): void;
-  setCoverLetterTemplates(templates: any[]): void;
+  getAllCoverLetters(): CoverLetter[];
+  getAllCoverLetterTemplates(): CoverLetter[];
+  setCoverLetters(coverLetters: CoverLetter[]): void;
+  setCoverLetterTemplates(templates: CoverLetter[]): void;
   createCoverLetter(): void;
   createCoverLetterFromTemplate(templateId: string): void;
   createTemplate(): void;
@@ -137,7 +152,7 @@ export interface CoverLetterManager extends Manager {
   handleCoverLetterEditorInput(event: Event, letterId: string): void;
   handleCoverLetterEditorKeyup(event: Event, letterId: string): void;
   saveCoverLetter(letterId: string, isTemplate?: boolean): void;
-  createCoverLetterEditor(letter: any, isTemplate?: boolean, letterId?: string): void;
+  createCoverLetterEditor(letter: CoverLetter, isTemplate?: boolean, letterId?: string): void;
   exportCoverLetter(letterId: string, format: string): void;
   editItem(type: string, itemId: string): void;
   setupModalEventHandlers(): void;
@@ -150,24 +165,24 @@ export interface CoverLetterManager extends Manager {
   populateTemplateOptions(): void;
   replacePlaceholders(content: string): string;
   getGenericPlaceholderReplacements(): Record<string, string>;
-  getAdvancedDynamicReplacements(profileData: any): Record<string, string>;
+  getAdvancedDynamicReplacements(profileData: ProfileData): Record<string, string>;
   calculateDuration(startDate: string, endDate?: string): string;
-  calculateTotalExperience(experiences: any[]): string;
+  calculateTotalExperience(experiences: Experience[]): string;
   formatYearsText(years: number): string;
-  formatAddress(personal: any): string;
-  formatContact(personal: any): string;
+  formatAddress(personal: PersonalInfo): string;
+  formatContact(personal: PersonalInfo): string;
   generateDynamicCoverLetter(
     jobTitle: string,
     companyName: string,
     jobDescription?: string,
   ): string;
   extractJobKeywords(jobDescription: string): string[];
-  findMatchingSkills(skills: any, jobKeywords: string[]): string[];
+  findMatchingSkills(skills: SkillsData, jobKeywords: string[]): string[];
   buildDynamicTemplate(
     jobTitle: string,
     companyName: string,
     matchingSkills: string[],
-    profileData: any,
+    profileData: ProfileData,
   ): string;
   createSmartTemplate(): void;
   restorePlaceholders(content: string): string;
@@ -196,9 +211,8 @@ export interface CoverLetterManager extends Manager {
   escapeRegex(string: string): string;
   getCurrentIsoTimestamp(): string;
   saveCoverLetter(letterId: string, isTemplate?: boolean): void;
-  createCoverLetterEditor(letter: any, isTemplate?: boolean, letterId?: string): void;
+  createCoverLetterEditor(letter: CoverLetter, isTemplate?: boolean, letterId?: string): void;
   showPreview(letterId: string): void;
-  showEdit(letterId: string): void;
   handleCoverLetterEditorInput(event: Event, letterId: string): void;
   handleCoverLetterEditorKeyup(event: Event, letterId: string): void;
   handleCoverLetterEditorKeydown(event: Event, letterId: string): void;
@@ -235,18 +249,18 @@ export interface DataCollectionManager extends Manager {
 
 export interface DataImportExportManager extends Manager {
   importProfileData(event: Event): void;
-  handleImportData(data: any): void;
-  handleMultiProfileImport(data: any): void;
-  handleSingleProfileImport(data: any): void;
-  handleLegacyFormatImport(data: any): void;
+  handleImportData(data: Record<string, unknown>): void;
+  handleMultiProfileImport(data: Record<string, ProfileData>): void;
+  handleSingleProfileImport(data: ProfileData): void;
+  handleLegacyFormatImport(data: Record<string, unknown>): void;
   ensureUniqueProfileName(profileName: string): string;
-  importSharedData(sharedData: any): void;
-  importAdditionalData(data: any): void;
+  importSharedData(sharedData: Record<string, unknown>): void;
+  importAdditionalData(data: Record<string, unknown>): void;
   finalizeImport(): void;
   uploadData(event: Event): void;
-  handleUploadData(data: any): void;
-  handleResumeImport(data: any): void;
-  handleFullDataImport(data: any): void;
+  handleUploadData(data: Record<string, unknown>): void;
+  handleResumeImport(data: Record<string, unknown>): void;
+  handleFullDataImport(data: Record<string, unknown>): void;
 }
 
 export interface EventBindingManager extends Manager {
@@ -277,18 +291,18 @@ export interface ExportManager extends Manager {
   populateExportProfileSelector(): void;
   updateExportPreview(): void;
   _downloadFile(blob: Blob, filename: string): void;
-  _formatSkills(skillsObj: any): string;
-  _getSelectedProfilesData(exportOptions: any): any;
+  _formatSkills(skillsObj: SkillsData): string;
+  _getSelectedProfilesData(exportOptions: Record<string, boolean>): Record<string, ProfileData>;
 }
 
 export interface ImportManager extends Manager {
   uploadFile(event: Event): void;
-  displayExtractedDataPreview(extractedData: any): void;
+  displayExtractedDataPreview(extractedData: Record<string, unknown>): void;
   applyExtractedData(section: string): void;
   applyAllExtractedData(): void;
   clearExtractedDataPreview(): void;
-  applyExtractedResumeData(extractedData: any): void;
-  updateProfileWithResumeData(extractedData: any): void;
+  applyExtractedResumeData(extractedData: Record<string, unknown>): void;
+  updateProfileWithResumeData(extractedData: Record<string, unknown>): void;
   handleResumeImportChoice(action: string): void;
 }
 

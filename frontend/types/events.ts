@@ -1,4 +1,5 @@
 // Event handling types for the Job Application Assistant
+import { CoverLetter, CustomField, ProfileData } from './data';
 
 export interface FormEvent extends Event {
   target: HTMLFormElement;
@@ -72,21 +73,21 @@ export interface SubmitEvent extends Event {
 }
 
 export interface CustomEvent extends Event {
-  detail: any;
+  detail: unknown;
 }
 
 // Custom event types for the application
 export interface ProfileChangeEvent extends CustomEvent {
   detail: {
     profileName: string;
-    profileData: any;
+    profileData: ProfileData;
   };
 }
 
 export interface DataUpdateEvent extends CustomEvent {
   detail: {
     section: string;
-    data: any;
+    data: Record<string, unknown>;
   };
 }
 
@@ -100,13 +101,13 @@ export interface FileUploadEvent extends CustomEvent {
 export interface ExportEvent extends CustomEvent {
   detail: {
     format: 'json' | 'pdf' | 'docx' | 'markdown';
-    data: any;
+    data: Record<string, unknown>;
   };
 }
 
 export interface ImportEvent extends CustomEvent {
   detail: {
-    data: any;
+    data: Record<string, unknown>;
     type: 'profile' | 'full-backup' | 'resume';
   };
 }
@@ -115,7 +116,7 @@ export interface CoverLetterEvent extends CustomEvent {
   detail: {
     action: 'create' | 'edit' | 'delete' | 'duplicate' | 'export';
     letterId?: string;
-    data?: any;
+    data?: CoverLetter;
   };
 }
 
@@ -123,7 +124,7 @@ export interface CustomFieldEvent extends CustomEvent {
   detail: {
     action: 'create' | 'edit' | 'delete' | 'move';
     fieldId?: string;
-    data?: any;
+    data?: CustomField;
   };
 }
 
@@ -139,7 +140,7 @@ export type ClipboardEventHandler = EventHandler<ClipboardEvent>;
 export type FocusEventHandler = EventHandler<FocusEvent>;
 export type ChangeEventHandler = EventHandler<ChangeEvent>;
 export type SubmitEventHandler = EventHandler<SubmitEvent>;
-export type CustomEventHandler<T = any> = EventHandler<CustomEvent & { detail: T }>;
+export type CustomEventHandler<T = unknown> = EventHandler<CustomEvent & { detail: T }>;
 
 // Application-specific event handler types
 export type ProfileChangeEventHandler = CustomEventHandler<ProfileChangeEvent['detail']>;
