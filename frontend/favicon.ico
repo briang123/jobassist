@@ -1,1 +1,6 @@
- 
+# This is a placeholder favicon.ico file
+# You'll need to convert the favicon.svg to a proper .ico file
+# You can use online converters like:
+# - https://convertio.co/svg-ico/
+# - https://favicon.io/favicon-converter/
+# - Or use ImageMagick: convert favicon.svg favicon.ico 

@@ -247,6 +247,10 @@ class JobAutoFiller {
 
     // Initialize UI components
     this.managers.uiUpdate.populateProfileSelector();
+    const selector = document.getElementById('profileSelector');
+    if (selector && this.currentProfile) {
+      selector.value = this.currentProfile;
+    }
     this.managers.uiUpdate.updateDataPreview();
     this.managers.uiUpdateCoordinator.updateDataUI();
 
@@ -267,6 +271,9 @@ class JobAutoFiller {
     this.managers.coverLetter.renderCoverLetterTemplates();
     this.managers.coverLetter.populateTemplateSelector();
     addCopyButtonsToTextareas((el) => copyToClipboard(el, showToast));
+
+    // Ensure all UI sections are up to date after initialization
+    this.updateAllSections();
 
     this.isInitializing = false;
   }

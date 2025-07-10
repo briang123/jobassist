@@ -5,6 +5,32 @@ import { renderExperienceEntries } from '../sections/experience.js';
 import { renderEducationEntries } from '../sections/education.js';
 import { renderSkillsEntries, autoCleanAllSkills } from '../sections/skills.js';
 
+// Defensive helpers
+function ensureObject(val) {
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      if (typeof parsed === 'object' && parsed !== null) return parsed;
+    } catch {
+      console.warn('Expected object, got string that could not be parsed:', val);
+      return {};
+    }
+  }
+  return val || {};
+}
+function ensureArray(val) {
+  if (typeof val === 'string') {
+    try {
+      const parsed = JSON.parse(val);
+      if (Array.isArray(parsed)) return parsed;
+    } catch {
+      console.warn('Expected array, got string that could not be parsed:', val);
+      return [];
+    }
+  }
+  return Array.isArray(val) ? val : [];
+}
+
 export class ImportManager {
   constructor(app) {
     this.app = app;
@@ -63,20 +89,27 @@ export class ImportManager {
             }
             this.app.profiles[uniqueName] = {
               name: uniqueName,
-              experience: [],
-              skills: {},
+              personal: ensureObject(data.data.personal),
+              experience: ensureArray(data.data.experience),
+              education: ensureArray(data.data.education),
+              skills: ensureObject(data.data.skills),
+              professionalSummary: data.data.professionalSummary || '',
               createdAt: getCurrentIsoTimestamp(),
               lastModified: getCurrentIsoTimestamp(),
             };
             this.app.currentProfile = uniqueName;
-
-            // Clear the app's data to prevent merging with other profiles
-            this.app.data.personal = {};
-            this.app.data.experience = [];
-            this.app.data.education = [];
-            this.app.data.skills = {};
-            this.app.data.professionalSummary = '';
-
+            // Persist current profile to localStorage
+            if (this.app.managers && this.app.managers.profile) {
+              this.app.managers.profile.saveToLocalStorage();
+            }
+            if (this.app.managers && this.app.managers.uiUpdate) {
+              this.app.managers.uiUpdate.populateProfileSelector();
+            }
+            this.app.data.personal = ensureObject(data.data.personal);
+            this.app.data.experience = ensureArray(data.data.experience);
+            this.app.data.education = ensureArray(data.data.education);
+            this.app.data.skills = ensureObject(data.data.skills);
+            this.app.data.professionalSummary = data.data.professionalSummary || '';
             this.applyExtractedResumeData(data.data);
             // Use the final profile title after extraction for the toast
             const finalProfileName = this.app.profiles[this.app.currentProfile]?.name || uniqueName;
@@ -534,7 +567,6 @@ export class ImportManager {
       }
     } else if (action === 'new') {
       if (this._pendingExtractedData && this._pendingResumeFile) {
-        // Use extracted job title header if available
         const baseName = this._pendingResumeFile.name.replace(/\.[^/.]+$/, '');
         const timestamp = new Date().toLocaleString();
         let suggestedName = `${baseName} (${timestamp})`;
@@ -547,61 +579,31 @@ export class ImportManager {
           uniqueName = `${getProfileTitleFromExtractedData(this._pendingExtractedData, suggestedName)} (${counter})`;
           counter++;
         }
-        // Initialize new profile with extracted data if available
-        const extractedPersonal = { ...(this._pendingExtractedData.personal || {}) };
-        if (extractedPersonal.portfolio && !extractedPersonal.website) {
-          extractedPersonal.website = extractedPersonal.portfolio;
-        }
-        const personal = {};
-        PERSONAL_FIELD_IDS.forEach((field) => {
-          personal[field] =
-            extractedPersonal && extractedPersonal[field] !== undefined
-              ? extractedPersonal[field]
-              : '';
-        });
         this.app.profiles[uniqueName] = {
           name: uniqueName,
-          personal,
-          experience: this._pendingExtractedData.experience
-            ? [...this._pendingExtractedData.experience]
-            : [],
-          education: this._pendingExtractedData.education
-            ? [...this._pendingExtractedData.education]
-            : [],
-          skills: this._pendingExtractedData.skills ? { ...this._pendingExtractedData.skills } : {},
+          personal: ensureObject(this._pendingExtractedData.personal),
+          experience: ensureArray(this._pendingExtractedData.experience),
+          education: ensureArray(this._pendingExtractedData.education),
+          skills: ensureObject(this._pendingExtractedData.skills),
           professionalSummary: this._pendingExtractedData.professionalSummary || '',
           createdAt: getCurrentIsoTimestamp(),
           lastModified: getCurrentIsoTimestamp(),
         };
         this.app.currentProfile = uniqueName;
-
-        // Clear the app's data to prevent merging with other profiles
-        this.app.data.personal = {};
-        this.app.data.experience = [];
-        this.app.data.education = [];
-        this.app.data.skills = {};
-        this.app.data.professionalSummary = '';
-
+        if (this.app.managers && this.app.managers.profile) {
+          this.app.managers.profile.saveToLocalStorage();
+        }
+        if (this.app.managers && this.app.managers.uiUpdate) {
+          this.app.managers.uiUpdate.populateProfileSelector();
+        }
+        this.app.data.personal = ensureObject(this._pendingExtractedData.personal);
+        this.app.data.experience = ensureArray(this._pendingExtractedData.experience);
+        this.app.data.education = ensureArray(this._pendingExtractedData.education);
+        this.app.data.skills = ensureObject(this._pendingExtractedData.skills);
+        this.app.data.professionalSummary = this._pendingExtractedData.professionalSummary || '';
         this.applyExtractedResumeData(this._pendingExtractedData);
-        this.app.loadProfileData();
-        this.app.updateProfileDisplay();
-
-        // Ensure all sections reflect the new profile data
-        renderExperienceEntries(this.app);
-        renderEducationEntries(this.app);
-        renderSkillsEntries(this.app);
-
-        // Auto-clean all skills categories after import
-        setTimeout(() => {
-          autoCleanAllSkills(this.app);
-        }, 100); // Small delay to ensure DOM is ready
-
-        this.app.updateExportPreview();
-
-        // Use the final profile title after extraction for the toast
-        const finalProfileName = this.app.profiles[this.app.currentProfile]?.name || uniqueName;
         showToast(
-          `Added resume as new profile and applied extracted data: ${finalProfileName}`,
+          `Added resume as new profile and applied extracted data: ${uniqueName}`,
           'success',
         );
       }

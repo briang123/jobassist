@@ -58,6 +58,8 @@ def upload_data():
                 if os.path.exists(temp_path):
                     os.remove(temp_path)
                 return jsonify({'error': f'Error processing {file_ext.upper()} file: {str(e)}'}), 500
+        else:
+            return jsonify({'error': f'Unsupported file type: {file_ext}. Supported types are: json, pdf, docx, doc'}), 400
     except Exception as e:
         return jsonify({'error': f'Failed to upload data: {str(e)}'}), 500
 
