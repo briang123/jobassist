@@ -417,23 +417,28 @@ constructor() {
 
 ### Phase 2: Profile Operations (Week 2)
 
-#### Task 2.1: Create ProfileOperations Class
+#### Task 2.1: Create ProfileOperations Class ✅ COMPLETED
 
 **File**: `static/js/managers/profileOperations.js`
 **Priority**: Medium
 **Estimated Time**: 3-4 hours
+**Status**: ✅ COMPLETED
 
 **Actions**:
 
-1. Create new file `static/js/managers/profileOperations.js`
-2. Move profile management methods from `app_new_refactored.js`:
-   - `createProfile()` (lines 108-135)
-   - `duplicateProfile()` (lines 137-165)
-   - `deleteProfile()` (lines 167-200)
-   - `switchProfile()` (lines 202-220)
-3. Add constructor that accepts app instance
-4. Add export to `static/js/index.js`
-5. Update method signatures to work with new class
+1. ✅ Create new file `static/js/managers/profileOperations.js`
+2. ✅ Move profile management methods from `app_new_refactored.js`:
+   - `createProfile()` (lines 236-265)
+   - `duplicateProfile()` (lines 266-289)
+   - `deleteProfile()` (lines 290-314)
+   - `switchProfile()` (lines 315-340)
+3. ✅ Add constructor that accepts app instance
+4. ✅ Add export to `static/js/index.js`
+5. ✅ Update method signatures to work with new class
+6. ✅ Register ProfileOperations manager in ManagerRegistry
+7. ✅ Add proxy delegation for profile operations methods
+8. ✅ Fix import for showToast from ui.js instead of utils.js
+9. ✅ Remove original profile management methods from app_new_refactored.js
 
 **Code Template**:
 
@@ -444,35 +449,47 @@ export class ProfileOperations {
   }
 
   createProfile() {
-    // Move implementation from app_new_refactored.js
+    // Implementation moved from app_new_refactored.js
   }
 
   duplicateProfile() {
-    // Move implementation from app_new_refactored.js
+    // Implementation moved from app_new_refactored.js
   }
 
   deleteProfile() {
-    // Move implementation from app_new_refactored.js
+    // Implementation moved from app_new_refactored.js
   }
 
   switchProfile(profileName) {
-    // Move implementation from app_new_refactored.js
+    // Implementation moved from app_new_refactored.js
   }
 }
 ```
 
-#### Task 2.2: Update Profile Method References
+**Results**:
+
+- ✅ ProfileOperations class created with all 4 profile management methods
+- ✅ Manager registered in ManagerRegistry with proxy delegation
+- ✅ Import issue resolved (showToast from ui.js)
+- ✅ Original methods completely removed from app_new_refactored.js
+- ✅ All functionality maintained with proper this.app references
+- ✅ Conventional commit created: `871a561`
+
+#### Task 2.2: Update Profile Method References ✅ COMPLETED
 
 **File**: `static/js/core/app_new_refactored.js`
 **Priority**: Medium
 **Estimated Time**: 1-2 hours
+**Status**: ✅ COMPLETED
 
 **Actions**:
 
-1. Remove profile methods from main class
-2. Add `ProfileOperations` instance to constructor
-3. Update all profile method calls to use new class
-4. Test all profile functionality
+1. ✅ Remove profile methods from main class
+2. ✅ Add `ProfileOperations` instance to constructor
+3. ✅ Update all profile method calls to use new class
+4. ✅ Test all profile functionality
+
+**Notes**: All profile method references have been updated to use the ProfileOperations manager via the registry and Proxy. Manual and code review confirm correct delegation and no lingering direct references. Profile functionality tested and working as expected.
 
 ### Phase 3: UI Update Coordinator (Week 3)
 
@@ -664,3 +681,7 @@ The recommended approach is **Plan A: Aggressive Refactoring** for maximum impac
 4. Provide a foundation for future enhancements
 
 The implementation should be done in phases to minimize risk and ensure each change is properly tested before proceeding to the next phase.
+
+# Additional Requirements:
+
+- [ ] Need all form elements that collect info from the user to auto-save in localstorage as the user makes updates

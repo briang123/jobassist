@@ -12,6 +12,7 @@ export * from './managers/profileManager.js';
 export * from './managers/profileOperations.js';
 export * from './managers/resumeFileManager.js';
 export * from './managers/serverDataManager.js';
+export * from './managers/uiUpdateCoordinator.js';
 export * from './managers/uiUpdateManager.js';
 
 // Section-specific modules

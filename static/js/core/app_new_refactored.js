@@ -26,6 +26,7 @@ import {
   ResumeFileManager,
   ServerDataManager,
   showToast,
+  UIUpdateCoordinator,
   UIUpdateManager,
   UnemploymentQuestionsManager,
   CustomPlaceholderManager,
@@ -63,6 +64,7 @@ class JobAutoFiller {
     this.managers.registerManager('dataImportExport', new DataImportExportManager(appInstance));
     this.managers.registerManager('eventBinding', new EventBindingManager(appInstance));
     this.managers.registerManager('uiUpdate', new UIUpdateManager(appInstance));
+    this.managers.registerManager('uiUpdateCoordinator', new UIUpdateCoordinator(appInstance));
     this.managers.registerManager('resumeFile', new ResumeFileManager(appInstance));
     this.managers.registerManager('serverData', new ServerDataManager(appInstance));
     this.managers.registerManager('customPlaceholder', new CustomPlaceholderManager(appInstance));
@@ -147,6 +149,11 @@ class JobAutoFiller {
           duplicateProfile: 'profileOperations',
           deleteProfile: 'profileOperations',
           switchProfile: 'profileOperations',
+
+          // UI Update Coordinator methods
+          updateProfileUI: 'uiUpdateCoordinator',
+          updateDataUI: 'uiUpdateCoordinator',
+          updateFormUI: 'uiUpdateCoordinator',
         };
 
         if (delegatedMethods[prop]) {
@@ -217,15 +224,13 @@ class JobAutoFiller {
     // Load current profile data if one is selected
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.loadProfileData();
-      this.managers.uiUpdate.populateFields();
+      this.managers.uiUpdateCoordinator.updateFormUI();
     }
 
-    this.managers.uiUpdate.updateDataPreview();
-    this.managers.export.updateExportPreview();
+    this.managers.uiUpdateCoordinator.updateDataUI();
     addInitialExperience(this);
     addInitialEducation(this);
-    this.managers.uiUpdate.updateProfileStats();
-    this.managers.uiUpdate.updateProfileDisplay();
+    this.managers.uiUpdateCoordinator.updateProfileUI();
     this.loadCustomFields();
     this.managers.coverLetter.renderCoverLetters();
     this.managers.coverLetter.renderCoverLetterTemplates();
@@ -294,16 +299,13 @@ class JobAutoFiller {
    */
   updateAllSections() {
     // Update profile-specific displays
-    this.managers.uiUpdate.updateProfileDisplay();
-    this.managers.uiUpdate.updateProfileStats();
-    this.managers.uiUpdate.populateProfileSelector();
+    this.managers.uiUpdateCoordinator.updateProfileUI();
 
     // Update all form fields with current profile data
-    this.managers.uiUpdate.populateFields();
+    this.managers.uiUpdateCoordinator.updateFormUI();
 
     // Update data previews and exports
-    this.managers.uiUpdate.updateDataPreview();
-    this.managers.export.updateExportPreview();
+    this.managers.uiUpdateCoordinator.updateDataUI();
     this.managers.export.populateExportProfileSelector();
 
     // Refresh custom fields
@@ -328,8 +330,7 @@ class JobAutoFiller {
     this.data.education = [];
     this.data.skills = {};
     this.data.professionalSummary = '';
-    this.managers.uiUpdate.populateFields();
-    this.managers.uiUpdate.updateDataPreview();
+    this.managers.uiUpdateCoordinator.updateFormUI();
     this.managers.export.updateExportPreview();
   }
 
