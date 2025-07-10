@@ -72,12 +72,12 @@ interface ExportResponse {
 }
 
 export class ExportManager {
-  private app: any;
-  private lastJsonTree: any | null;
+  private app: Record<string, unknown>;
+  private lastJsonTree: unknown | null;
 
-  constructor(app: any) {
+  constructor(app: Record<string, unknown>) {
     this.app = app;
-    this.lastJsonTree = null; // Store last rendered JSON tree
+    this.lastJsonTree = null;
   }
 
   /**
@@ -118,45 +118,46 @@ export class ExportManager {
     if (selectedProfiles.includes('all') || selectedProfiles.length === 0) {
       // Export all profiles
       dataToExport = {
-        profiles: this.app.profiles,
-        currentProfile: this.app.currentProfile,
+        profiles: (this.app as any).profiles,
+        currentProfile: (this.app as any).currentProfile,
         sharedData: {},
         customFields: exportOptions.customFields
-          ? this.app.managers.customFields.getAllCustomFields()
+          ? (this.app as any).managers.customFields.getAllCustomFields()
           : {},
         coverLetters: exportOptions.coverLetters
-          ? this.app.managers.coverLetter.getAllCoverLetters()
+          ? (this.app as any).managers.coverLetter.getAllCoverLetters()
           : {},
         coverLetterTemplates: exportOptions.templates
-          ? this.app.managers.coverLetter.getAllCoverLetterTemplates()
+          ? (this.app as any).managers.coverLetter.getAllCoverLetterTemplates()
           : {},
         exportedAt: getCurrentIsoTimestamp(),
       };
-      if (exportOptions.education && this.app.data.education) {
-        dataToExport.education = this.app.data.education;
+      if (exportOptions.education && (this.app as any).data.education) {
+        dataToExport.education = (this.app as any).data.education;
       }
-      if (exportOptions.government && this.app.data.government) {
-        dataToExport.government = this.app.data.government;
+      if (exportOptions.government && (this.app as any).data.government) {
+        dataToExport.government = (this.app as any).data.government;
       }
-      if (exportOptions.unemployment && this.app.data.unemployment) {
-        dataToExport.unemployment = this.app.data.unemployment;
+      if (exportOptions.unemployment && (this.app as any).data.unemployment) {
+        dataToExport.unemployment = (this.app as any).data.unemployment;
       }
-      if (exportOptions.customFields && this.app.customFields) {
-        dataToExport.customFields = this.app.customFields;
+      if (exportOptions.customFields && (this.app as any).customFields) {
+        dataToExport.customFields = (this.app as any).customFields;
       }
-      if (exportOptions.coverLetters && this.app.managers?.coverLetter) {
-        dataToExport.coverLetters = this.app.managers.coverLetter.getAllCoverLetters();
+      if (exportOptions.coverLetters && (this.app as any).managers?.coverLetter) {
+        dataToExport.coverLetters = (this.app as any).managers.coverLetter.getAllCoverLetters();
       }
-      if (exportOptions.templates && this.app.managers?.coverLetter) {
-        dataToExport.coverLetterTemplates =
-          this.app.managers.coverLetter.getAllCoverLetterTemplates();
+      if (exportOptions.templates && (this.app as any).managers?.coverLetter) {
+        dataToExport.coverLetterTemplates = (
+          this.app as any
+        ).managers.coverLetter.getAllCoverLetterTemplates();
       }
     } else {
       // Export selected profiles only
       const selectedProfilesData: Record<string, any> = {};
       selectedProfiles.forEach((profileName) => {
-        if (this.app.profiles[profileName]) {
-          const profile = this.app.profiles[profileName];
+        if ((this.app as any).profiles[profileName]) {
+          const profile = (this.app as any).profiles[profileName];
           selectedProfilesData[profileName] = {
             ...profile,
             experience: exportOptions.experience ? profile.experience : [],
@@ -169,17 +170,19 @@ export class ExportManager {
         profiles: selectedProfilesData,
         exportedAt: getCurrentIsoTimestamp(),
       };
-      if (exportOptions.education) dataToExport.education = this.app.data.education;
-      if (exportOptions.government) dataToExport.government = this.app.data.government;
-      if (exportOptions.unemployment) dataToExport.unemployment = this.app.data.unemployment;
+      if (exportOptions.education) dataToExport.education = (this.app as any).data.education;
+      if (exportOptions.government) dataToExport.government = (this.app as any).data.government;
+      if (exportOptions.unemployment)
+        dataToExport.unemployment = (this.app as any).data.unemployment;
       if (exportOptions.customFields) {
-        dataToExport.customFields = this.app.customFields;
+        dataToExport.customFields = (this.app as any).customFields;
       }
       if (exportOptions.coverLetters)
-        dataToExport.coverLetters = this.app.managers.coverLetter.getAllCoverLetters();
+        dataToExport.coverLetters = (this.app as any).managers.coverLetter.getAllCoverLetters();
       if (exportOptions.templates)
-        dataToExport.coverLetterTemplates =
-          this.app.managers.coverLetter.getAllCoverLetterTemplates();
+        dataToExport.coverLetterTemplates = (
+          this.app as any
+        ).managers.coverLetter.getAllCoverLetterTemplates();
     }
     return dataToExport;
   }
@@ -269,8 +272,15 @@ export class ExportManager {
    * Copy current profile JSON to clipboard
    */
   copyCurrentProfileJson(): void {
-    if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-      const json = JSON.stringify(this.app.profiles[this.app.currentProfile], null, 2);
+    if (
+      (this.app as any).currentProfile &&
+      (this.app as any).profiles[(this.app as any).currentProfile]
+    ) {
+      const json = JSON.stringify(
+        (this.app as any).profiles[(this.app as any).currentProfile],
+        null,
+        2,
+      );
       navigator.clipboard.writeText(json).then(
         () => {
           showToast('Profile JSON copied to clipboard!', 'success');
@@ -288,7 +298,7 @@ export class ExportManager {
    * Export data based on selected options
    */
   exportData(): void {
-    this.app.collectData();
+    (this.app as any).collectData();
     const exportOptions: ExportOptions = {
       personal: isCheckedById('exportPersonal'),
       experience: isCheckedById('exportExperience'),
@@ -310,22 +320,23 @@ export class ExportManager {
    * Export data in Chrome Extension format
    */
   exportChromeExtensionData(): void {
-    this.app.collectData();
+    (this.app as any).collectData();
     const chromeExtensionData: ChromeExtensionData = {
       version: '1.0',
       exportedAt: getCurrentIsoTimestamp(),
       profiles: {},
       sharedData: {
-        personal: this.app.data.personal || {},
-        education: this.app.data.education || [],
-        government: this.app.data.government || {},
-        unemployment: this.app.data.unemployment || {},
-        customFields: this.app.managers.customFields.getAllCustomFields() || {},
+        personal: (this.app as any).data.personal || {},
+        education: (this.app as any).data.education || [],
+        government: (this.app as any).data.government || {},
+        unemployment: (this.app as any).data.unemployment || {},
+        customFields: (this.app as any).managers.customFields.getAllCustomFields() || {},
       },
-      coverLetters: this.app.managers.coverLetter.getAllCoverLetters() || {},
-      coverLetterTemplates: this.app.managers.coverLetter.getAllCoverLetterTemplates() || {},
+      coverLetters: (this.app as any).managers.coverLetter.getAllCoverLetters() || {},
+      coverLetterTemplates:
+        (this.app as any).managers.coverLetter.getAllCoverLetterTemplates() || {},
     };
-    Object.entries(this.app.profiles).forEach(([profileName, profile]) => {
+    Object.entries((this.app as any).profiles).forEach(([profileName, profile]) => {
       chromeExtensionData.profiles[profileName] = {
         name: profile.name,
         description: profile.description || '',
@@ -354,19 +365,22 @@ export class ExportManager {
    * Export resume in specified format
    */
   exportResume(format: string, event?: Event): void {
-    this.app.collectData();
-    if (!this.app.currentProfile || !this.app.profiles[this.app.currentProfile]) {
+    (this.app as any).collectData();
+    if (
+      !(this.app as any).currentProfile ||
+      !(this.app as any).profiles[(this.app as any).currentProfile]
+    ) {
       showToast('Please select a profile to export resume', 'error');
       return;
     }
-    const profile = this.app.profiles[this.app.currentProfile];
+    const profile = (this.app as any).profiles[(this.app as any).currentProfile];
     // Always set profileTitle from the input before exporting
     const profileTitleInput = document.getElementById('profileTitle') as HTMLInputElement;
     if (profileTitleInput && profile) {
       profile.profileTitle = profileTitleInput.value.trim();
     }
     // Merge personal data and include profileTitle if present
-    const personal = { ...(this.app.data.personal || {}) };
+    const personal = { ...((this.app as any).data.personal || {}) };
     if (profile && profile.profileTitle) {
       personal.profileTitle = profile.profileTitle;
     }
@@ -374,11 +388,11 @@ export class ExportManager {
     const exportData: ResumeExportData = {
       personal,
       experience: profile.experience || [],
-      education: this.app.data.education || [],
+      education: (this.app as any).data.education || [],
       skills: skills,
       professionalSummary: profile.professionalSummary || '',
-      government: this.app.data.government || {},
-      unemployment: this.app.data.unemployment || {},
+      government: (this.app as any).data.government || {},
+      unemployment: (this.app as any).data.unemployment || {},
     };
     const button = event
       ? (event.target as HTMLButtonElement)
@@ -434,15 +448,18 @@ export class ExportManager {
     allOption.textContent = 'All Profiles & Data';
     selector.appendChild(allOption);
     // Add each profile
-    Object.keys(this.app.profiles).forEach((profileName) => {
+    Object.keys((this.app as any).profiles).forEach((profileName) => {
       const option = document.createElement('option');
       option.value = profileName;
       option.textContent = profileName;
       selector.appendChild(option);
     });
     // Set default selection to current profile if available, else 'all'
-    if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-      selector.value = this.app.currentProfile;
+    if (
+      (this.app as any).currentProfile &&
+      (this.app as any).profiles[(this.app as any).currentProfile]
+    ) {
+      selector.value = (this.app as any).currentProfile;
     } else {
       selector.value = 'all';
     }
@@ -462,14 +479,14 @@ export class ExportManager {
     let selected = profileSelector ? profileSelector.value : 'all';
     let profilesToShow: string[] = [];
     if (selected === 'all') {
-      profilesToShow = Object.keys(this.app.profiles);
-    } else if (selected && this.app.profiles[selected]) {
+      profilesToShow = Object.keys((this.app as any).profiles);
+    } else if (selected && (this.app as any).profiles[selected]) {
       profilesToShow = [selected];
     }
 
     // Render all profiles (profile-specific data only)
     profilesToShow.forEach((profileKey, idx) => {
-      const profile = this.app.profiles[profileKey];
+      const profile = (this.app as any).profiles[profileKey];
       if (profilesToShow.length > 1) {
         preview += `<hr/><h5><i class='fas fa-user-tie'></i> Profile: ${profileKey}</h5>`;
       }
@@ -523,9 +540,13 @@ export class ExportManager {
       // 5. Education
       const educationChecked = isCheckedInArray(checkboxes, 'exportEducation');
       if (educationChecked) {
-        if (this.app.data && this.app.data.education && this.app.data.education.length > 0) {
-          preview += `<h6><i class="fas fa-graduation-cap"></i> Education (${this.app.data.education.length} entries)</h6>`;
-          this.app.data.education.forEach((edu: Education) => {
+        if (
+          (this.app as any).data &&
+          (this.app as any).data.education &&
+          (this.app as any).data.education.length > 0
+        ) {
+          preview += `<h6><i class="fas fa-graduation-cap"></i> Education (${(this.app as any).data.education.length} entries)</h6>`;
+          (this.app as any).data.education.forEach((edu: Education) => {
             preview += `<p><strong>${edu.degree}</strong> from ${edu.institution} (${edu.endDate})</p>`;
           });
         } else {
@@ -541,8 +562,8 @@ export class ExportManager {
         switch (section) {
           case 'government': {
             // Always show all government fields
-            if (this.app.managers && this.app.managers.government) {
-              const fullGovernment = this.app.managers.government.getAllData();
+            if ((this.app as any).managers && (this.app as any).managers.government) {
+              const fullGovernment = (this.app as any).managers.government.getAllData();
               preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
               Object.entries(fullGovernment).forEach(([key, value]) => {
                 preview += `<p><strong>${key}:</strong> ${value}</p>`;
@@ -555,8 +576,8 @@ export class ExportManager {
           }
           case 'unemployment': {
             // Always show all unemployment fields
-            if (this.app.managers && this.app.managers.unemployment) {
-              const fullUnemployment = this.app.managers.unemployment.getAllData();
+            if ((this.app as any).managers && (this.app as any).managers.unemployment) {
+              const fullUnemployment = (this.app as any).managers.unemployment.getAllData();
               preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
               Object.entries(fullUnemployment).forEach(([key, value]) => {
                 preview += `<p><strong>${key}:</strong> ${value}</p>`;
@@ -568,9 +589,12 @@ export class ExportManager {
             break;
           }
           case 'customfields':
-            if (this.app.customFields && Object.keys(this.app.customFields).length > 0) {
+            if (
+              (this.app as any).customFields &&
+              Object.keys((this.app as any).customFields).length > 0
+            ) {
               preview += `<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6>`;
-              Object.entries(this.app.customFields).forEach(([fieldId, field]) => {
+              Object.entries((this.app as any).customFields).forEach(([fieldId, field]) => {
                 preview += `<p><strong>${field.name}:</strong> ${field.description}</p>`;
               });
             } else {
@@ -580,12 +604,12 @@ export class ExportManager {
             break;
           case 'coverletters':
             if (
-              this.app.managers &&
-              this.app.managers.coverLetter &&
-              Object.keys(this.app.managers.coverLetter.getAllCoverLetters()).length > 0
+              (this.app as any).managers &&
+              (this.app as any).managers.coverLetter &&
+              Object.keys((this.app as any).managers.coverLetter.getAllCoverLetters()).length > 0
             ) {
               preview += `<h6><i class="fas fa-envelope"></i> Cover Letters</h6>`;
-              Object.entries(this.app.managers.coverLetter.getAllCoverLetters()).forEach(
+              Object.entries((this.app as any).managers.coverLetter.getAllCoverLetters()).forEach(
                 ([letterId, letter]) => {
                   preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
                 },
@@ -597,16 +621,17 @@ export class ExportManager {
             break;
           case 'templates':
             if (
-              this.app.managers &&
-              this.app.managers.coverLetter &&
-              Object.keys(this.app.managers.coverLetter.getAllCoverLetterTemplates()).length > 0
+              (this.app as any).managers &&
+              (this.app as any).managers.coverLetter &&
+              Object.keys((this.app as any).managers.coverLetter.getAllCoverLetterTemplates())
+                .length > 0
             ) {
               preview += `<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6>`;
-              Object.entries(this.app.managers.coverLetter.getAllCoverLetterTemplates()).forEach(
-                ([templateId, template]) => {
-                  preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
-                },
-              );
+              Object.entries(
+                (this.app as any).managers.coverLetter.getAllCoverLetterTemplates(),
+              ).forEach(([templateId, template]) => {
+                preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
+              });
             } else {
               preview +=
                 '<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';

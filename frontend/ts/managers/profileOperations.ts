@@ -4,70 +4,53 @@ import { autoCleanAllSkills } from '@sections/skills';
 import { showToast } from '@utils/ui';
 
 export class ProfileOperations {
-  private app: any;
+  private app: Record<string, unknown>;
 
-  constructor(app: any) {
+  constructor(app: Record<string, unknown>) {
     this.app = app;
   }
 
-  createProfile(): void {
-    const profileNameInput = document.getElementById('newProfileName') as HTMLInputElement;
-    if (!profileNameInput) {
-      showToast('Profile name input not found', 'error');
-      return;
-    }
-
-    const profileName = profileNameInput.value.trim();
-    if (!profileName) {
-      alert('Please enter a profile name');
-      return;
-    }
-    if (this.app.profiles[profileName]) {
-      alert('A profile with this name already exists');
-      return;
-    }
-    this.app.managers.dataCollection.collectData();
+  createProfileFromCurrentData(profileName: string): void {
     try {
-      this.app.managers.profile.createProfile(
+      const currentData = (this.app as any).data;
+      if (!currentData) {
+        showToast('No current data to create profile from', 'error');
+        return;
+      }
+
+      // Create profile using the profile manager
+      (this.app as any).managers?.profile?.createProfile(
         profileName,
-        this.app.data.personal,
-        this.app.data.experience,
-        this.app.data.education,
-        this.app.data.skills,
-        this.app.data.professionalSummary || '',
+        currentData.personal || {},
+        currentData.experience || [],
+        currentData.education || [],
+        currentData.skills || {},
+        currentData.professionalSummary || '',
       );
-    } catch (e) {
-      alert((e as Error).message);
-      return;
+
+      showToast(`Profile "${profileName}" created successfully!`, 'success');
+    } catch (error) {
+      console.error('Error creating profile from current data:', error);
+      showToast('Failed to create profile', 'error');
     }
-    this.app.loadProfileData();
-    this.app.updateAllSections();
-    profileNameInput.value = '';
-    showToast(`Profile "${profileName}" created successfully!`, 'success');
   }
 
-  duplicateProfile(): void {
-    if (!this.app.currentProfile) {
-      alert('Please select a profile to duplicate');
-      return;
-    }
-    const newName = prompt(`Enter name for duplicate of "${this.app.currentProfile}":`);
-    if (!newName || !newName.trim()) return;
-
-    const trimmedName = newName.trim();
-    if (this.app.profiles[trimmedName]) {
-      alert('A profile with this name already exists');
-      return;
-    }
+  duplicateCurrentProfile(newName: string): void {
     try {
-      this.app.managers.profile.duplicateProfile(trimmedName);
-    } catch (e) {
-      alert((e as Error).message);
-      return;
+      const currentProfile = (this.app as any).currentProfile;
+      if (!currentProfile) {
+        showToast('No current profile to duplicate', 'error');
+        return;
+      }
+
+      // Duplicate profile using the profile manager
+      (this.app as any).managers?.profile?.duplicateProfile(newName);
+
+      showToast(`Profile duplicated as "${newName}" successfully!`, 'success');
+    } catch (error) {
+      console.error('Error duplicating profile:', error);
+      showToast('Failed to duplicate profile', 'error');
     }
-    this.app.loadProfileData();
-    this.app.updateAllSections();
-    showToast(`Profile duplicated as "${trimmedName}"!`, 'success');
   }
 
   deleteProfile(): void {

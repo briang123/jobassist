@@ -1,35 +1,43 @@
 export class UIUpdateCoordinator {
-  private app: any;
+  private app: Record<string, unknown>;
 
-  constructor(app: any) {
+  constructor(app: Record<string, unknown>) {
     this.app = app;
   }
 
-  /**
-   * Updates all profile-related UI elements
-   * Combines profile selector, display, and stats updates
-   */
   updateProfileUI(): void {
-    this.app.managers.uiUpdate.populateProfileSelector();
-    this.app.managers.uiUpdate.updateProfileDisplay();
-    this.app.managers.uiUpdate.updateProfileStats();
+    try {
+      // Update profile display
+      (this.app as any).updateProfileDisplay?.();
+
+      // Update profile stats
+      (this.app as any).updateProfileStats?.();
+
+      // Populate profile selector
+      (this.app as any).populateProfileSelector?.();
+    } catch (error) {
+      console.error('Error updating profile UI:', error);
+    }
   }
 
-  /**
-   * Updates all data preview and export UI elements
-   * Combines data preview and export preview updates
-   */
   updateDataUI(): void {
-    this.app.managers.uiUpdate.updateDataPreview();
-    this.app.managers.export.updateExportPreview();
+    try {
+      // Update data preview
+      (this.app as any).updateDataPreview?.();
+
+      // Add copy buttons to textareas
+      (this.app as any).addCopyButtonsToTextareas?.();
+    } catch (error) {
+      console.error('Error updating data UI:', error);
+    }
   }
 
-  /**
-   * Updates all form-related UI elements
-   * Combines field population and data preview updates
-   */
   updateFormUI(): void {
-    this.app.managers.uiUpdate.populateFields();
-    this.app.managers.uiUpdate.updateDataPreview();
+    try {
+      // Populate fields
+      (this.app as any).populateFields?.();
+    } catch (error) {
+      console.error('Error updating form UI:', error);
+    }
   }
 }

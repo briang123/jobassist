@@ -1,71 +1,43 @@
 // Import manager for the app
 
-import type { Education, Experience, PersonalInfo, SkillsData } from '@app-types/data';
+import type { Education, Experience, PersonalInfo } from '@app-types/data';
 import { renderEducationEntries } from '@sections/education';
 import { renderExperienceEntries } from '@sections/experience';
 import { autoCleanAllSkills, renderSkillsEntries } from '@sections/skills';
 import { showToast } from '@utils/ui';
 import { getCurrentIsoTimestamp, getProfileTitleFromExtractedData } from '@utils/utils';
 
-interface ExtractedData {
-  personal?: PersonalInfo;
-  experience?: Experience[];
-  education?: Education[];
-  skills?: SkillsData;
-  professionalSummary?: string;
-}
-
-interface UploadResponse {
-  success: boolean;
-  data?: ExtractedData;
-  error?: string;
-}
-
-interface ProfileData {
-  name: string;
-  personal: PersonalInfo;
-  experience: Experience[];
-  education: Education[];
-  skills: SkillsData;
-  professionalSummary: string;
-  createdAt: string;
-  lastModified: string;
-}
-
-// Defensive helpers
-function ensureObject(val: any): Record<string, any> {
-  if (typeof val === 'string') {
-    try {
-      const parsed = JSON.parse(val);
-      if (typeof parsed === 'object' && parsed !== null) return parsed;
-    } catch {
-      console.warn('Expected object, got string that could not be parsed:', val);
-      return {};
-    }
+/**
+ * Ensure a value is an object, returning an empty object if not
+ * @param val - The value to ensure is an object
+ * @returns An object
+ */
+function ensureObject(val: unknown): Record<string, unknown> {
+  if (val && typeof val === 'object' && !Array.isArray(val)) {
+    return val as Record<string, unknown>;
   }
-  return val || {};
+  return {};
 }
 
-function ensureArray(val: any): any[] {
-  if (typeof val === 'string') {
-    try {
-      const parsed = JSON.parse(val);
-      if (Array.isArray(parsed)) return parsed;
-    } catch {
-      console.warn('Expected array, got string that could not be parsed:', val);
-      return [];
-    }
+/**
+ * Ensure a value is an array, returning an empty array if not
+ * @param val - The value to ensure is an array
+ * @returns An array
+ */
+function ensureArray(val: unknown): unknown[] {
+  if (Array.isArray(val)) {
+    return val;
   }
-  return Array.isArray(val) ? val : [];
+  return [];
 }
 
 export class ImportManager {
-  private app: any;
-  private extractedResumeData: ExtractedData | null;
+  private app: Record<string, unknown>;
+  private extractedResumeData: Record<string, unknown> | null;
   private _pendingResumeFile: File | null;
-  private _pendingExtractedData: ExtractedData | null;
+  private _pendingExtractedData: Record<string, unknown> | null;
 
-  constructor(app: any) {
+  constructor(app: Record<string, unknown>) {
     this.app = app;
     this.extractedResumeData = null;
     this._pendingResumeFile = null;
@@ -107,7 +79,7 @@ export class ImportManager {
       body: formData,
     })
       .then((response) => response.json())
-      .then((data: UploadResponse) => {
+      .then((data: Record<string, unknown>) => {
         if (data.success && data.data) {
           // If there are no profiles, just create a new profile and import directly
           if (!this.app.profiles || Object.keys(this.app.profiles).length === 0) {
@@ -177,7 +149,7 @@ export class ImportManager {
       });
   }
 
-  displayExtractedDataPreview(extractedData: ExtractedData): void {
+  displayExtractedDataPreview(extractedData: Record<string, unknown>): void {
     // Find or create preview container
     let previewContainer = document.getElementById('extractedDataPreview');
     if (!previewContainer) {
@@ -412,7 +384,7 @@ export class ImportManager {
     this.extractedResumeData = null;
   }
 
-  applyExtractedResumeData(extractedData: ExtractedData): void {
+  applyExtractedResumeData(extractedData: Record<string, unknown>): void {
     if (!extractedData) return;
 
     // Process personal data using the personal info manager
@@ -512,7 +484,7 @@ export class ImportManager {
     }, 100); // Small delay to ensure DOM is ready
   }
 
-  updateProfileWithResumeData(extractedData: ExtractedData): void {
+  updateProfileWithResumeData(extractedData: Record<string, unknown>): void {
     if (!extractedData || !this.app.currentProfile || !this.app.profiles[this.app.currentProfile])
       return;
 
