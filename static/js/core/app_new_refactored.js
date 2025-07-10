@@ -22,6 +22,7 @@ import {
   ManagerRegistry,
   PersonalInfoManager,
   ProfileManager,
+  ProfileOperations,
   ResumeFileManager,
   ServerDataManager,
   showToast,
@@ -65,6 +66,7 @@ class JobAutoFiller {
     this.managers.registerManager('resumeFile', new ResumeFileManager(appInstance));
     this.managers.registerManager('serverData', new ServerDataManager(appInstance));
     this.managers.registerManager('customPlaceholder', new CustomPlaceholderManager(appInstance));
+    this.managers.registerManager('profileOperations', new ProfileOperations(appInstance));
 
     this.lastJsonTree = null;
     this.isInitializing = true;
@@ -139,6 +141,12 @@ class JobAutoFiller {
           editCustomFieldDescription: 'customFields',
           moveCustomFieldUp: 'customFields',
           moveCustomFieldDown: 'customFields',
+
+          // Profile operations methods
+          createProfile: 'profileOperations',
+          duplicateProfile: 'profileOperations',
+          deleteProfile: 'profileOperations',
+          switchProfile: 'profileOperations',
         };
 
         if (delegatedMethods[prop]) {
@@ -230,112 +238,6 @@ class JobAutoFiller {
     }, 100);
 
     this.isInitializing = false;
-  }
-
-  // Profile management methods
-  createProfile() {
-    const profileName = document.getElementById('newProfileName').value.trim();
-    if (!profileName) {
-      alert('Please enter a profile name');
-      return;
-    }
-    if (this.profiles[profileName]) {
-      alert('A profile with this name already exists');
-      return;
-    }
-    this.managers.dataCollection.collectData();
-    try {
-      this.managers.profile.createProfile(
-        profileName,
-        this.data.personal,
-        this.data.experience,
-        this.data.education,
-        this.data.skills,
-        this.data.professionalSummary || '',
-      );
-    } catch (e) {
-      alert(e.message);
-      return;
-    }
-    this.loadProfileData();
-    this.updateAllSections();
-    document.getElementById('newProfileName').value = '';
-    showToast(`Profile "${profileName}" created successfully!`, 'success');
-  }
-
-  duplicateProfile() {
-    if (!this.currentProfile) {
-      alert('Please select a profile to duplicate');
-      return;
-    }
-    const newName = prompt(`Enter name for duplicate of "${this.currentProfile}":`);
-    if (!newName || !newName.trim()) return;
-
-    const trimmedName = newName.trim();
-    if (this.profiles[trimmedName]) {
-      alert('A profile with this name already exists');
-      return;
-    }
-    try {
-      this.managers.profile.duplicateProfile(trimmedName);
-    } catch (e) {
-      alert(e.message);
-      return;
-    }
-    this.loadProfileData();
-    this.updateAllSections();
-    showToast(`Profile duplicated as "${trimmedName}"!`, 'success');
-  }
-
-  deleteProfile() {
-    if (!this.currentProfile) {
-      alert('Please select a profile to delete');
-      return;
-    }
-    const confirmDelete = confirm(
-      `Are you sure you want to delete the profile "${this.currentProfile}"? This action cannot be undone.`,
-    );
-    if (!confirmDelete) return;
-
-    try {
-      this.managers.profile.deleteProfile();
-    } catch (e) {
-      alert(e.message);
-      return;
-    }
-    if (this.currentProfile && this.profiles[this.currentProfile]) {
-      this.loadProfileData();
-      this.updateAllSections();
-    } else {
-      this.clearAllFormFields();
-    }
-    showToast('Profile deleted successfully!', 'success');
-  }
-
-  switchProfile(profileName) {
-    if (!profileName || !this.profiles[profileName]) return;
-
-    if (this.currentProfile) {
-      this.managers.dataCollection.collectData();
-      this.saveProfileData();
-    }
-    try {
-      this.managers.profile.switchProfile(profileName);
-    } catch (e) {
-      alert(e.message);
-      return;
-    }
-
-    // Load the new profile data
-    this.loadProfileData();
-
-    // Update all UI sections comprehensively
-    this.updateAllSections();
-
-    // Auto-clean skills data to ensure proper formatting
-    setTimeout(() => {
-      autoCleanAllSkills(this);
-    }, 100);
   }
 
   loadProfileData() {

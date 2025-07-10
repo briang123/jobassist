@@ -9,6 +9,7 @@ export * from './managers/exportManager.js';
 export * from './managers/importManager.js';
 export * from './managers/managerRegistry.js';
 export * from './managers/profileManager.js';
+export * from './managers/profileOperations.js';
 export * from './managers/resumeFileManager.js';
 export * from './managers/serverDataManager.js';
 export * from './managers/uiUpdateManager.js';
