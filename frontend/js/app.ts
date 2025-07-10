@@ -36,6 +36,7 @@ interface AppData {
   government: Record<string, any>;
   unemployment: Record<string, any>;
   custom: Record<string, any>;
+  professionalSummary?: string;
 }
 
 interface DelegatedMethods {
@@ -146,7 +147,6 @@ class JobAutoFiller {
             populateProfileSelector: 'uiUpdate',
             switchTab: 'uiUpdate',
             addCopyButtonsToTextareas: 'uiUpdate',
-            copyToClipboard: 'uiUpdate',
 
             // Export methods
             populateExportProfileSelector: 'export',
@@ -169,7 +169,6 @@ class JobAutoFiller {
             refreshAllCoverLetters: 'coverLetter',
             showPreview: 'coverLetter',
             showEdit: 'coverLetter',
-            copyToClipboard: 'coverLetter',
             showPlaceholderPreview: 'coverLetter',
             handleCoverLetterEditorKeydown: 'coverLetter',
             handleCoverLetterEditorInput: 'coverLetter',
@@ -201,10 +200,12 @@ class JobAutoFiller {
 
           if (delegatedMethods[prop as string]) {
             const managerName = delegatedMethods[prop as string];
-            const manager = target.managers.getManager(managerName);
-            return function (...args: any[]) {
-              return callManagerMethod(manager, prop as string, args);
-            };
+            if (managerName) {
+              const manager = target.managers.getManager(managerName);
+              return function (...args: any[]) {
+                return callManagerMethod(manager, prop as string, args);
+              };
+            }
           }
 
           // Return undefined for non-existent properties
