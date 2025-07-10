@@ -1,43 +1,87 @@
-export class CustomPlaceholderManager {
-  private app: any;
+import { showToast } from '@utils/ui';
 
-  constructor(app: any) {
+export class CustomPlaceholderManager {
+  private app: Record<string, unknown>;
+
+  constructor(app: Record<string, unknown>) {
     this.app = app;
   }
 
-  showAddCustomPlaceholderDialog(): void {
-    const placeholder = prompt('Enter placeholder name (e.g., [Company Name], [Position]):');
-    if (!placeholder || !placeholder.trim()) return;
+  addCustomPlaceholder(placeholder: string, value: string): void {
+    try {
+      if (!placeholder || !value) {
+        showToast('Placeholder and value are required', 'error');
+        return;
+      }
 
-    const value = prompt(`Enter the value for ${placeholder}:`);
-    if (value === null) return; // User cancelled
+      const customPlaceholders = this.getCustomPlaceholders();
+      customPlaceholders[placeholder] = value;
+      this.saveCustomPlaceholders(customPlaceholders);
 
-    this.app.managers.coverLetter.addCustomPlaceholder(placeholder.trim(), value.trim());
+      showToast('Custom placeholder added successfully!', 'success');
+      this.refreshPlaceholderDisplay();
+    } catch (error) {
+      console.error('Error adding custom placeholder:', error);
+      showToast('Error adding custom placeholder', 'error');
+    }
   }
 
-  showManageCustomPlaceholdersDialog(): void {
-    const customPlaceholders = this.app.managers.coverLetter.getCustomPlaceholders();
-    const placeholders = Object.keys(customPlaceholders);
-
-    if (placeholders.length === 0) {
-      alert(
-        'No custom placeholders defined yet.\n\nUse "Add Custom Placeholder" to create your first one.',
-      );
-      return;
-    }
-
-    let message = 'Current custom placeholders:\n\n';
-    placeholders.forEach((placeholder) => {
-      message += `${placeholder} = "${customPlaceholders[placeholder]}"\n`;
-    });
-
-    message += '\nTo remove a placeholder, click OK and then enter the placeholder name to remove.';
-
-    if (confirm(message)) {
-      const toRemove = prompt('Enter the placeholder name to remove (e.g., [Company Name]):');
-      if (toRemove && toRemove.trim()) {
-        this.app.managers.coverLetter.removeCustomPlaceholder(toRemove.trim());
+  removeCustomPlaceholder(placeholder: string): void {
+    try {
+      const customPlaceholders = this.getCustomPlaceholders();
+      if (customPlaceholders[placeholder]) {
+        delete customPlaceholders[placeholder];
+        this.saveCustomPlaceholders(customPlaceholders);
+        showToast('Custom placeholder removed successfully!', 'success');
+        this.refreshPlaceholderDisplay();
       }
+    } catch (error) {
+      console.error('Error removing custom placeholder:', error);
+      showToast('Error removing custom placeholder', 'error');
+    }
+  }
+
+  getCustomPlaceholders(): Record<string, string> {
+    try {
+      const saved = localStorage.getItem('customPlaceholders');
+      return saved ? JSON.parse(saved) : {};
+    } catch (error) {
+      console.error('Error loading custom placeholders:', error);
+      return {};
+    }
+  }
+
+  private saveCustomPlaceholders(placeholders: Record<string, string>): void {
+    try {
+      localStorage.setItem('customPlaceholders', JSON.stringify(placeholders));
+    } catch (error) {
+      console.error('Error saving custom placeholders:', error);
+    }
+  }
+
+  private refreshPlaceholderDisplay(): void {
+    try {
+      // Trigger a refresh of any placeholder displays
+      (this.app as any).updatePlaceholderDisplay?.();
+    } catch (error) {
+      console.error('Error refreshing placeholder display:', error);
+    }
+  }
+
+  replaceCustomPlaceholders(content: string): string {
+    try {
+      const customPlaceholders = this.getCustomPlaceholders();
+      let result = content;
+
+      Object.entries(customPlaceholders).forEach(([placeholder, value]) => {
+        const regex = new RegExp(`\\{\\{${placeholder}\\}\\}`, 'g');
+        result = result.replace(regex, value);
+      });
+
+      return result;
+    } catch (error) {
+      console.error('Error replacing custom placeholders:', error);
+      return content;
     }
   }
 }

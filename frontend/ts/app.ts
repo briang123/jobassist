@@ -127,13 +127,16 @@ class JobAutoFiller {
       new ServerDataManager(appInstance) as unknown as Manager,
     );
     this.managers.registerManager(
-      'customPlaceholder',
-      new CustomPlaceholderManager(appInstance) as unknown as Manager,
-    );
-    this.managers.registerManager(
       'profileOperations',
       new ProfileOperations(appInstance) as unknown as Manager,
     );
+    this.managers.registerManager(
+      'customPlaceholder',
+      new CustomPlaceholderManager(appInstance) as unknown as Manager,
+    );
+
+    // Attach section handlers
+    // attachSectionHandlers(this as unknown as Record<string, unknown>);
 
     this.lastJsonTree = null;
     this.isInitializing = true;
@@ -245,7 +248,7 @@ class JobAutoFiller {
             const managerName = delegatedMethods[prop as string];
             if (managerName) {
               const manager = target.managers.getManager(managerName);
-              return function (...args: any[]) {
+              return function (...args: unknown[]) {
                 return callManagerMethod(manager, prop as string, args);
               };
             }
@@ -259,7 +262,7 @@ class JobAutoFiller {
         }
       },
 
-      set: (target: JobAutoFiller, prop: string | symbol, value: any) => {
+      set: (target: JobAutoFiller, prop: string | symbol, value: unknown) => {
         try {
           (target as any)[prop] = value;
           return true;
@@ -276,7 +279,7 @@ class JobAutoFiller {
   }
 
   createTypeBasedDelegator(target: JobAutoFiller, prop: string) {
-    return function (...args: any[]) {
+    return function (...args: unknown[]) {
       try {
         // For cover letters/templates, the first argument is 'coverletter' or 'template'
         if (args[0] === 'coverletter' || args[0] === 'template') {
@@ -301,7 +304,7 @@ class JobAutoFiller {
   }
 
   // Getter for profiles
-  get profiles(): Record<string, any> {
+  get profiles(): Record<string, ProfileData> {
     try {
       const profileManager = this.managers.getManager('profile') as ProfileManager;
       return profileManager ? profileManager.getProfiles() : {};
@@ -335,7 +338,7 @@ class JobAutoFiller {
   }
 
   // Getter for custom fields
-  get customFields(): Record<string, any> {
+  get customFields(): Record<string, CustomField> {
     try {
       const customFieldsManager = this.managers.getManager('customFields') as CustomFieldsManager;
       return customFieldsManager ? customFieldsManager.getAllCustomFields() : {};
@@ -346,7 +349,7 @@ class JobAutoFiller {
   }
 
   // Getter for custom data
-  get customData(): Record<string, any> {
+  get customData(): Record<string, string> {
     try {
       const customFieldsManager = this.managers.getManager('customFields') as CustomFieldsManager;
       return customFieldsManager ? customFieldsManager.getCustomFieldsData() : {};
@@ -357,7 +360,7 @@ class JobAutoFiller {
   }
 
   // Getter for cover letters
-  get coverLetters(): Record<string, any> {
+  get coverLetters(): Record<string, CoverLetter> {
     try {
       const coverLetterManager = this.managers.getManager('coverLetter') as CoverLetterManager;
       return coverLetterManager ? coverLetterManager.getAllCoverLetters() : {};
@@ -368,7 +371,7 @@ class JobAutoFiller {
   }
 
   // Getter for cover letter templates
-  get coverLetterTemplates(): Record<string, any> {
+  get coverLetterTemplates(): Record<string, CoverLetter> {
     try {
       const coverLetterManager = this.managers.getManager('coverLetter') as CoverLetterManager;
       return coverLetterManager ? coverLetterManager.getAllCoverLetterTemplates() : {};
@@ -412,8 +415,8 @@ class JobAutoFiller {
       addCopyButtonsToTextareas(copyToClipboard);
 
       // Add initial experience and education entries if none exist
-      addInitialExperience(this as any);
-      addInitialEducation(this as any);
+      addInitialExperience(this as unknown as Record<string, unknown>);
+      addInitialEducation(this as unknown as Record<string, unknown>);
 
       this.isInitializing = false;
       showToast('Application initialized successfully!', 'success');
