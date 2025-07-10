@@ -5,8 +5,6 @@ import {
   addInitialEducation,
   addInitialExperience,
   addSkillCategory,
-  autoCleanAllSkills,
-  collectExperienceData,
   copyToClipboard,
   CoverLetterManager,
   CustomFieldsManager,
@@ -14,7 +12,6 @@ import {
   DataImportExportManager,
   EventBindingManager,
   ExportManager,
-  getCurrentIsoTimestamp,
   GovernmentQuestionsManager,
   ImportManager,
   initializeBackToTop,
@@ -369,15 +366,6 @@ class JobAutoFiller {
 // Initialize the application when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
   window.app = new JobAutoFiller();
-
-  // Add test function to global scope for debugging
-  window.testGovernmentData = () => {
-    if (window.app) {
-      return window.app.testGovernmentDataPersistence();
-    }
-    console.error('App not initialized');
-    return false;
-  };
 
   // Attach skills functions for HTML onclick handlers
   window.app.moveSkillCategoryDown = function (button) {
