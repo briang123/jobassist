@@ -1,6 +1,18 @@
 // Autocomplete functionality for the app
 
-import type { CoverLetterManager } from '@app-types/managers';
+interface CoverLetterManager {
+  coverLetters: Record<
+    string,
+    {
+      content: string;
+      lastModified: string;
+    }
+  >;
+  saveToLocalStorage: () => void;
+  getPlaceholderValues: () => Record<string, string>;
+  getCurrentIsoTimestamp: () => string;
+  getAvailablePlaceholders: () => string[];
+}
 
 export class PlaceholderAutocomplete {
   private coverLetterManager: CoverLetterManager;
@@ -221,12 +233,12 @@ export class PlaceholderAutocomplete {
     }
 
     // For templates, optionally update the template content in memory and save
-    if (letterId && (this.coverLetterManager as any).coverLetters[letterId]) {
+    if (letterId && this.coverLetterManager.coverLetters[letterId]) {
       // Only update .content for non-cover letter cases (should not happen for templates, but keep for safety)
-      (this.coverLetterManager as any).coverLetters[letterId].content = textarea.value;
-      (this.coverLetterManager as any).coverLetters[letterId].lastModified =
+      this.coverLetterManager.coverLetters[letterId].content = textarea.value;
+      this.coverLetterManager.coverLetters[letterId].lastModified =
         this.coverLetterManager.getCurrentIsoTimestamp();
-      (this.coverLetterManager as any)['saveToLocalStorage']();
+      this.coverLetterManager.saveToLocalStorage();
     }
   }
 

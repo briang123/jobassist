@@ -26,7 +26,7 @@ export class PersonalInfoManager {
       PERSONAL_FIELD_IDS.forEach((fieldId: string) => {
         const value = getFieldValue(fieldId);
         if (value !== undefined && value !== null) {
-          (personalData as any)[fieldId] = value;
+          (personalData as Record<string, any>)[fieldId] = value;
         }
       });
 
@@ -101,7 +101,7 @@ export class PersonalInfoManager {
       if (newData && typeof newData === 'object') {
         Object.entries(newData).forEach(([key, value]) => {
           if (value !== undefined && value !== null && value !== '') {
-            (merged as any)[key] = value;
+            (merged as Record<string, any>)[key] = value;
           }
         });
       }
@@ -110,7 +110,7 @@ export class PersonalInfoManager {
       if (additionalData && typeof additionalData === 'object') {
         Object.entries(additionalData).forEach(([key, value]) => {
           if (value !== undefined && value !== null && value !== '') {
-            (merged as any)[key] = value;
+            (merged as Record<string, any>)[key] = value;
           }
         });
       }

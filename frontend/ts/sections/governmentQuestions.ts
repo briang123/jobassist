@@ -102,8 +102,9 @@ export class GovernmentQuestionsManager {
           | HTMLInputElement
           | HTMLSelectElement
           | null;
-        if (element && (data as any)[fieldId] !== undefined) {
-          element.value = (data as any)[fieldId] || '';
+        const dataObj = data as Record<string, string>;
+        if (element && dataObj[fieldId] !== undefined) {
+          element.value = dataObj[fieldId] || '';
         }
       });
     } catch (error) {
@@ -366,7 +367,7 @@ export class GovernmentQuestionsManager {
       // Merge the data
       Object.entries(sourceData).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== '') {
-          (this.data as any)[key] = value;
+          (this.data as Record<string, any>)[key] = value;
         }
       });
     } catch (error) {
@@ -398,7 +399,7 @@ export class GovernmentQuestionsManager {
       Object.entries(this.data).forEach(([category, categoryData]) => {
         Object.entries(categoryData).forEach(([fieldId, value]) => {
           if (value && value.trim() !== '') {
-            (exportData as any)[fieldId] = value;
+            (exportData as Record<string, string>)[fieldId] = value;
           }
         });
       });

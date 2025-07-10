@@ -100,16 +100,18 @@ export class UnemploymentQuestionsManager {
       let flatData: Record<string, string> = {};
 
       // If data has categories, flatten it
+      const dataWithCategories = data as UnemploymentDataByCategory;
       if (
-        (data as any).WORK_SEARCH ||
-        (data as any).INCOME_REPORTING ||
-        (data as any).STATUS_CHANGES
+        dataWithCategories['WORK_SEARCH'] ||
+        dataWithCategories['INCOME_REPORTING'] ||
+        dataWithCategories['STATUS_CHANGES']
       ) {
         Object.entries(this.categories).forEach(([category, fieldIds]) => {
-          if ((data as any)[category]) {
+          const categoryData = dataWithCategories[category];
+          if (categoryData) {
             fieldIds.forEach((fieldId) => {
-              if ((data as any)[category][fieldId] !== undefined) {
-                flatData[fieldId] = (data as any)[category][fieldId];
+              if (categoryData[fieldId] !== undefined) {
+                flatData[fieldId] = categoryData[fieldId];
               }
             });
           }
@@ -121,8 +123,9 @@ export class UnemploymentQuestionsManager {
 
       // Also check for flat data that might be mixed in with categorized data
       this.allFieldIds.forEach((fieldId) => {
-        if ((data as any)[fieldId] !== undefined) {
-          flatData[fieldId] = (data as any)[fieldId];
+        const flatDataObj = data as Record<string, string>;
+        if (flatDataObj[fieldId] !== undefined) {
+          flatData[fieldId] = flatDataObj[fieldId];
         }
       });
 
@@ -400,7 +403,7 @@ export class UnemploymentQuestionsManager {
       // Merge the data
       Object.entries(sourceData).forEach(([key, value]) => {
         if (value !== undefined && value !== null && value !== '') {
-          (this.data as any)[key] = value;
+          (this.data as Record<string, any>)[key] = value;
         }
       });
     } catch (error) {
@@ -432,7 +435,7 @@ export class UnemploymentQuestionsManager {
       Object.entries(this.data).forEach(([category, categoryData]) => {
         Object.entries(categoryData).forEach(([fieldId, value]) => {
           if (value && value.trim() !== '') {
-            (exportData as any)[fieldId] = value;
+            (exportData as Record<string, string>)[fieldId] = value;
           }
         });
       });
