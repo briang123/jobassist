@@ -124,7 +124,7 @@
                 </select>
               </div>
               <div class="d-flex gap-2 w-100 w-md-auto">
-                <!-- Removed Save Data and Load Backup buttons -->
+                <!-- Profile management buttons moved to profiles tab -->
               </div>
             </div>
           </div>
@@ -163,7 +163,7 @@
                         </button>
                         <button
                           class="btn btn-outline-secondary btn-lg flex-fill"
-                          id="duplicateProfile"
+                          id="duplicateProfileMain"
                         >
                           <i class="fas fa-copy me-2"></i>Duplicate Current
                         </button>
@@ -265,7 +265,7 @@
                             <p class="card-text">
                               Create a copy of the current profile as a starting point
                             </p>
-                            <button class="btn btn-outline-primary" id="duplicateProfile">
+                            <button class="btn btn-outline-primary" id="duplicateProfileCard">
                               <i class="fas fa-clipboard"></i> Duplicate
                             </button>
                           </div>
@@ -444,7 +444,7 @@
               </div>
               <div class="card-body">
                 <div id="experienceContainer">
-                  <!-- Experience entries will be added here dynamically -->
+                  <!-- Experience entries dynamically added via JavaScript -->
                 </div>
               </div>
             </div>
@@ -461,7 +461,7 @@
               </div>
               <div class="card-body">
                 <div id="educationContainer">
-                  <!-- Education entries will be added here dynamically -->
+                  <!-- Education entries dynamically added via JavaScript -->
                 </div>
               </div>
             </div>
@@ -1331,12 +1331,12 @@
                       </div>
                       <div class="col-md-6">
                         <div class="mb-3">
-                          <label for="willingToRelocate" class="form-label"
+                          <label for="willingToRelocateAdditional" class="form-label"
                             >Willing to relocate?</label
                           >
                           <select
                             class="form-control"
-                            id="willingToRelocate"
+                            id="willingToRelocateAdditional"
                             name="willingToRelocate"
                           >
                             <option value="">Select...</option>
@@ -1390,7 +1390,7 @@
                           </tr>
                         </thead>
                         <tbody id="customFieldsTableBody">
-                          <!-- Custom fields will be populated here -->
+                          <!-- Custom fields dynamically populated via JavaScript -->
                         </tbody>
                       </table>
                     </div>
@@ -1630,7 +1630,7 @@
                           </tr>
                         </thead>
                         <tbody id="templatesTableBody">
-                          <!-- Templates will be populated here -->
+                          <!-- Cover letter templates dynamically populated via JavaScript -->
                         </tbody>
                       </table>
                     </div>
@@ -1661,7 +1661,7 @@
                           <li><hr class="dropdown-divider" /></li>
                           <li><h6 class="dropdown-header">From Template</h6></li>
                           <li id="templateOptions">
-                            <!-- Template options will be populated here -->
+                            <!-- Template dropdown options dynamically populated via JavaScript -->
                           </li>
                         </ul>
                       </div>
@@ -1672,7 +1672,6 @@
                       >
                         <i class="fas fa-sync-alt"></i>
                       </button>
-                      <!-- Help icon removed -->
                       <button
                         class="btn btn-outline-primary btn-sm"
                         id="showPlaceholderPreview"
@@ -1695,7 +1694,7 @@
                           </tr>
                         </thead>
                         <tbody id="coverLettersTableBody">
-                          <!-- Cover letters will be populated here -->
+                          <!-- Cover letters dynamically populated via JavaScript -->
                         </tbody>
                       </table>
                     </div>
@@ -2624,7 +2623,7 @@
           <button type="button" class="btn-close" data-bs-dismiss="toast"></button>
         </div>
         <div class="toast-body" id="toastMessage">
-          <!-- Toast message will be inserted here -->
+          <!-- Toast notification content dynamically inserted via JavaScript -->
         </div>
       </div>
     </div>

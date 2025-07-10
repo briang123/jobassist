@@ -765,6 +765,121 @@ The implementation should be done in phases to minimize risk and ensure each cha
 # Additional Requirements:
 
 - [ ] Refactor html file
+
+  **Vanilla HTML/JS Refactor Plan for index.html**
+
+  1. **Audit and Remove Dead Code**
+
+     - Remove commented-out, unused buttons, sections, and duplicate IDs.
+     - Clean up unused elements for clarity and maintainability.
+
+  2. **Componentize with <template> Tags**
+
+     - Identify all repeated UI blocks (modals, cards, table rows, form sections).
+     - Move these blocks into <template> tags at the end of the HTML file.
+     - Use JavaScript to clone and insert templates as needed.
+
+  3. **Dynamic Rendering of Lists and Sections**
+
+     - Render repeated sections (experience, education, skills, custom fields, cover letters) via JavaScript, not static HTML.
+     - Store data in JS objects/arrays (and localStorage).
+     - On page load or data change, clear the container and repopulate by cloning the relevant <template>.
+
+  4. **Auto-Save All Form Inputs to localStorage**
+
+     - Add a common class or data-autosave attribute to all relevant inputs.
+     - Use event delegation to listen for input/change events and save the value to localStorage (keyed by field/profile).
+     - On page load, restore values from localStorage.
+
+  5. **Reduce Global IDs, Use Classes and Data Attributes**
+
+     - Avoid duplicate IDs and use classes or data- attributes for JS hooks, especially for repeated elements.
+     - Use event delegation for actions (add, remove, edit).
+
+  6. **Move Large Modals and Repeated Markup to Templates**
+
+     - Place modal HTML in <template> tags and only inject into DOM when needed.
+     - On open, clone the template and append to body. On close, remove from DOM.
+
+  7. **Accessibility and Semantic HTML**
+
+     - Ensure all form controls have labels, use ARIA attributes for custom controls, and use semantic tags (<section>, <nav>, etc.).
+     - Audit forms and navigation for missing labels/roles.
+
+  8. **Optimize Asset Loading**
+
+     - Use defer for scripts, and only load what’s needed.
+     - <script src="..." defer></script>
+
+  9. **Document Templates and JS Hooks**
+     - Add comments to complex sections and document template usage for future maintainers.
+
+  **Example: Using <template> for Experience Entries**
+
+  ```html
+  <template id="experience-entry-template">
+    <div class="experience-entry">
+      <input
+        type="text"
+        class="form-control"
+        name="jobTitle"
+        placeholder="Job Title"
+        data-autosave
+      />
+      <!-- ...other fields... -->
+      <button class="btn btn-danger remove-experience">Remove</button>
+    </div>
+  </template>
+  ```
+
+  **JS Example:**
+
+  ```js
+  const experienceContainer = document.getElementById('experienceContainer');
+  const template = document.getElementById('experience-entry-template');
+
+  function addExperienceEntry(data = {}) {
+    const clone = template.content.cloneNode(true);
+    clone.querySelector('[name="jobTitle"]').value = data.jobTitle || '';
+    experienceContainer.appendChild(clone);
+  }
+
+  experienceContainer.addEventListener('click', function (e) {
+    if (e.target.classList.contains('remove-experience')) {
+      e.target.closest('.experience-entry').remove();
+    }
+  });
+  ```
+
+  **Example: Auto-Save All Inputs**
+
+  ```js
+  document.body.addEventListener('input', function (e) {
+    if (e.target.matches('[data-autosave]')) {
+      const key = e.target.name;
+      localStorage.setItem(key, e.target.value);
+    }
+  });
+
+  document.querySelectorAll('[data-autosave]').forEach((input) => {
+    const key = input.name;
+    if (localStorage.getItem(key)) {
+      input.value = localStorage.getItem(key);
+    }
+  });
+  ```
+
+  **Summary:**
+
+  - Use <template> for repeated UI.
+  - Render dynamic sections via JS.
+  - Auto-save all user input.
+  - Use classes/data-attributes for JS hooks.
+  - Move modals to templates.
+  - Improve accessibility and semantic structure.
+  - Optimize asset loading.
+  - Document templates and JS hooks.
+
 - [ ] Refactor python api for vercel hosting
 - [ ] Refactor server.py (more appropriate folder)
 - [ ] Need all form elements that collect info from the user to auto-save in localstorage as the user makes updates
