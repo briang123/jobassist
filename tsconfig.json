@@ -53,12 +53,13 @@
     }
   },
   "include": [
-    "frontend/js/**/*",
-    "frontend/types/**/*"
+    "frontend/js/**/*.ts",
+    "frontend/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
     "dist",
-    "backend"
+    "backend",
+    "frontend/js/**/*.js"
   ]
 }
