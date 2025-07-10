@@ -1,6 +1,6 @@
 // Profile manager for the app
 
-import type { Education, Experience, PersonalInfo, SkillsData } from '@app-types/data';
+import type { Education, Experience, PersonalInfo, ProfileData, SkillsData } from '@app-types/data';
 import { getCurrentIsoTimestamp } from '@utils/utils';
 
 interface Profile {
@@ -72,9 +72,16 @@ export class ProfileManager {
     if (this.profiles[newName]) throw new Error('Profile already exists');
 
     const currentProfileData = this.profiles[this.currentProfile];
+    if (!currentProfileData) throw new Error('Current profile data not found');
+
     this.profiles[newName] = {
       ...currentProfileData,
       name: newName,
+      personal: currentProfileData.personal || {},
+      experience: currentProfileData.experience || [],
+      education: currentProfileData.education || [],
+      skills: currentProfileData.skills || {},
+      professionalSummary: currentProfileData.professionalSummary || '',
       createdAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
     };
@@ -88,7 +95,7 @@ export class ProfileManager {
     this.currentProfile = null;
     const remainingProfiles = Object.keys(this.profiles);
     if (remainingProfiles.length > 0) {
-      this.currentProfile = remainingProfiles[0];
+      this.currentProfile = remainingProfiles[0] || null;
     }
     this.saveToLocalStorage();
   }

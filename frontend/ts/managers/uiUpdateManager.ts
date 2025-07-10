@@ -93,7 +93,7 @@ export class UIUpdateManager {
     const profileDescriptionElement = document.getElementById(
       'profileDescription',
     ) as HTMLTextAreaElement | null;
-    this.app.managers.profile.updateProfileDisplay(
+    (this.app as any).managers.profile.updateProfileDisplay(
       profileNameElement,
       profileTitleElement,
       profileDescriptionElement,
@@ -105,7 +105,7 @@ export class UIUpdateManager {
     const skillsCount = document.getElementById('profileSkillsCount') as HTMLElement | null;
     const resumeCount = document.getElementById('profileResumeCount') as HTMLElement | null;
     const lastModified = document.getElementById('profileLastModified') as HTMLElement | null;
-    this.app.managers.profile.updateProfileStats(
+    (this.app as any).managers.profile.updateProfileStats(
       experienceCount,
       skillsCount,
       resumeCount,
@@ -115,7 +115,7 @@ export class UIUpdateManager {
 
   populateProfileSelector(): void {
     const selector = document.getElementById('profileSelector') as HTMLSelectElement | null;
-    this.app.managers.profile.populateProfileSelector(selector);
+    (this.app as any).managers.profile.populateProfileSelector(selector);
   }
 
   switchTab(tabName: string): void {

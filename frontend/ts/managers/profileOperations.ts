@@ -54,53 +54,56 @@ export class ProfileOperations {
   }
 
   deleteProfile(): void {
-    if (!this.app.currentProfile) {
+    if (!(this.app as any).currentProfile) {
       alert('Please select a profile to delete');
       return;
     }
     const confirmDelete = confirm(
-      `Are you sure you want to delete the profile "${this.app.currentProfile}"? This action cannot be undone.`,
+      `Are you sure you want to delete the profile "${(this.app as any).currentProfile}"? This action cannot be undone.`,
     );
     if (!confirmDelete) return;
 
     try {
-      this.app.managers.profile.deleteProfile();
+      (this.app as any).managers.profile.deleteProfile();
     } catch (e) {
       alert((e as Error).message);
       return;
     }
-    if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-      this.app.loadProfileData();
-      this.app.updateAllSections();
+    if (
+      (this.app as any).currentProfile &&
+      (this.app as any).profiles[(this.app as any).currentProfile]
+    ) {
+      (this.app as any).loadProfileData();
+      (this.app as any).updateAllSections();
     } else {
-      this.app.clearAllFormFields();
+      (this.app as any).clearAllFormFields();
     }
     showToast('Profile deleted successfully!', 'success');
   }
 
   switchProfile(profileName: string): void {
-    if (!profileName || !this.app.profiles[profileName]) return;
+    if (!profileName || !(this.app as any).profiles[profileName]) return;
 
-    if (this.app.currentProfile) {
-      this.app.managers.dataCollection.collectData();
-      this.app.saveProfileData();
+    if ((this.app as any).currentProfile) {
+      (this.app as any).managers.dataCollection.collectData();
+      (this.app as any).saveProfileData();
     }
     try {
-      this.app.managers.profile.switchProfile(profileName);
+      (this.app as any).managers.profile.switchProfile(profileName);
     } catch (e) {
       alert((e as Error).message);
       return;
     }
 
     // Load the new profile data
-    this.app.loadProfileData();
+    (this.app as any).loadProfileData();
 
     // Update all UI sections comprehensively
-    this.app.updateAllSections();
+    (this.app as any).updateAllSections();
 
     // Auto-clean skills data to ensure proper formatting
     setTimeout(() => {
-      autoCleanAllSkills(this.app);
+      autoCleanAllSkills(this.app as any);
     }, 100);
   }
 }
