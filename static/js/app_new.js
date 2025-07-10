@@ -39,6 +39,7 @@ import {
   toggleCurrentJob,
   UnemploymentQuestionsManager,
 } from './index.js';
+import { UNEMPLOYMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_CATEGORIES } from './constants.js';
 
 class JobAutoFiller {
   constructor() {
@@ -493,6 +494,21 @@ class JobAutoFiller {
   }
 
   saveToLocalStorage() {
+    // Remove flat fields from unemployment and government before saving
+    if (this.data.unemployment) {
+      Object.keys(this.data.unemployment).forEach((key) => {
+        if (typeof this.data.unemployment[key] !== 'object') {
+          delete this.data.unemployment[key];
+        }
+      });
+    }
+    if (this.data.government) {
+      Object.keys(this.data.government).forEach((key) => {
+        if (typeof this.data.government[key] !== 'object') {
+          delete this.data.government[key];
+        }
+      });
+    }
     localStorage.setItem('jobAutoFillerData', JSON.stringify(this.data));
     localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(this.profiles));
     localStorage.setItem('jobAutoFillerCurrentProfile', this.currentProfile || '');
@@ -505,6 +521,21 @@ class JobAutoFiller {
       const savedData = localStorage.getItem('jobAutoFillerData');
       if (savedData) {
         this.data = JSON.parse(savedData);
+        // Remove flat fields from unemployment and government after loading
+        if (this.data.unemployment) {
+          Object.keys(this.data.unemployment).forEach((key) => {
+            if (typeof this.data.unemployment[key] !== 'object') {
+              delete this.data.unemployment[key];
+            }
+          });
+        }
+        if (this.data.government) {
+          Object.keys(this.data.government).forEach((key) => {
+            if (typeof this.data.government[key] !== 'object') {
+              delete this.data.government[key];
+            }
+          });
+        }
       }
 
       // Note: Profiles are handled by ProfileManager, not loaded here
