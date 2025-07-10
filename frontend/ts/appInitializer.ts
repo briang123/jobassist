@@ -1,5 +1,5 @@
 // App initialization and global handler setup
-import { attachSectionHandlers, handleResumeImportChoice } from './utils/sectionHandlers.js';
+import { attachSectionHandlers, handleResumeImportChoice } from '@utils/index';
 
 // Type for the JobAutoFiller class constructor
 type JobAutoFillerConstructor = new () => any;
@@ -17,21 +17,28 @@ export function initializeApp(JobAutoFillerClass: JobAutoFillerConstructor): voi
   } catch (error) {
     console.error('Failed to initialize application:', error);
     throw new Error(
-      `Application initialization failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      `Application initialization failed: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 }
 
 /**
- * Setup global handlers that need to be available on window
+ * Initialize the application when DOM is loaded
+ * @param JobAutoFillerClass - The JobAutoFiller class constructor
  */
-export function setupGlobalHandlers(): void {
+export function initializeAppWithHandlers(JobAutoFillerClass: JobAutoFillerConstructor): void {
   try {
+    window.app = new JobAutoFillerClass();
+
+    // Attach section-specific functions to window.app
+    attachSectionHandlers(window.app);
+
+    // Attach global handlers
     window.handleResumeImportChoice = handleResumeImportChoice;
   } catch (error) {
-    console.error('Failed to setup global handlers:', error);
+    console.error('Failed to initialize application with handlers:', error);
     throw new Error(
-      `Global handler setup failed: ${error instanceof Error ? error.message : 'Unknown error'}`,
+      `Application initialization failed: ${error instanceof Error ? error.message : String(error)}`,
     );
   }
 }
