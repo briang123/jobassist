@@ -4,14 +4,6 @@ import { attachSectionHandlers, handleResumeImportChoice } from './utils/section
 // Type for the JobAutoFiller class constructor
 type JobAutoFillerConstructor = new () => any;
 
-// Extend Window interface to include app and global handlers
-declare global {
-  interface Window {
-    app: Record<string, unknown>;
-    handleResumeImportChoice: (action: string) => void;
-  }
-}
-
 /**
  * Initialize the application when DOM is loaded
  * @param JobAutoFillerClass - The JobAutoFiller class constructor

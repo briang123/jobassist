@@ -40,7 +40,7 @@ interface AppInstance {
   };
   collectData: () => void;
   saveToLocalStorage: () => void;
-  applyExtractedData?: (data: any) => void;
+  applyExtractedData: (data: any) => void;
   moveSkillCategoryDown: (button: HTMLElement) => void;
   moveSkillCategoryUp: (button: HTMLElement) => void;
   removeSkillCategory: (button: HTMLElement) => void;
