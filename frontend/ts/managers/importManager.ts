@@ -4,6 +4,7 @@ import type { Education, Experience, PersonalInfo } from '@app-types/data';
 import { renderEducationEntries } from '@sections/education';
 import { renderExperienceEntries } from '@sections/experience';
 import { autoCleanAllSkills, renderSkillsEntries } from '@sections/skills';
+import { ProfileData } from '@types/data';
 import { showToast } from '@utils/ui';
 import { getCurrentIsoTimestamp, getProfileTitleFromExtractedData } from '@utils/utils';
 
@@ -47,8 +48,11 @@ export class ImportManager {
   uploadFile(event: Event): void {
     const target = event.target as HTMLInputElement;
     let file: File | null = null;
-    if (target && target.files) {
-      file = target.files[0];
+    if (target && target.files && target.files.length > 0) {
+      const firstFile = target.files[0];
+      if (firstFile) {
+        file = firstFile;
+      }
     }
     if (!file) return;
 
@@ -80,26 +84,30 @@ export class ImportManager {
     })
       .then((response) => response.json())
       .then((data: Record<string, unknown>) => {
-        if (data.success && data.data) {
+        if (data['success'] && data['data']) {
           // If there are no profiles, just create a new profile and import directly
           if (!(this.app as any).profiles || Object.keys((this.app as any).profiles).length === 0) {
             const baseName = file.name.replace(/\.[^/.]+$/, '');
             const timestamp = new Date().toLocaleString();
             let suggestedName = `${baseName} (${timestamp})`;
             // Use extracted job title header if available
-            let uniqueName = getProfileTitleFromExtractedData(data.data, suggestedName);
+            let uniqueName = getProfileTitleFromExtractedData(
+              data['data'] as Record<string, unknown>,
+              suggestedName,
+            );
             let counter = 1;
             while ((this.app as any).profiles && (this.app as any).profiles[uniqueName]) {
-              uniqueName = `${getProfileTitleFromExtractedData(data.data, suggestedName)} (${counter})`;
+              uniqueName = `${getProfileTitleFromExtractedData(data['data'] as Record<string, unknown>, suggestedName)} (${counter})`;
               counter++;
             }
             (this.app as any).profiles[uniqueName] = {
               name: uniqueName,
-              personal: ensureObject(data.data.personal),
-              experience: ensureArray(data.data.experience),
-              education: ensureArray(data.data.education),
-              skills: ensureObject(data.data.skills),
-              professionalSummary: data.data.professionalSummary || '',
+              personal: ensureObject((data['data'] as Record<string, unknown>)['personal']),
+              experience: ensureArray((data['data'] as Record<string, unknown>)['experience']),
+              education: ensureArray((data['data'] as Record<string, unknown>)['education']),
+              skills: ensureObject((data['data'] as Record<string, unknown>)['skills']),
+              professionalSummary:
+                (data['data'] as Record<string, unknown>)['professionalSummary'] || '',
               createdAt: getCurrentIsoTimestamp(),
               lastModified: getCurrentIsoTimestamp(),
             } as ProfileData;
@@ -111,12 +119,21 @@ export class ImportManager {
             if ((this.app as any).managers && (this.app as any).managers.uiUpdate) {
               (this.app as any).managers.uiUpdate.populateProfileSelector();
             }
-            (this.app as any).data.personal = ensureObject(data.data.personal);
-            (this.app as any).data.experience = ensureArray(data.data.experience);
-            (this.app as any).data.education = ensureArray(data.data.education);
-            (this.app as any).data.skills = ensureObject(data.data.skills);
-            (this.app as any).data.professionalSummary = data.data.professionalSummary || '';
-            this.applyExtractedResumeData(data.data);
+            (this.app as any).data.personal = ensureObject(
+              (data['data'] as Record<string, unknown>)['personal'],
+            );
+            (this.app as any).data.experience = ensureArray(
+              (data['data'] as Record<string, unknown>)['experience'],
+            );
+            (this.app as any).data.education = ensureArray(
+              (data['data'] as Record<string, unknown>)['education'],
+            );
+            (this.app as any).data.skills = ensureObject(
+              (data['data'] as Record<string, unknown>)['skills'],
+            );
+            (this.app as any).data.professionalSummary =
+              (data['data'] as Record<string, unknown>)['professionalSummary'] || '';
+            this.applyExtractedResumeData(data['data'] as Record<string, unknown>);
             // Use the final profile title after extraction for the toast
             const finalProfileName =
               (this.app as any).profiles[(this.app as any).currentProfile]?.name || uniqueName;
@@ -128,7 +145,7 @@ export class ImportManager {
           }
           // Show modal to ask user if they want to add as new profile or replace current
           this._pendingResumeFile = file;
-          this._pendingExtractedData = data.data;
+          this._pendingExtractedData = data['data'];
           const modal = new (window as any).bootstrap.Modal(
             document.getElementById('resumeImportProfileModal'),
           );

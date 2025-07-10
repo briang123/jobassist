@@ -132,13 +132,13 @@ export class ExportManager {
           : {},
         exportedAt: getCurrentIsoTimestamp(),
       };
-      if (exportOptions.education && (this.app as any).data.education) {
+      if (exportOptions.education && (this.app as any).data?.education) {
         dataToExport.education = (this.app as any).data.education;
       }
-      if (exportOptions.government && (this.app as any).data.government) {
+      if (exportOptions.government && (this.app as any).data?.government) {
         dataToExport.government = (this.app as any).data.government;
       }
-      if (exportOptions.unemployment && (this.app as any).data.unemployment) {
+      if (exportOptions.unemployment && (this.app as any).data?.unemployment) {
         dataToExport.unemployment = (this.app as any).data.unemployment;
       }
       if (exportOptions.customFields && (this.app as any).customFields) {
@@ -166,7 +166,10 @@ export class ExportManager {
         }
       });
       dataToExport = {
-        profileName: selectedProfiles.length === 1 ? selectedProfiles[0] : 'Multiple Profiles',
+        profileName:
+          selectedProfiles.length === 1
+            ? selectedProfiles[0] || 'Unknown Profile'
+            : 'Multiple Profiles',
         profiles: selectedProfilesData,
         exportedAt: getCurrentIsoTimestamp(),
       };

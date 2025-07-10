@@ -14,6 +14,7 @@ interface Profile {
   lastModified: string;
   resumeFiles?: any[];
   description?: string;
+  profileTitle?: string;
 }
 
 export class ProfileManager {
@@ -84,6 +85,8 @@ export class ProfileManager {
       professionalSummary: currentProfileData.professionalSummary || '',
       createdAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
+      resumeFiles: currentProfileData.resumeFiles || [],
+      description: currentProfileData.description || '',
     };
     this.currentProfile = newName;
     this.saveToLocalStorage();
