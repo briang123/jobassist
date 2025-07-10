@@ -1,9 +1,6 @@
-chrome.action.onClicked.addListener(async (tab) => {
-  if (!tab.id) return;
-
-  // Inject the dev-inspector.js into the current page
+chrome.action.onClicked.addListener((tab) => {
   chrome.scripting.executeScript({
     target: { tabId: tab.id },
-    files: ['dev-inspector.js']
+    files: ['Sortable.min.js', 'dev-inspector.js'],
   });
 });

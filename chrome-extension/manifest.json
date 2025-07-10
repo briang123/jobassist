@@ -1,20 +1,24 @@
 {
   "manifest_version": 3,
-  "name": "Dev Inspector",
+  "name": "Bookmarklet Autofill Toolkit",
   "version": "1.0",
-  "description": "Inject Dev Inspector panel into pages.",
-  "permissions": ["scripting", "activeTab"],
+  "description": "Advanced inspector for mapping, autofill, and bookmarklet generation using your own JSON data.",
+  "permissions": ["scripting", "activeTab", "storage"],
   "action": {
     "default_title": "Toggle Dev Inspector"
   },
   "background": {
     "service_worker": "background.js"
   },
-  "content_scripts": [
+  "host_permissions": ["<all_urls>"],
+  "web_accessible_resources": [
     {
-      "matches": ["<all_urls>"],
-      "js": ["Sortable.min.js", "dev-inspector.js"],
-      "run_at": "document_idle"
+      "resources": [
+        "fontawesome/all.min.css",
+        "fontawesome/webfonts/*",
+        "dev-inspector-styles.css"
+      ],
+      "matches": ["<all_urls>"]
     }
   ]
 }

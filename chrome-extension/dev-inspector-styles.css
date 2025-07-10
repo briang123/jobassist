@@ -1,0 +1,927 @@
+:root {
+  /* Palette Variables */
+  --color-blue: #1976d2;
+  --color-blue-light: #2196f3;
+  --color-green: #4caf50;
+  --color-red: #f44336;
+  --color-yellow: #ffeb3b;
+  --color-orange: #ff9800;
+  --color-cyan: #00bcd4;
+  --color-grey-900: #1e1e1e;
+  --color-grey-800: #232b3a;
+  --color-grey-700: #333;
+  --color-grey-600: #555;
+  --color-grey-500: #444;
+  --color-grey-100: #f5f5f5;
+  --color-white: #fff;
+  --color-black: #000;
+  --color-duplicate-dark: #8a1f1f;
+  --color-overlay-dark: rgba(30, 30, 30, 0.95);
+  --highlight-rgba: rgba(0, 188, 212, 0.1);
+  --highlight-shadow-rgba: rgba(0, 188, 212, 0.2);
+  --active-rgba: rgba(255, 235, 59, 0.1);
+  --active-shadow-rgba: rgba(255, 235, 59, 0.2);
+  --dev-hover: var(--color-orange);
+
+  /* Semantic/Role Variables */
+  --color-bg: var(--color-grey-900);
+  --color-fg: var(--color-white);
+  --color-header-bg: var(--color-grey-700);
+  --color-header-fg: var(--color-white);
+  --color-primary: var(--color-blue-light);
+  --color-success: var(--color-green);
+  --color-danger: var(--color-red);
+  --color-warning: var(--color-orange);
+  --color-info: var(--color-blue-light);
+  --color-border: var(--color-grey-600);
+  --color-border-strong: var(--color-grey-500);
+  --color-highlight: var(--color-cyan);
+  --color-highlight-rgba: var(--highlight-rgba);
+  --color-highlight-shadow-rgba: var(--highlight-shadow-rgba);
+  --color-active: var(--color-yellow);
+  --color-active-rgba: var(--active-rgba);
+  --color-active-shadow-rgba: var(--active-shadow-rgba);
+  --color-callout-bg: var(--color-grey-800);
+  --color-callout-fg: var(--color-blue-light);
+  --color-tooltip-bg: var(--color-grey-700);
+  --color-tooltip-fg: var(--color-white);
+  --color-entry-bg: var(--color-grey-800);
+  --color-duplicate-bg: var(--color-red);
+  --color-duplicate-dark-bg: var(--color-duplicate-dark);
+  --color-preview-bg: var(--color-grey-900);
+  --color-preview-fg: var(--color-blue-light);
+  --color-btn-header: var(--color-grey-600);
+  --color-btn-header-fg: var(--color-white);
+  --color-btn-copy: var(--color-blue-light);
+  --color-btn-remove: var(--color-red);
+  --color-btn-success: var(--color-green);
+  --color-textarea-bg: var(--color-grey-700);
+  --color-textarea-fg: var(--color-white);
+  --color-notification-fg: var(--color-white);
+  --color-notification-error: var(--color-red);
+  --color-notification-success: var(--color-green);
+  --color-notification-warning: var(--color-orange);
+  --color-notification-info: var(--color-blue-light);
+  --color-notification-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --color-overlay-dark-bg: var(--color-overlay-dark);
+  /* Sizing, Spacing, and Box Shadows */
+  --radius: 6px;
+  --radius-lg: 8px;
+  --gap: 6px;
+  --gap-lg: 8px;
+  --padding: 6px 12px;
+  --padding-sm: 2px 4px;
+  --padding-md: 2px 6px;
+  --padding-lg: 8px;
+  --padding-notification: 12px 16px;
+  --margin-bottom: 4px;
+  --margin-bottom-lg: 14px;
+  --margin-top: 4px;
+  --margin-top-lg: 12px;
+  --font-size-xs: 12px;
+  --font-size-sm: 13px;
+  --font-size-md: 18px;
+  --font-size-lg: 20px;
+  --font-size-xl: 64px;
+  --width-btn: 32px;
+  --height-btn: 32px;
+  --width-input: 120px;
+  --height-input: 38px;
+  --width-full: 100%;
+  --min-height-log: 38px;
+  --max-height-log: 80px;
+  --max-width-preview: 120px;
+  --min-height-preview: 100px;
+  --min-height-log-container: 120px;
+  --shadow-panel: -3px 0 7px rgba(0, 0, 0, 0.5);
+  --shadow-light: 0 2px 8px rgba(0, 0, 0, 0.15);
+  --shadow-notification: 0 2px 8px rgba(0, 0, 0, 0.3);
+}
+
+#bat-panel.bat-light-theme {
+  /* Base Light Theme */
+  --color-bg: #f9fafb;
+  --color-fg: #111827;
+  --color-header-bg: #fff;
+  --color-header-fg: #111827;
+  --color-border: #d1d5db;
+  --color-border-strong: #9ca3af;
+  --color-entry-bg: #fff;
+  --color-textarea-bg: #f9fafb;
+  --color-textarea-fg: #111827;
+  --color-callout-bg: #e0e7ff;
+  --color-callout-fg: #3730a3;
+  --shadow-panel: -3px 0 12px rgba(0, 0, 0, 0.08);
+  --color-preview-bg: #fff;
+  --color-preview-fg: #3730a3;
+
+  /* Refined Button Palette */
+  --color-primary: #4f46e5;
+  --color-primary-hover: #4338ca;
+  --color-secondary-fg: #4b5563;
+  --color-secondary-hover-bg: #f3f4f6;
+  --color-danger-fg: #dc2626;
+  --color-danger-border: #fecaca;
+  --color-danger-hover-bg: #fee2e2;
+  --color-success-fg: #16a34a;
+  --color-success-border: #bbf7d0;
+  --color-success-hover-bg: #f0fdf4;
+  --color-disabled-bg: #f3f4f6;
+  --color-disabled-fg: #9ca3af;
+}
+
+#bat-panel.bat-light-theme {
+  border-left: 1px solid var(--color-border) !important;
+  box-shadow: var(--shadow-panel) !important;
+}
+
+/* Light & Dark universal base button style */
+#bat-panel .btn,
+#bat-panel .btn-header,
+#bat-panel .btn-mapping,
+#bat-panel .btn-upload,
+#bat-panel .btn-save,
+#bat-panel .btn-clear,
+#bat-panel .btn-reload,
+#bat-panel .log-btn,
+#bat-panel .btn-mapping-save,
+#bat-panel .btn-preview-max,
+#bat-panel .btn-preview-restore {
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 14px;
+  font-weight: 600;
+  padding: 0.5em 1em;
+  min-width: 38px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    background-color 0.18s,
+    color 0.18s,
+    border-color 0.18s,
+    box-shadow 0.18s;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+  gap: 0.5em;
+}
+
+/* Universal icon-only button style */
+#bat-panel .log-btn,
+#bat-panel .btn-header,
+#bat-panel .btn-search-toggle,
+#bat-panel .btn-mapping-unlink {
+  padding: 0;
+  width: 38px;
+  height: 38px;
+}
+
+/* Universal focus ring */
+#bat-panel .btn:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 3px #4f46e544;
+  z-index: 1;
+}
+
+/* Universal disabled state */
+#bat-panel .btn:disabled,
+#bat-panel .btn:disabled:hover {
+  background-color: var(--color-disabled-bg, #2a313e) !important;
+  color: var(--color-disabled-fg, #6b7280) !important;
+  border-color: var(--color-disabled-bg, #2a313e) !important;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* Universal icon style */
+#bat-panel .btn .fa {
+  font-size: 1.1em;
+  color: inherit;
+}
+
+/* --- Dark Mode Styles --- */
+/* Using :not selector to apply to dark mode by default */
+#bat-panel:not(.bat-light-theme) {
+  --color-primary: #6366f1;
+  --color-primary-hover: #818cf8;
+  --color-secondary-fg: #9ca3af;
+  --color-secondary-border: #374151;
+  --color-secondary-hover-bg: #1f2937;
+  --color-danger-fg: #f87171;
+  --color-danger-border: #450a0a;
+  --color-danger-hover-bg: #3f1212;
+  --color-success-fg: #4ade80;
+  --color-success-border: #14532d;
+  --color-success-hover-bg: #0f2918;
+  --color-disabled-bg: #2a313e;
+  --color-disabled-fg: #6b7280;
+}
+
+/* Dark: Primary (Solid) */
+#bat-panel:not(.bat-light-theme) .btn-save,
+#bat-panel:not(.bat-light-theme) .btn-upload,
+#bat-panel:not(.bat-light-theme) .btn-mapping-save,
+#bat-panel:not(.bat-light-theme) .btn-mapping {
+  background-color: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+#bat-panel:not(.bat-light-theme) .btn-save:hover,
+#bat-panel:not(.bat-light-theme) .btn-save:focus,
+#bat-panel:not(.bat-light-theme) .btn-upload:hover,
+#bat-panel:not(.bat-light-theme) .btn-upload:focus,
+#bat-panel:not(.bat-light-theme) .btn-mapping-save:hover,
+#bat-panel:not(.bat-light-theme) .btn-mapping-save:focus,
+#bat-panel:not(.bat-light-theme) .btn-mapping:hover,
+#bat-panel:not(.bat-light-theme) .btn-mapping:focus {
+  background-color: var(--color-primary-hover);
+}
+
+/* Dark: Secondary (Ghost/Outline) */
+#bat-panel:not(.bat-light-theme) .btn-header,
+#bat-panel:not(.bat-light-theme) .log-btn-copy,
+#bat-panel:not(.bat-light-theme) .btn-preview-max,
+#bat-panel:not(.bat-light-theme) .btn-preview-restore,
+#bat-panel:not(.bat-light-theme) .btn-search-toggle {
+  background-color: transparent;
+  color: var(--color-secondary-fg);
+  border-color: var(--color-secondary-border);
+}
+#bat-panel:not(.bat-light-theme) .btn-header:hover,
+#bat-panel:not(.bat-light-theme) .btn-header:focus,
+#bat-panel:not(.bat-light-theme) .log-btn-copy:hover,
+#bat-panel:not(.bat-light-theme) .log-btn-copy:focus,
+#bat-panel:not(.bat-light-theme) .btn-preview-max:hover,
+#bat-panel:not(.bat-light-theme) .btn-preview-max:focus,
+#bat-panel:not(.bat-light-theme) .btn-preview-restore:hover,
+#bat-panel:not(.bat-light-theme) .btn-preview-restore:focus,
+#bat-panel:not(.bat-light-theme) .btn-search-toggle:hover,
+#bat-panel:not(.bat-light-theme) .btn-search-toggle:focus {
+  background-color: var(--color-secondary-hover-bg);
+  color: #fff;
+}
+
+/* Dark: Destructive (Ghost/Outline) */
+#bat-panel:not(.bat-light-theme) .btn-clear,
+#bat-panel:not(.bat-light-theme) .log-btn-remove,
+#bat-panel:not(.bat-light-theme) .btn-mapping-unlink {
+  background-color: var(--color-danger);
+  color: #fff;
+}
+#bat-panel:not(.bat-light-theme) .btn-clear:hover,
+#bat-panel:not(.bat-light-theme) .btn-clear:focus,
+#bat-panel:not(.bat-light-theme) .log-btn-remove:hover,
+#bat-panel:not(.bat-light-theme) .log-btn-remove:focus,
+#bat-panel:not(.bat-light-theme) .btn-mapping-unlink:hover,
+#bat-panel:not(.bat-light-theme) .btn-mapping-unlink:focus {
+  background-color: #b91c1c; /* A darker red */
+}
+
+/* Dark: Success (Ghost/Outline) */
+#bat-panel:not(.bat-light-theme) .btn-reload {
+  background-color: transparent;
+  color: var(--color-success-fg);
+  border-color: var(--color-success-border);
+}
+#bat-panel:not(.bat-light-theme) .btn-reload:hover,
+#bat-panel:not(.bat-light-theme) .btn-reload:focus {
+  background-color: var(--color-success-hover-bg);
+}
+
+/* --- Light Mode Styles --- */
+#bat-panel.bat-light-theme {
+  border-left: 1px solid var(--color-border) !important;
+  box-shadow: var(--shadow-panel) !important;
+}
+
+/* Light: Primary (Solid) */
+#bat-panel.bat-light-theme .btn-save,
+#bat-panel.bat-light-theme .btn-upload,
+#bat-panel.bat-light-theme .btn-mapping-save,
+#bat-panel.bat-light-theme .btn-mapping {
+  background-color: var(--color-primary);
+  color: #fff;
+  border-color: var(--color-primary);
+}
+#bat-panel.bat-light-theme .btn-save:hover,
+#bat-panel.bat-light-theme .btn-save:focus,
+#bat-panel.bat-light-theme .btn-upload:hover,
+#bat-panel.bat-light-theme .btn-upload:focus,
+#bat-panel.bat-light-theme .btn-mapping-save:hover,
+#bat-panel.bat-light-theme .btn-mapping-save:focus,
+#bat-panel.bat-light-theme .btn-mapping:hover,
+#bat-panel.bat-light-theme .btn-mapping:focus {
+  background-color: var(--color-primary-hover);
+  color: #fff;
+  border-color: var(--color-primary-hover);
+}
+
+/* Light: Secondary (Ghost/Outline) */
+#bat-panel.bat-light-theme .btn-header,
+#bat-panel.bat-light-theme .log-btn-copy,
+#bat-panel.bat-light-theme .btn-preview-max,
+#bat-panel.bat-light-theme .btn-preview-restore,
+#bat-panel.bat-light-theme .btn-search-toggle {
+  background-color: transparent;
+  color: var(--color-secondary-fg);
+  border: 1px solid var(--color-border);
+}
+#bat-panel.bat-light-theme .btn-header:hover,
+#bat-panel.bat-light-theme .btn-header:focus,
+#bat-panel.bat-light-theme .log-btn-copy:hover,
+#bat-panel.bat-light-theme .log-btn-copy:focus,
+#bat-panel.bat-light-theme .btn-preview-max:hover,
+#bat-panel.bat-light-theme .btn-preview-max:focus,
+#bat-panel.bat-light-theme .btn-preview-restore:hover,
+#bat-panel.bat-light-theme .btn-preview-restore:focus,
+#bat-panel.bat-light-theme .btn-search-toggle:hover,
+#bat-panel.bat-light-theme .btn-search-toggle:focus {
+  background-color: var(--color-secondary-hover-bg);
+  border-color: #9ca3af;
+  color: var(--color-fg);
+}
+
+/* Light: Destructive (Ghost/Outline) */
+#bat-panel.bat-light-theme .btn-clear,
+#bat-panel.bat-light-theme .log-btn-remove,
+#bat-panel.bat-light-theme .btn-mapping-unlink {
+  background-color: #fee2e2; /* Light red background */
+  color: var(--color-danger-fg);
+  border: 1px solid var(--color-danger-border);
+}
+#bat-panel.bat-light-theme .btn-clear:hover,
+#bat-panel.bat-light-theme .btn-clear:focus,
+#bat-panel.bat-light-theme .log-btn-remove:hover,
+#bat-panel.bat-light-theme .log-btn-remove:focus,
+#bat-panel.bat-light-theme .btn-mapping-unlink:hover,
+#bat-panel.bat-light-theme .btn-mapping-unlink:focus {
+  background-color: #fecaca; /* Slightly darker red background */
+  border-color: #ef4444; /* Darker red border */
+}
+
+/* Light: Success (Ghost/Outline) */
+#bat-panel.bat-light-theme .btn-reload {
+  background-color: transparent;
+  color: var(--color-success-fg);
+  border-color: var(--color-success-border);
+}
+#bat-panel.bat-light-theme .btn-reload:hover,
+#bat-panel.bat-light-theme .btn-reload:focus {
+  background-color: var(--color-success-hover-bg);
+  color: var(--color-success-fg);
+}
+
+#bat-panel * {
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    sans-serif;
+}
+#bat-panel .panel-header {
+  padding: var(--gap-lg);
+  background: var(--color-header-bg);
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--gap);
+  align-items: center;
+}
+#bat-panel .panel-header-title {
+  flex: 1;
+  color: var(--color-header-fg);
+}
+#bat-panel .btn {
+  border: none;
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: var(--font-size-md);
+  width: var(--width-btn);
+  height: var(--height-btn);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--padding);
+}
+#bat-panel .btn-header {
+  color: var(--color-btn-header-fg);
+  background: var(--color-btn-header);
+}
+#bat-panel .bat-callout {
+  background: var(--color-callout-bg);
+  color: var(--color-callout-fg);
+  padding: var(--padding);
+  border-bottom: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+  min-height: var(--min-height-log);
+  display: flex;
+  align-items: center;
+}
+#bat-panel .selectors-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-lg);
+  padding: var(--gap-lg) var(--gap-lg) 0 var(--gap-lg);
+}
+#bat-panel .selectors-title {
+  flex: 1;
+  color: var(--color-header-fg);
+}
+#bat-panel .btn-mapping {
+  background: var(--color-primary);
+  color: var(--color-fg);
+  border: none;
+  padding: var(--padding-sm);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+#bat-panel .log-container {
+  flex: 1;
+  overflow: auto;
+  padding: var(--gap-lg);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--min-height-log-container);
+}
+#bat-panel .log-container.has-entries {
+  justify-content: flex-start;
+  align-items: flex-start;
+  min-height: 0;
+}
+#bat-panel .json-data-section {
+  background: var(--color-callout-bg);
+  color: var(--color-callout-fg);
+  padding: var(--padding-lg);
+  border-top: 1px solid var(--color-border);
+  font-size: var(--font-size-sm);
+}
+#bat-panel .json-data-desc {
+  margin-top: var(--margin-top);
+  margin-bottom: var(--margin-bottom-lg);
+  line-height: 1.5;
+}
+#bat-panel .json-data-desc-text {
+  color: var(--color-callout-fg);
+}
+#bat-panel .json-upload-hidden {
+  display: none;
+  visibility: hidden;
+  width: 0;
+  height: 0;
+  position: absolute;
+  left: -9999px;
+}
+#bat-panel .json-upload-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--gap-lg);
+  margin-bottom: var(--margin-bottom);
+}
+#bat-panel .btn-upload {
+  background: var(--color-primary);
+  color: var(--color-fg);
+  border: none;
+  padding: var(--padding);
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+#bat-panel .json-upload-filename {
+  color: var(--color-callout-fg);
+  font-size: var(--font-size-xs);
+}
+#bat-panel .json-action-bar {
+  display: flex;
+  gap: var(--gap);
+  margin-bottom: var(--margin-bottom);
+  align-items: center;
+}
+#bat-panel .btn-save {
+  background: var(--color-primary);
+  color: var(--color-fg);
+  border: none;
+  padding: var(--padding);
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+#bat-panel .btn-clear {
+  background: var(--color-danger);
+  color: var(--color-fg);
+  border: none;
+  padding: var(--padding);
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+#bat-panel .btn-reload {
+  background: var(--color-success);
+  color: var(--color-fg);
+  border: none;
+  padding: var(--padding);
+  border-radius: var(--radius);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+}
+#bat-panel .json-action-spacer {
+  flex: 1;
+}
+#bat-panel .btn-preview-max {
+  background: transparent;
+  border: none;
+  color: var(--color-preview-fg);
+  font-size: var(--font-size-md);
+  cursor: pointer;
+  padding: var(--padding-sm);
+  float: right;
+  align-self: flex-end;
+}
+#bat-panel .json-preview-container {
+  position: relative;
+  width: 100%;
+  height: auto;
+}
+#bat-panel .json-preview {
+  background: var(--color-preview-bg);
+  color: var(--color-preview-fg);
+  padding: var(--padding-lg);
+  border-radius: var(--radius);
+  overflow-y: scroll;
+  overflow-x: auto;
+  font-size: var(--font-size-xs);
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: monospace;
+  transition: all 0.3s cubic-bezier(0.4, 2, 0.6, 1);
+  width: 100%;
+  min-height: var(--min-height-preview);
+  resize: none;
+  box-sizing: border-box;
+  display: block;
+  border: 1px solid var(--color-border);
+}
+#bat-panel .btn-preview-restore {
+  display: none;
+}
+#bat-panel .btn-preview-restore.visible {
+  display: flex;
+  position: absolute;
+  top: 20px;
+  right: 30px;
+  z-index: 10001;
+}
+#bat-panel .btn-icon {
+  min-width: var(--width-btn);
+  min-height: var(--height-btn);
+  width: var(--width-btn);
+  height: var(--height-btn);
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--font-size-md);
+}
+#bat-panel .btn-text {
+  min-height: var(--height-btn);
+  padding: var(--padding);
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  font-size: var(--font-size-sm);
+}
+#bat-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  width: var(--width-panel, 450px);
+  height: 100vh;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  z-index: 999999;
+  border-left: 1px solid var(--color-border);
+  box-shadow: var(--shadow-panel);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+#bat-panel.panel-expanded {
+  width: 650px;
+}
+#bat-panel .fa,
+#bat-panel .fa-solid,
+#bat-panel .fa-regular,
+#bat-panel .fa-brands {
+  font-family: 'Font Awesome 6 Free', 'Font Awesome 6 Pro', 'FontAwesome', sans-serif !important;
+  font-weight: 900 !important;
+}
+.bat-notification {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+  color: var(--color-notification-fg);
+  padding: var(--padding-notification);
+  border-radius: var(--radius-lg);
+  font-size: var(--font-size-sm);
+  z-index: 10000000;
+  box-shadow: var(--shadow-notification);
+  max-width: 300px;
+  word-wrap: break-word;
+  font-family:
+    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    Oxygen,
+    Ubuntu,
+    Cantarell,
+    sans-serif;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.bat-notification-content {
+  flex: 1;
+  min-width: 0;
+}
+
+.bat-notification-dismiss {
+  background: none;
+  border: none;
+  color: var(--color-notification-fg);
+  font-size: 20px;
+  font-weight: bold;
+  cursor: pointer;
+  padding: 0;
+  width: 28px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+  opacity: 0.8;
+  min-width: 28px;
+  min-height: 28px;
+  pointer-events: auto;
+  z-index: 1;
+  position: relative;
+}
+
+.bat-notification-dismiss:hover {
+  background-color: rgba(255, 255, 255, 0.2);
+  opacity: 1;
+}
+
+.bat-notification-dismiss:focus {
+  outline: 2px solid rgba(255, 255, 255, 0.5);
+  outline-offset: 2px;
+}
+
+#bat-panel .log-entry {
+  background: var(--color-entry-bg);
+  padding: 6px;
+  margin-bottom: 4px;
+  border-radius: 3px;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-start;
+  gap: 6px;
+  cursor: grab;
+}
+#bat-panel .log-entry.duplicate {
+  background: var(--color-duplicate-dark-bg);
+}
+#bat-panel .log-entry.hovered {
+  border: 2px dashed var(--dev-hover);
+}
+body .bat-hover {
+  outline: 2px dashed var(--dev-hover) !important;
+  outline-offset: 2px !important;
+}
+#bat-panel .log-text {
+  background: var(--color-textarea-bg) !important;
+  color: var(--color-textarea-fg) !important;
+  border: 1px solid var(--color-border-strong);
+  font-family: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+  padding: 8px;
+  min-height: 38px;
+  height: auto;
+  max-height: 80px;
+  margin-right: 6px;
+  overflow-wrap: break-word;
+  word-break: break-word;
+  white-space: pre-wrap;
+  resize: vertical;
+  overflow: auto;
+  border-radius: var(--radius);
+}
+#bat-panel .log-key {
+  min-width: 80px;
+}
+#bat-panel .log-sel {
+  min-width: 120px;
+}
+#bat-panel .log-btn {
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  cursor: pointer;
+  font-size: 18px;
+  width: 32px;
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 4px;
+}
+#bat-panel .log-btn:last-child {
+  margin-right: 0;
+}
+#bat-panel .log-btn-copy {
+  background: var(--color-btn-copy);
+  color: var(--color-fg);
+}
+#bat-panel .log-btn-remove {
+  background: var(--color-btn-remove);
+  color: var(--color-fg);
+}
+
+#bat-panel .json-preview-container.maximized {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  background: var(--color-bg);
+  padding: 10px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+}
+
+#bat-panel .json-preview.maximized {
+  flex: 1;
+  height: 100%;
+}
+
+.bat-highlight {
+  background-color: var(--color-highlight-rgba) !important;
+  box-shadow:
+    0 0 0 2px var(--color-highlight),
+    inset 0 0 0 2px var(--color-highlight) !important;
+  border-radius: 3px;
+}
+
+#bat-panel .log-watermark {
+  text-align: center;
+  opacity: 0.18;
+  pointer-events: none;
+  user-select: none;
+  display: block;
+}
+
+#bat-panel .log-watermark.hidden {
+  display: none;
+}
+
+#bat-panel .log-watermark-icon {
+  font-size: var(--font-size-xl);
+}
+
+#bat-panel .log-watermark-text {
+  font-size: var(--font-size-lg);
+  margin-top: var(--margin-top-lg);
+}
+
+#bat-panel .mapping-inline {
+  display: flex;
+  align-items: center;
+  gap: var(--gap);
+  margin-top: var(--margin-top);
+  position: relative;
+}
+
+#bat-panel .mapping-inline-input {
+  width: var(--width-input);
+  font-size: var(--font-size-xs);
+  padding: var(--padding-sm);
+  border-radius: var(--radius);
+  border: 1px solid var(--color-border-strong);
+  min-height: 38px;
+  background-color: var(--color-entry-bg);
+  color: var(--color-fg);
+  flex: 1;
+}
+
+#bat-panel .mapping-suggestions {
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  background: var(--color-entry-bg);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  max-height: 200px;
+  overflow-y: auto;
+  z-index: 1000;
+  box-shadow: var(--shadow-light);
+  margin-top: 2px;
+}
+
+#bat-panel .suggestion-item {
+  padding: var(--padding-sm);
+  border-bottom: 1px solid var(--color-border);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+#bat-panel .suggestion-item:last-child {
+  border-bottom: none;
+}
+
+#bat-panel .suggestion-item:hover {
+  background: var(--color-highlight-rgba);
+}
+
+#bat-panel .suggestion-path {
+  font-weight: 600;
+  color: var(--color-primary);
+  font-size: var(--font-size-xs);
+  font-family: monospace;
+}
+
+#bat-panel .suggestion-value {
+  color: var(--color-fg);
+  font-size: var(--font-size-xs);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+#bat-panel .suggestion-type {
+  font-size: 10px;
+  color: var(--color-grey-500);
+  text-transform: uppercase;
+  font-weight: 600;
+}
+
+#bat-panel .mapping-inline-preview {
+  background: var(--color-preview-bg);
+  color: var(--color-preview-fg);
+  padding: var(--padding-md);
+  border-radius: var(--radius);
+  font-family: monospace;
+  font-size: var(--font-size-xs);
+  overflow-x: auto;
+  white-space: pre;
+  max-width: var(--max-width-preview);
+  flex: 1;
+}
+
+#bat-panel .btn-mapping-save {
+  background: var(--color-primary);
+  color: var(--color-fg);
+  border: none;
+  padding: var(--padding-md);
+  border-radius: var(--radius);
+  cursor: pointer;
+  font-size: var(--font-size-xs);
+  min-width: 60px;
+}
+
+#bat-panel .json-data-section {
+  display: none;
+  padding: var(--gap-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+#bat-panel .json-data-section.visible {
+  display: block;
+}
