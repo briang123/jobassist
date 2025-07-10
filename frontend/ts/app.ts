@@ -1,42 +1,36 @@
-import type {
+import { addInitialEducation } from '@sections/education';
+import { addInitialExperience } from '@sections/experience';
+import {
   CoverLetter,
   CustomField,
   Education,
   Experience,
-  GovernmentData,
   PersonalInfo,
   ProfileData,
   SkillsData,
-  UnemploymentData,
-} from '@app-types/data';
-import type { Manager } from '@app-types/managers';
+} from '@types/data';
+import { ManagerRegistry } from '@types/managers';
 import {
   addCopyButtonsToTextareas,
-  addInitialEducation,
-  addInitialExperience,
-  callManagerMethod,
   copyToClipboard,
-  CoverLetterManager,
-  CustomFieldsManager,
-  CustomPlaceholderManager,
-  DataCollectionManager,
-  DataImportExportManager,
-  EventBindingManager,
-  ExportManager,
-  GovernmentQuestionsManager,
-  ImportManager,
   initializeBackToTop,
   initializeResponsiveNavigation,
-  ManagerRegistry,
-  PersonalInfoManager,
-  ProfileManager,
-  ProfileOperations,
-  ServerDataManager,
   showToast,
-  UIUpdateCoordinator,
-  UIUpdateManager,
-  UnemploymentQuestionsManager,
-} from './index.js';
+} from '@utils/ui';
+
+// Import the minimal types from the section files
+type MinimalAppInstance = {
+  data: {
+    experience?: Experience[];
+  };
+  copyToClipboard?: (element: HTMLElement) => void;
+};
+
+type MinimalEducationAppInstance = {
+  data: {
+    education?: Education[];
+  };
+};
 
 // Type definitions for the main application
 interface AppData {
@@ -45,8 +39,8 @@ interface AppData {
   education: Education[];
   skills: SkillsData;
   compliance: Record<string, string>;
-  government: GovernmentData;
-  unemployment: UnemploymentData;
+  government: Record<string, string>;
+  unemployment: Record<string, string>;
   custom: Record<string, CustomField>;
   professionalSummary?: string;
 }
@@ -302,9 +296,13 @@ class JobAutoFiller {
         if (manager) {
           return callManagerMethod(manager, prop, args);
         }
+
+        // Default return if no manager is found
+        return undefined;
       } catch (error) {
         console.error('Error in type-based delegator:', error);
         showToast('An error occurred while processing the request', 'error');
+        return undefined;
       }
     };
   }
@@ -350,7 +348,7 @@ class JobAutoFiller {
         'customFields',
       ) as unknown as CustomFieldsManager;
       return customFieldsManager
-        ? (customFieldsManager.getAllCustomFields() as Record<string, CustomField>)
+        ? (customFieldsManager.getAllCustomFields() as unknown as Record<string, CustomField>)
         : {};
     } catch (error) {
       console.error('Error getting custom fields:', error);
@@ -365,7 +363,7 @@ class JobAutoFiller {
         'customFields',
       ) as unknown as CustomFieldsManager;
       return customFieldsManager
-        ? (customFieldsManager.getCustomFieldsData() as Record<string, string>)
+        ? (customFieldsManager.getCustomFieldsData() as unknown as Record<string, string>)
         : {};
     } catch (error) {
       console.error('Error getting custom data:', error);
@@ -380,7 +378,7 @@ class JobAutoFiller {
         'coverLetter',
       ) as unknown as CoverLetterManager;
       return coverLetterManager
-        ? (coverLetterManager.getAllCoverLetters() as Record<string, CoverLetter>)
+        ? (coverLetterManager.getAllCoverLetters() as unknown as Record<string, CoverLetter>)
         : {};
     } catch (error) {
       console.error('Error getting cover letters:', error);
@@ -395,7 +393,10 @@ class JobAutoFiller {
         'coverLetter',
       ) as unknown as CoverLetterManager;
       return coverLetterManager
-        ? (coverLetterManager.getAllCoverLetterTemplates() as Record<string, CoverLetter>)
+        ? (coverLetterManager.getAllCoverLetterTemplates() as unknown as Record<
+            string,
+            CoverLetter
+          >)
         : {};
     } catch (error) {
       console.error('Error getting cover letter templates:', error);
@@ -419,16 +420,18 @@ class JobAutoFiller {
       this.updateAllSections();
 
       // Bind events
-      const eventBindingManager = this.managers.getManager('eventBinding') as EventBindingManager;
+      const eventBindingManager = this.managers.getManager(
+        'eventBinding',
+      ) as unknown as EventBindingManager;
       if (eventBindingManager) {
         eventBindingManager.bindAllEvents();
       }
 
       // Initialize managers
-      const importManager = this.managers.getManager('import') as ImportManager;
+      const importManager = this.managers.getManager('import') as unknown as ImportManager;
       // Note: ImportManager doesn't have an init method, so we skip this
 
-      const exportManager = this.managers.getManager('export') as ExportManager;
+      const exportManager = this.managers.getManager('export') as unknown as ExportManager;
       if (exportManager) {
         exportManager.init();
       }
@@ -437,8 +440,8 @@ class JobAutoFiller {
       addCopyButtonsToTextareas(copyToClipboard);
 
       // Add initial experience and education entries if none exist
-      addInitialExperience(this as unknown as Record<string, unknown>);
-      addInitialEducation(this as unknown as Record<string, unknown>);
+      addInitialExperience(this as unknown as MinimalAppInstance);
+      addInitialEducation(this as unknown as MinimalEducationAppInstance);
 
       this['isInitializing'] = false;
       showToast('Application initialized successfully!', 'success');

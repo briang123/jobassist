@@ -736,11 +736,17 @@ export class ImportManager {
             (this.app['managers'] as Record<string, unknown>)['uiUpdate'] as any
           ).populateProfileSelector();
         }
-        this.app['data']['personal'] = ensureObject(this._pendingExtractedData['personal']);
-        this.app['data']['experience'] = ensureArray(this._pendingExtractedData['experience']);
-        this.app['data']['education'] = ensureArray(this._pendingExtractedData['education']);
-        this.app['data']['skills'] = ensureObject(this._pendingExtractedData['skills']);
-        this.app['data']['professionalSummary'] =
+        (this.app as any)['data']['personal'] = ensureObject(
+          this._pendingExtractedData['personal'],
+        );
+        (this.app as any)['data']['experience'] = ensureArray(
+          this._pendingExtractedData['experience'],
+        );
+        (this.app as any)['data']['education'] = ensureArray(
+          this._pendingExtractedData['education'],
+        );
+        (this.app as any)['data']['skills'] = ensureObject(this._pendingExtractedData['skills']);
+        (this.app as any)['data']['professionalSummary'] =
           this._pendingExtractedData['professionalSummary'] || '';
         this.applyExtractedResumeData(this._pendingExtractedData);
         showToast(
