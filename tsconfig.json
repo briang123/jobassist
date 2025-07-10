@@ -38,14 +38,26 @@
       "@/*": [
         "*"
       ],
+      "@utils": [
+        "ts/utils"
+      ],
       "@utils/*": [
         "ts/utils/*"
+      ],
+      "@managers": [
+        "ts/managers"
       ],
       "@managers/*": [
         "ts/managers/*"
       ],
+      "@sections": [
+        "ts/sections"
+      ],
       "@sections/*": [
         "ts/sections/*"
+      ],
+      "@app-types": [
+        "types"
       ],
       "@app-types/*": [
         "types/*"

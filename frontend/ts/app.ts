@@ -8,18 +8,17 @@ import type {
   ProfileData,
   SkillsData,
   UnemploymentData,
-} from '../types/data';
-import type { Manager } from '../types/managers';
-import { ManagerRegistry } from './managers/managerRegistry';
-import { addInitialEducation } from './sections/education';
-import { addInitialExperience } from './sections/experience';
+} from '@app-types/data';
+import type { Manager } from '@app-types/managers';
+import { ManagerRegistry } from '@managers';
+import { addInitialEducation, addInitialExperience } from '@sections';
 import {
   addCopyButtonsToTextareas,
   copyToClipboard,
   initializeBackToTop,
   initializeResponsiveNavigation,
   showToast,
-} from './utils/ui';
+} from '@utils';
 
 // Import all manager classes
 import { CoverLetterManager } from './managers/coverLetterManager';
