@@ -229,8 +229,8 @@ export class CoverLetterManager {
     Object.assign(replacements, customReplacements);
 
     // Add custom fields
-    if (this.app && this.app.customFieldsManager) {
-      Object.assign(replacements, this.app.customFieldsManager.getCustomFieldValues());
+    if (this.app && this.app.managers.customFields) {
+      Object.assign(replacements, this.app.managers.customFields.getCustomFieldValues());
     }
 
     // Use a more robust replacement approach to avoid infinite loops
@@ -672,8 +672,8 @@ Sincerely,
     placeholders.push(...Object.keys(customPlaceholders));
 
     // Get custom fields
-    if (this.app && this.app.customFieldsManager) {
-      placeholders.push(...this.app.customFieldsManager.getCustomFieldPlaceholders());
+    if (this.app && this.app.managers.customFields) {
+      placeholders.push(...this.app.managers.customFields.getCustomFieldPlaceholders());
     }
 
     return placeholders.sort();
@@ -722,8 +722,8 @@ Sincerely,
     Object.assign(values, customPlaceholders);
 
     // Add custom fields
-    if (this.app && this.app.customFieldsManager) {
-      Object.assign(values, this.app.customFieldsManager.getCustomFieldValues());
+    if (this.app && this.app.managers.customFields) {
+      Object.assign(values, this.app.managers.customFields.getCustomFieldValues());
     }
 
     return values;

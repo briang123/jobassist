@@ -5,6 +5,7 @@ import {
   addInitialEducation,
   addInitialExperience,
   addSkillCategory,
+  autoCleanAllSkills,
   collectExperienceData,
   copyToClipboard,
   CoverLetterManager,
@@ -18,6 +19,7 @@ import {
   ImportManager,
   initializeBackToTop,
   initializeResponsiveNavigation,
+  ManagerRegistry,
   PersonalInfoManager,
   ProfileManager,
   ResumeFileManager,
@@ -41,24 +43,25 @@ class JobAutoFiller {
       custom: {},
     };
 
-    // Initialize managers
-    this.profileManager = new ProfileManager();
-    this.personalInfoManager = new PersonalInfoManager();
-    this.governmentQuestionsManager = new GovernmentQuestionsManager();
-    this.unemploymentQuestionsManager = new UnemploymentQuestionsManager();
-    this.customFieldsManager = new CustomFieldsManager();
-    this.coverLetterManager = new CoverLetterManager(this);
-    this.importManager = new ImportManager(this);
-    this.exportManager = new ExportManager(this);
+    // Initialize manager registry
+    this.managers = new ManagerRegistry(this);
 
-    // New refactored managers
-    this.dataCollectionManager = new DataCollectionManager(this);
-    this.dataImportExportManager = new DataImportExportManager(this);
-    this.eventBindingManager = new EventBindingManager(this);
-    this.uiUpdateManager = new UIUpdateManager(this);
-    this.resumeFileManager = new ResumeFileManager(this);
-    this.serverDataManager = new ServerDataManager(this);
-    this.customPlaceholderManager = new CustomPlaceholderManager(this);
+    // Register managers
+    this.managers.registerManager('profile', new ProfileManager());
+    this.managers.registerManager('personal', new PersonalInfoManager());
+    this.managers.registerManager('government', new GovernmentQuestionsManager());
+    this.managers.registerManager('unemployment', new UnemploymentQuestionsManager());
+    this.managers.registerManager('customFields', new CustomFieldsManager());
+    this.managers.registerManager('coverLetter', new CoverLetterManager(this));
+    this.managers.registerManager('import', new ImportManager(this));
+    this.managers.registerManager('export', new ExportManager(this));
+    this.managers.registerManager('dataCollection', new DataCollectionManager(this));
+    this.managers.registerManager('dataImportExport', new DataImportExportManager(this));
+    this.managers.registerManager('eventBinding', new EventBindingManager(this));
+    this.managers.registerManager('uiUpdate', new UIUpdateManager(this));
+    this.managers.registerManager('resumeFile', new ResumeFileManager(this));
+    this.managers.registerManager('serverData', new ServerDataManager(this));
+    this.managers.registerManager('customPlaceholder', new CustomPlaceholderManager(this));
 
     this.lastJsonTree = null;
     window.app = this;
@@ -68,64 +71,64 @@ class JobAutoFiller {
 
   // Getters and setters
   get profiles() {
-    return this.profileManager.profiles;
+    return this.managers.profile.profiles;
   }
   get currentProfile() {
-    return this.profileManager.currentProfile;
+    return this.managers.profile.currentProfile;
   }
   set currentProfile(val) {
-    this.profileManager.currentProfile = val;
+    this.managers.profile.currentProfile = val;
   }
   get customFields() {
-    return this.customFieldsManager.getAllCustomFields();
+    return this.managers.customFields.getAllCustomFields();
   }
   get customData() {
-    return this.customFieldsManager.getCustomFieldsData();
+    return this.managers.customFields.getCustomFieldsData();
   }
   get coverLetters() {
-    return this.coverLetterManager.getAllCoverLetters();
+    return this.managers.coverLetter.getAllCoverLetters();
   }
   get coverLetterTemplates() {
-    return this.coverLetterManager.getAllCoverLetterTemplates();
+    return this.managers.coverLetter.getAllCoverLetterTemplates();
   }
 
   init() {
     initializeResponsiveNavigation();
     initializeBackToTop();
-    this.eventBindingManager.bindEvents();
-    this.eventBindingManager.setupModalAccessibility();
-    this.eventBindingManager.setupJsonViewEvents();
+    this.managers.eventBinding.bindEvents();
+    this.managers.eventBinding.setupModalAccessibility();
+    this.managers.eventBinding.setupJsonViewEvents();
 
     // Load data
-    this.dataCollectionManager.loadFromLocalStorage();
-    this.profileManager.cleanupDefaultProfile();
-    this.uiUpdateManager.populateProfileSelector();
-    this.uiUpdateManager.updateDataPreview();
+    this.managers.dataCollection.loadFromLocalStorage();
+    this.managers.profile.cleanupDefaultProfile();
+    this.managers.uiUpdate.populateProfileSelector();
+    this.managers.uiUpdate.updateDataPreview();
 
     // Initialize export manager
-    this.exportManager.init();
+    this.managers.export.init();
 
     // Load current profile data if one is selected
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.loadProfileData();
-      this.uiUpdateManager.populateFields();
+      this.managers.uiUpdate.populateFields();
     }
 
-    this.uiUpdateManager.updateDataPreview();
-    this.exportManager.updateExportPreview();
+    this.managers.uiUpdate.updateDataPreview();
+    this.managers.export.updateExportPreview();
     addInitialExperience(this);
     addInitialEducation(this);
-    this.uiUpdateManager.updateProfileStats();
-    this.uiUpdateManager.updateProfileDisplay();
+    this.managers.uiUpdate.updateProfileStats();
+    this.managers.uiUpdate.updateProfileDisplay();
     this.loadCustomFields();
-    this.coverLetterManager.renderCoverLetters();
-    this.coverLetterManager.renderCoverLetterTemplates();
-    this.coverLetterManager.populateTemplateSelector();
+    this.managers.coverLetter.renderCoverLetters();
+    this.managers.coverLetter.renderCoverLetterTemplates();
+    this.managers.coverLetter.populateTemplateSelector();
     addCopyButtonsToTextareas((el) => copyToClipboard(el, showToast));
 
     // Load resume files for Chrome Extension
     setTimeout(() => {
-      this.resumeFileManager.renderResumeFiles();
+      this.managers.resumeFile.renderResumeFiles();
     }, 100);
 
     this.isInitializing = false;
@@ -142,9 +145,9 @@ class JobAutoFiller {
       alert('A profile with this name already exists');
       return;
     }
-    this.dataCollectionManager.collectData();
+    this.managers.dataCollection.collectData();
     try {
-      this.profileManager.createProfile(
+      this.managers.profile.createProfile(
         profileName,
         this.data.personal,
         this.data.experience,
@@ -156,12 +159,8 @@ class JobAutoFiller {
       alert(e.message);
       return;
     }
-    this.uiUpdateManager.populateProfileSelector();
-    this.uiUpdateManager.updateProfileDisplay();
-    this.uiUpdateManager.updateProfileStats();
     this.loadProfileData();
-    this.uiUpdateManager.populateFields();
-    this.exportManager.updateExportPreview();
+    this.updateAllSections();
     document.getElementById('newProfileName').value = '';
     showToast(`Profile "${profileName}" created successfully!`, 'success');
   }
@@ -180,17 +179,13 @@ class JobAutoFiller {
       return;
     }
     try {
-      this.profileManager.duplicateProfile(trimmedName);
+      this.managers.profile.duplicateProfile(trimmedName);
     } catch (e) {
       alert(e.message);
       return;
     }
-    this.uiUpdateManager.populateProfileSelector();
-    this.uiUpdateManager.updateProfileDisplay();
-    this.uiUpdateManager.updateProfileStats();
     this.loadProfileData();
-    this.uiUpdateManager.populateFields();
-    this.exportManager.updateExportPreview();
+    this.updateAllSections();
     showToast(`Profile duplicated as "${trimmedName}"!`, 'success');
   }
 
@@ -205,21 +200,14 @@ class JobAutoFiller {
     if (!confirmDelete) return;
 
     try {
-      this.profileManager.deleteProfile();
+      this.managers.profile.deleteProfile();
     } catch (e) {
       alert(e.message);
       return;
     }
-    this.uiUpdateManager.populateProfileSelector();
-    this.uiUpdateManager.updateProfileDisplay();
-    this.uiUpdateManager.updateProfileStats();
-    this.exportManager.populateExportProfileSelector();
-
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.loadProfileData();
-      this.uiUpdateManager.populateFields();
-      this.uiUpdateManager.updateDataPreview();
-      this.exportManager.updateExportPreview();
+      this.updateAllSections();
     } else {
       this.clearAllFormFields();
     }
@@ -230,24 +218,30 @@ class JobAutoFiller {
     if (!profileName || !this.profiles[profileName]) return;
 
     if (this.currentProfile) {
-      this.dataCollectionManager.collectData();
+      this.managers.dataCollection.collectData();
       this.saveProfileData();
     }
     try {
-      this.profileManager.switchProfile(profileName);
+      this.managers.profile.switchProfile(profileName);
     } catch (e) {
       alert(e.message);
       return;
     }
+
+    // Load the new profile data
     this.loadProfileData();
-    this.uiUpdateManager.updateProfileDisplay();
-    this.uiUpdateManager.updateProfileStats();
-    this.uiUpdateManager.populateFields();
-    this.uiUpdateManager.updateDataPreview();
-    this.exportManager.updateExportPreview();
+
+    // Update all UI sections comprehensively
+    this.updateAllSections();
+
+    // Auto-clean skills data to ensure proper formatting
+    setTimeout(() => {
+      autoCleanAllSkills(this);
+    }, 100);
   }
 
   loadProfileData() {
+    // Reset all profile-specific data
     this.data.experience = [];
     this.data.education = [];
     this.data.skills = {};
@@ -255,13 +249,19 @@ class JobAutoFiller {
 
     if (!this.currentProfile || !this.profiles[this.currentProfile]) return;
 
-    const profileData = this.profileManager.loadProfileData();
-    this.data.personal = profileData.personal;
-    delete this.data.personal.profileTitle;
-    this.data.experience = profileData.experience;
-    this.data.education = profileData.education;
-    this.data.skills = profileData.skills;
-    this.data.professionalSummary = profileData.professionalSummary;
+    // Load profile data from the profile manager
+    const profileData = this.managers.profile.loadProfileData();
+
+    // Update all profile-specific data
+    this.data.personal = profileData.personal || {};
+    delete this.data.personal.profileTitle; // Remove profile title from personal data
+    this.data.experience = profileData.experience || [];
+    this.data.education = profileData.education || [];
+    this.data.skills = profileData.skills || {};
+    this.data.professionalSummary = profileData.professionalSummary || '';
+
+    // Note: Government and unemployment data are shared across profiles
+    // and are not profile-specific, so they remain unchanged
   }
 
   saveProfileData() {
@@ -272,8 +272,8 @@ class JobAutoFiller {
     const newTitle = profileTitleInput ? profileTitleInput.value.trim() : '';
     const newDesc = profileDescriptionInput ? profileDescriptionInput.value.trim() : '';
 
-    this.dataCollectionManager.collectData();
-    this.profileManager.saveProfileData(
+    this.managers.dataCollection.collectData();
+    this.managers.profile.saveProfileData(
       this.data.personal,
       this.data.experience,
       this.data.education,
@@ -284,123 +284,152 @@ class JobAutoFiller {
 
   // Custom fields management
   loadCustomFields() {
-    this.customFieldsManager.renderCustomFields();
-    this.customFieldsManager.setupModalEventHandlers();
+    this.managers.customFields.renderCustomFields();
+    this.managers.customFields.setupModalEventHandlers();
+  }
+
+  /**
+   * Comprehensive method to update all UI sections after profile changes
+   * This ensures all sections reflect the current profile data
+   */
+  updateAllSections() {
+    // Update profile-specific displays
+    this.managers.uiUpdate.updateProfileDisplay();
+    this.managers.uiUpdate.updateProfileStats();
+    this.managers.uiUpdate.populateProfileSelector();
+
+    // Update all form fields with current profile data
+    this.managers.uiUpdate.populateFields();
+
+    // Update data previews and exports
+    this.managers.uiUpdate.updateDataPreview();
+    this.managers.export.updateExportPreview();
+    this.managers.export.populateExportProfileSelector();
+
+    // Refresh custom fields
+    this.loadCustomFields();
+
+    // Update cover letter displays
+    this.managers.coverLetter.renderCoverLetters();
+    this.managers.coverLetter.renderCoverLetterTemplates();
+
+    // Add copy buttons to any new textareas
+    this.managers.uiUpdate.addCopyButtonsToTextareas();
   }
 
   // Resume file management - delegated to ResumeFileManager
   attachResumeFile(event) {
-    this.resumeFileManager.attachResumeFile(event);
+    this.managers.resumeFile.attachResumeFile(event);
   }
   renderResumeFiles() {
-    this.resumeFileManager.renderResumeFiles();
+    this.managers.resumeFile.renderResumeFiles();
   }
   downloadResumeFile(filename, originalName) {
-    this.resumeFileManager.downloadResumeFile(filename, originalName);
+    this.managers.resumeFile.downloadResumeFile(filename, originalName);
   }
   reimportResumeFile(filename) {
-    this.resumeFileManager.reimportResumeFile(filename);
+    this.managers.resumeFile.reimportResumeFile(filename);
   }
   deleteResumeFile(index) {
-    this.resumeFileManager.deleteResumeFile(index);
+    this.managers.resumeFile.deleteResumeFile(index);
   }
 
   // Import/Export - delegated to DataImportExportManager
   importProfileData(event) {
-    this.dataImportExportManager.importProfileData(event);
+    this.managers.dataImportExport.importProfileData(event);
   }
   uploadData(event) {
-    this.dataImportExportManager.uploadData(event);
+    this.managers.dataImportExport.uploadData(event);
   }
   uploadFile(event) {
-    this.importManager.uploadFile(event);
+    this.managers.import.uploadFile(event);
   }
   storeResumeFile(file, extractedData) {
-    this.importManager.storeResumeFile(file, extractedData);
+    this.managers.import.storeResumeFile(file, extractedData);
   }
 
   // Import manager delegations
   displayExtractedDataPreview(extractedData) {
-    this.importManager.displayExtractedDataPreview(extractedData);
+    this.managers.import.displayExtractedDataPreview(extractedData);
   }
   applyExtractedData(section) {
-    this.importManager.applyExtractedData(section);
+    this.managers.import.applyExtractedData(section);
   }
   applyAllExtractedData() {
-    this.importManager.applyAllExtractedData();
+    this.managers.import.applyAllExtractedData();
   }
   clearExtractedDataPreview() {
-    this.importManager.clearExtractedDataPreview();
+    this.managers.import.clearExtractedDataPreview();
   }
   applyExtractedResumeData(extractedData) {
-    this.importManager.applyExtractedResumeData(extractedData);
+    this.managers.import.applyExtractedResumeData(extractedData);
   }
   updateProfileWithResumeData(extractedData) {
-    this.importManager.updateProfileWithResumeData(extractedData);
+    this.managers.import.updateProfileWithResumeData(extractedData);
   }
 
   // Server data management - delegated to ServerDataManager
   saveDataToServer() {
-    this.serverDataManager.saveDataToServer();
+    this.managers.serverData.saveDataToServer();
   }
   loadDataFromServer() {
-    this.serverDataManager.loadDataFromServer();
+    this.managers.serverData.loadDataFromServer();
   }
   loadSpecificFile(filename) {
-    this.serverDataManager.loadSpecificFile(filename);
+    this.managers.serverData.loadSpecificFile(filename);
   }
 
   // Data collection - delegated to DataCollectionManager
   collectData() {
-    this.dataCollectionManager.collectData();
+    this.managers.dataCollection.collectData();
   }
   saveToLocalStorage() {
-    this.dataCollectionManager.saveToLocalStorage();
+    this.managers.dataCollection.saveToLocalStorage();
   }
   loadFromLocalStorage() {
-    this.dataCollectionManager.loadFromLocalStorage();
+    this.managers.dataCollection.loadFromLocalStorage();
   }
 
   // UI updates - delegated to UIUpdateManager
   updateDataPreview() {
-    this.uiUpdateManager.updateDataPreview();
+    this.managers.uiUpdate.updateDataPreview();
   }
   populateFields() {
-    this.uiUpdateManager.populateFields();
+    this.managers.uiUpdate.populateFields();
   }
   updateProfileDisplay() {
-    this.uiUpdateManager.updateProfileDisplay();
+    this.managers.uiUpdate.updateProfileDisplay();
   }
   updateProfileStats() {
-    this.uiUpdateManager.updateProfileStats();
+    this.managers.uiUpdate.updateProfileStats();
   }
   populateProfileSelector() {
-    this.uiUpdateManager.populateProfileSelector();
+    this.managers.uiUpdate.populateProfileSelector();
   }
   switchTab(tabName) {
-    this.uiUpdateManager.switchTab(tabName);
+    this.managers.uiUpdate.switchTab(tabName);
   }
   addCopyButtonsToTextareas() {
-    this.uiUpdateManager.addCopyButtonsToTextareas();
+    this.managers.uiUpdate.addCopyButtonsToTextareas();
   }
   copyToClipboard(element) {
-    this.uiUpdateManager.copyToClipboard(element);
+    this.managers.uiUpdate.copyToClipboard(element);
   }
 
   // Export manager delegations
   populateExportProfileSelector() {
-    this.exportManager.populateExportProfileSelector();
+    this.managers.export.populateExportProfileSelector();
   }
   updateExportPreview() {
-    this.exportManager.updateExportPreview();
+    this.managers.export.updateExportPreview();
   }
 
   // Custom placeholder management - delegated to CustomPlaceholderManager
   showAddCustomPlaceholderDialog() {
-    this.customPlaceholderManager.showAddCustomPlaceholderDialog();
+    this.managers.customPlaceholder.showAddCustomPlaceholderDialog();
   }
   showManageCustomPlaceholdersDialog() {
-    this.customPlaceholderManager.showManageCustomPlaceholdersDialog();
+    this.managers.customPlaceholder.showManageCustomPlaceholdersDialog();
   }
 
   // Utility methods
@@ -414,67 +443,67 @@ class JobAutoFiller {
     this.data.education = [];
     this.data.skills = {};
     this.data.professionalSummary = '';
-    this.uiUpdateManager.populateFields();
-    this.uiUpdateManager.updateDataPreview();
-    this.exportManager.updateExportPreview();
+    this.managers.uiUpdate.populateFields();
+    this.managers.uiUpdate.updateDataPreview();
+    this.managers.export.updateExportPreview();
   }
 
   // Government/Unemployment utility methods
   getGovernmentDataSummary() {
-    return this.governmentQuestionsManager.getExportSummary();
+    return this.managers.government.getExportSummary();
   }
   validateGovernmentData() {
-    return this.governmentQuestionsManager.validateData();
+    return this.managers.government.validateData();
   }
   getGovernmentDataByCategory(category) {
-    return this.governmentQuestionsManager.getDataByCategory(category);
+    return this.managers.government.getDataByCategory(category);
   }
   getUnemploymentDataSummary() {
-    return this.unemploymentQuestionsManager.getExportSummary();
+    return this.managers.unemployment.getExportSummary();
   }
   validateUnemploymentData() {
-    return this.unemploymentQuestionsManager.validateData();
+    return this.managers.unemployment.validateData();
   }
   getUnemploymentDataByCategory(category) {
-    return this.unemploymentQuestionsManager.getDataByCategory(category);
+    return this.managers.unemployment.getDataByCategory(category);
   }
 
   // Test method
   testGovernmentDataPersistence() {
     console.log('Testing government data persistence...');
-    const collectedData = this.governmentQuestionsManager.collectData();
+    const collectedData = this.managers.government.collectData();
     console.log('Collected government data:', collectedData);
-    this.dataCollectionManager.collectData();
-    this.dataCollectionManager.saveToLocalStorage();
+    this.managers.dataCollection.collectData();
+    this.managers.dataCollection.saveToLocalStorage();
     console.log('Saved data to localStorage');
     const savedData = localStorage.getItem('jobAutoFillerData');
     if (savedData) {
       const parsedData = JSON.parse(savedData);
       console.log('Loaded government data from localStorage:', parsedData.government);
     }
-    this.governmentQuestionsManager.populateFields(this.data.government);
+    this.managers.government.populateFields(this.data.government);
     console.log('Populated fields with government data');
     return true;
   }
 
   // Custom field delegations
   addCustomField() {
-    this.customFieldsManager.createCustomField();
+    this.managers.customFields.createCustomField();
   }
   removeCustomField(fieldId) {
-    this.customFieldsManager.removeCustomFieldUI(fieldId);
+    this.managers.customFields.removeCustomFieldUI(fieldId);
   }
   editCustomFieldName(fieldId) {
-    this.customFieldsManager.editCustomFieldNameUI(fieldId);
+    this.managers.customFields.editCustomFieldNameUI(fieldId);
   }
   editCustomFieldDescription(fieldId) {
-    this.customFieldsManager.editCustomFieldDescriptionUI(fieldId);
+    this.managers.customFields.editCustomFieldDescriptionUI(fieldId);
   }
   moveCustomFieldUp(fieldId) {
-    this.customFieldsManager.moveCustomFieldUpUI(fieldId);
+    this.managers.customFields.moveCustomFieldUpUI(fieldId);
   }
   moveCustomFieldDown(fieldId) {
-    this.customFieldsManager.moveCustomFieldDownUI(fieldId);
+    this.managers.customFields.moveCustomFieldDownUI(fieldId);
   }
 
   // Skills delegations
@@ -548,7 +577,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
 // Add global handlers for modal buttons
 window.handleResumeImportChoice = (action) => {
-  if (window.app && window.app.importManager) {
-    window.app.importManager.handleResumeImportChoice(action);
+  if (window.app && window.app.managers.import) {
+    window.app.managers.import.handleResumeImportChoice(action);
   }
 };

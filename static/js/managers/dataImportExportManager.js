@@ -155,7 +155,7 @@ export class DataImportExportManager {
       };
     }
     if (sharedData.customFields) {
-      this.app.customFieldsManager.setCustomFieldsData({
+      this.app.managers.customFields.setCustomFieldsData({
         ...this.app.customFields,
         ...sharedData.customFields,
       });
@@ -164,21 +164,21 @@ export class DataImportExportManager {
 
   importAdditionalData(data) {
     if (data.customFields) {
-      this.app.customFieldsManager.setCustomFieldsData({
+      this.app.managers.customFields.setCustomFieldsData({
         ...this.app.customFields,
         ...data.customFields,
       });
     }
     if (data.coverLetters) {
-      const currentCoverLetters = this.app.coverLetterManager.getAllCoverLetters();
-      this.app.coverLetterManager.setCoverLetters({
+      const currentCoverLetters = this.app.managers.coverLetter.getAllCoverLetters();
+      this.app.managers.coverLetter.setCoverLetters({
         ...currentCoverLetters,
         ...data.coverLetters,
       });
     }
     if (data.coverLetterTemplates) {
-      const currentTemplates = this.app.coverLetterManager.getAllCoverLetterTemplates();
-      this.app.coverLetterManager.setCoverLetterTemplates({
+      const currentTemplates = this.app.managers.coverLetter.getAllCoverLetterTemplates();
+      this.app.managers.coverLetter.setCoverLetterTemplates({
         ...currentTemplates,
         ...data.coverLetterTemplates,
       });
@@ -251,8 +251,8 @@ export class DataImportExportManager {
     this.app.populateFields();
     this.app.populateProfileSelector();
     this.app.loadCustomFields();
-    this.app.coverLetterManager.renderCoverLetters();
-    this.app.coverLetterManager.renderCoverLetterTemplates();
+    this.app.managers.coverLetter.renderCoverLetters();
+    this.app.managers.coverLetter.renderCoverLetterTemplates();
     this.app.updateDataPreview();
     this.app.updateExportPreview();
     this.app.updateProfileStats();
@@ -299,7 +299,7 @@ export class DataImportExportManager {
   handleFullDataImport(data) {
     if (data.profiles) {
       Object.entries(data.profiles).forEach(([profileName, profileData]) => {
-        this.app.profileManager.createProfile(
+        this.app.managers.profile.createProfile(
           profileName,
           profileData.personal || {},
           profileData.experience || [],
@@ -311,9 +311,9 @@ export class DataImportExportManager {
     }
 
     this.app.data = data.sharedData || {};
-    this.app.customFieldsManager.setCustomFieldsData(data.customFields || {});
-    this.app.coverLetterManager.setCoverLetters(data.coverLetters || {});
-    this.app.coverLetterManager.setCoverLetterTemplates(data.coverLetterTemplates || {});
+    this.app.managers.customFields.setCustomFieldsData(data.customFields || {});
+    this.app.managers.coverLetter.setCoverLetters(data.coverLetters || {});
+    this.app.managers.coverLetter.setCoverLetterTemplates(data.coverLetterTemplates || {});
 
     const profileNames = Object.keys(this.app.profiles);
     if (profileNames.length > 0) {

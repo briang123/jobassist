@@ -223,20 +223,12 @@ def parse_resume_data(text):
             if cat_match:
                 # Save previous category
                 if current_category and category_content:
-                    # Preserve the original format - if it looks like comma-separated, keep it that way
                     content = '\n'.join(category_content)
-                    # If the content contains commas, preserve them; otherwise, join with commas
-                    if ',' in content:
-                        data['skills'][current_category] = content
-                    else:
-                        # Split by newlines and join with commas
-                        skills_list = [skill.strip() for skill in content.split('\n') if skill.strip()]
-                        data['skills'][current_category] = ', '.join(skills_list)
+                    data['skills'][current_category] = content
                 # Use the full heading as the category name (strip colon)
                 current_category = cat_match.group(1).strip()
                 category_content = []
             elif current_category:
-                # Stop at next section heading (shouldn't happen in skills block, but just in case)
                 if line in heading_map or re.match(r'.+ Skills:$', line) or re.match(r'.+:$', line):
                     continue
                 elif line:
@@ -244,15 +236,8 @@ def parse_resume_data(text):
             # End of section: save last category
             if idx == len(skills_lines):
                 if current_category and category_content:
-                    # Preserve the original format - if it looks like comma-separated, keep it that way
                     content = '\n'.join(category_content)
-                    # If the content contains commas, preserve them; otherwise, join with commas
-                    if ',' in content:
-                        data['skills'][current_category] = content
-                    else:
-                        # Split by newlines and join with commas
-                        skills_list = [skill.strip() for skill in content.split('\n') if skill.strip()]
-                        data['skills'][current_category] = ', '.join(skills_list)
+                    data['skills'][current_category] = content
     # Experience
     if 'experience' in section_content:
         job = {}
@@ -368,22 +353,30 @@ def mystatic_files(filename):
 def upload_data():
     """Handle file upload for importing data."""
     try:
+        app.logger.info("Upload data endpoint called")
+        
         if 'file' not in request.files:
+            app.logger.error("No file in request.files")
             return jsonify({'error': 'No file provided'}), 400
         
         file = request.files['file']
+        app.logger.info(f"File received: {file.filename}")
         
         if file.filename == '':
+            app.logger.error("Empty filename")
             return jsonify({'error': 'No file selected'}), 400
         
         if not allowed_file(file.filename):
+            app.logger.error(f"Invalid file type: {file.filename}")
             return jsonify({'error': 'Invalid file type. Only JSON, PDF, and DOCX files are allowed.'}), 400
         
         # Get file extension
         if not file.filename or '.' not in file.filename:
+            app.logger.error(f"Invalid filename: {file.filename}")
             return jsonify({'error': 'Invalid filename'}), 400
             
         file_ext = file.filename.rsplit('.', 1)[1].lower()
+        app.logger.info(f"Processing file with extension: {file_ext}")
         
         if file_ext == 'json':
             # Handle JSON file (existing functionality)
@@ -406,37 +399,70 @@ def upload_data():
         
         elif file_ext in ['pdf', 'docx', 'doc']:
             # Handle resume files (PDF/DOCX)
-            # Save file temporarily
-            filename = secure_filename(file.filename or 'uploaded_file')
-            temp_path = os.path.join(app.config['UPLOAD_FOLDER'], filename)
+            app.logger.info(f"Processing {file_ext.upper()} file")
+            
+            # Save file temporarily with a generic name first
+            temp_path = os.path.join(app.config['UPLOAD_FOLDER'], 'temp_uploaded_file.' + file_ext)
             file.save(temp_path)
             
             text = ""
             try:
                 # Extract text from file
+                app.logger.info("Extracting text from file")
                 if file_ext == 'pdf':
                     text = extract_text_from_pdf(temp_path)
+                    app.logger.info(f"Extracted {len(text)} characters from PDF")
                 elif file_ext in ['docx', 'doc']:
                     text = extract_text_from_docx(temp_path)
+                    app.logger.info(f"Extracted {len(text)} characters from DOCX")
                 
                 # Parse resume data
-                data = parse_resume_data(text)
-                
-                # Clean up temporary file
-                os.remove(temp_path)
-                
-                return jsonify({
+                app.logger.info("Parsing resume data")
+                try:
+                    data = parse_resume_data(text)
+                    app.logger.info("Resume data parsed successfully")
+                    app.logger.info(f"Parsed data keys: {list(data.keys())}")
+                    app.logger.info(f"Experience entries: {len(data.get('experience', []))}")
+                    app.logger.info(f"Education entries: {len(data.get('education', []))}")
+                    app.logger.info(f"Skills categories: {list(data.get('skills', {}).keys())}")
+                except Exception as parse_error:
+                    app.logger.error(f"Error parsing resume data: {str(parse_error)}")
+                    import traceback
+                    app.logger.error(f"Traceback: {traceback.format_exc()}")
+                    raise parse_error
+
+                # Create response
+                response_data = {
                     'success': True,
                     'data': data,
                     'extracted_text': text[:500] + '...' if len(text) > 500 else text,
                     'message': f'Resume data extracted successfully from {file_ext.upper()} file'
-                })
+                }
+                app.logger.info("Creating JSON response")
+                response = jsonify(response_data)
+                app.logger.info("Response created successfully")
+                
+                # Clean up temporary file AFTER creating response
+                try:
+                    if os.path.exists(temp_path):
+                        os.remove(temp_path)
+                        app.logger.info("Temporary file cleaned up")
+                except Exception as cleanup_error:
+                    app.logger.warning(f"Failed to clean up temporary file: {str(cleanup_error)}")
+                
+                return response
             
             except Exception as e:
-                # Clean up temporary file if it exists
-                if os.path.exists(temp_path):
-                    os.remove(temp_path)
-                return jsonify({'error': f'Failed to process {file_ext.upper()} file: {str(e)}'}), 500
+                app.logger.error(f"Error processing {file_ext.upper()} file: {str(e)}")
+                import traceback
+                app.logger.error(f"Traceback: {traceback.format_exc()}")
+                # Clean up temp file if it exists
+                try:
+                    if os.path.exists(temp_path):
+                        os.remove(temp_path)
+                except Exception as cleanup_error:
+                    app.logger.warning(f"Failed to clean up temporary file: {str(cleanup_error)}")
+                return jsonify({'error': f'Error processing {file_ext.upper()} file: {str(e)}'}), 500
     
     except Exception as e:
         app.logger.error(f"Error uploading data: {str(e)}")
@@ -969,21 +995,32 @@ def export_resume(format_type):
         
         # Get personal info for filename
         personal = data.get('personal', {})
-        # Clean each variable: replace spaces with underscores, then remove special chars except underscores
-        def clean(s):
-            s = s.lower().replace(' ', '_')
-            return re.sub(r'[^a-z0-9_]', '', s)
-        # Use profileTitle if present, otherwise fall back to title
-        profile_title_raw = personal.get('profileTitle', '') or personal.get('title', '')
-        title_clean = clean(profile_title_raw)
-        first_clean = clean(personal.get('firstName', ''))
-        last_clean = clean(personal.get('lastName', ''))
-        cleaned_parts = [part for part in [first_clean, last_clean, title_clean] if part]
-        if cleaned_parts:
-            base = '_'.join(cleaned_parts) + '_resume'
+        
+        # Generate filename using the same logic as import
+        first = personal.get('firstName', '').lower().replace(' ', '_')
+        last = personal.get('lastName', '').lower().replace(' ', '_')
+        # Use profileTitle if present and non-empty, otherwise fall back to title
+        job_title = personal.get('profileTitle', '').strip() or personal.get('title', '').strip()
+        job_title = job_title.lower().replace(' ', '_')
+        
+        # Remove special characters except underscores, and clean up multiple underscores
+        import re
+        first = re.sub(r'[^a-z0-9_]', '', first)
+        last = re.sub(r'[^a-z0-9_]', '', last)
+        job_title = re.sub(r'[^a-z0-9_]', '', job_title)
+        
+        # Replace multiple underscores with single underscore
+        first = re.sub(r'_+', '_', first)
+        last = re.sub(r'_+', '_', last)
+        job_title = re.sub(r'_+', '_', job_title)
+        
+        # Build filename parts
+        filename_parts = [part for part in [first, last, job_title] if part]
+        if filename_parts:
+            base = '_'.join(filename_parts) + '_resume'
         else:
             base = 'resume'
-        filename = f'{base}.{format_type}'
+        filename = f"{base}.{format_type}"
         
         if format_type == 'md':
             content = generate_markdown_resume(data)

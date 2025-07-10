@@ -305,7 +305,7 @@ export class ImportManager {
       case 'personal':
         if (this.extractedResumeData.personal) {
           // Merge personal data using the personal info manager
-          this.app.data.personal = this.app.personalInfoManager.mergePersonalData(
+          this.app.data.personal = this.app.managers.personal.mergePersonalData(
             this.app.data.personal,
             this.extractedResumeData.personal,
           );
@@ -398,7 +398,7 @@ export class ImportManager {
         newPersonal = { ...extractedPersonal };
       } else {
         // Existing profile - merge with current data
-        newPersonal = this.app.personalInfoManager.mergePersonalData(
+        newPersonal = this.app.managers.personal.mergePersonalData(
           this.app.data.personal,
           extractedPersonal,
         );
@@ -493,7 +493,7 @@ export class ImportManager {
       }
 
       // Use the personal info manager to merge data
-      const mergedPersonal = this.app.personalInfoManager.mergePersonalData(
+      const mergedPersonal = this.app.managers.personal.mergePersonalData(
         this.app.data.personal || {},
         profile.personal || {},
         extractedPersonal,
@@ -540,7 +540,7 @@ export class ImportManager {
       profile.lastModified = getCurrentIsoTimestamp();
 
       // Save and update UI
-      this.app.profileManager.saveToLocalStorage();
+      this.app.managers.profile.saveToLocalStorage();
       this.app.populateFields();
       this.app.updateProfileStats();
       this.app.updateProfileDisplay();

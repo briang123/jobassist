@@ -42,7 +42,7 @@ export class UnemploymentQuestionsManager {
     if (!data) return;
 
     // Handle both flat and categorized data structures
-    const flatData = {};
+    let flatData = {};
 
     // If data has categories, flatten it
     if (data.WORK_SEARCH || data.INCOME_REPORTING || data.STATUS_CHANGES) {

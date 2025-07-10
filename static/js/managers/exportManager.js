@@ -48,13 +48,13 @@ export class ExportManager {
         currentProfile: this.app.currentProfile,
         sharedData: {},
         customFields: exportOptions.customFields
-          ? this.app.customFieldsManager.getAllCustomFields()
+          ? this.app.managers.customFields.getAllCustomFields()
           : {},
         coverLetters: exportOptions.coverLetters
-          ? this.app.coverLetterManager.getAllCoverLetters()
+          ? this.app.managers.coverLetter.getAllCoverLetters()
           : {},
         coverLetterTemplates: exportOptions.templates
-          ? this.app.coverLetterManager.getAllCoverLetterTemplates()
+          ? this.app.managers.coverLetter.getAllCoverLetterTemplates()
           : {},
         exportedAt: getCurrentIsoTimestamp(),
       };
@@ -87,10 +87,10 @@ export class ExportManager {
         dataToExport.customFields = this.app.customFields;
       }
       if (exportOptions.coverLetters)
-        dataToExport.coverLetters = this.app.coverLetterManager.getAllCoverLetters();
+        dataToExport.coverLetters = this.app.managers.coverLetter.getAllCoverLetters();
       if (exportOptions.templates)
         dataToExport.coverLetterTemplates =
-          this.app.coverLetterManager.getAllCoverLetterTemplates();
+          this.app.managers.coverLetter.getAllCoverLetterTemplates();
     }
     return dataToExport;
   }
@@ -231,10 +231,10 @@ export class ExportManager {
         education: this.app.data.education || [],
         government: this.app.data.government || {},
         unemployment: this.app.data.unemployment || {},
-        customFields: this.app.customFieldsManager.getAllCustomFields() || {},
+        customFields: this.app.managers.customFields.getAllCustomFields() || {},
       },
-      coverLetters: this.app.coverLetterManager.getAllCoverLetters() || {},
-      coverLetterTemplates: this.app.coverLetterManager.getAllCoverLetterTemplates() || {},
+      coverLetters: this.app.managers.coverLetter.getAllCoverLetters() || {},
+      coverLetterTemplates: this.app.managers.coverLetter.getAllCoverLetterTemplates() || {},
     };
     Object.entries(this.app.profiles).forEach(([profileName, profile]) => {
       chromeExtensionData.profiles[profileName] = {
@@ -271,9 +271,19 @@ export class ExportManager {
       return;
     }
     const profile = this.app.profiles[this.app.currentProfile];
+    // Always set profileTitle from the input before exporting
+    const profileTitleInput = document.getElementById('profileTitle');
+    if (profileTitleInput && profile) {
+      profile.profileTitle = profileTitleInput.value.trim();
+    }
+    // Merge personal data and include profileTitle if present
+    const personal = { ...(this.app.data.personal || {}) };
+    if (profile && profile.profileTitle) {
+      personal.profileTitle = profile.profileTitle;
+    }
     const skills = this._formatSkills(profile.skills);
     const exportData = {
-      personal: this.app.data.personal || {},
+      personal,
       experience: profile.experience || [],
       education: this.app.data.education || [],
       skills: skills,
@@ -422,7 +432,7 @@ export class ExportManager {
       // 5. Education
       const educationChecked = isCheckedInArray(checkboxes, 'exportEducation');
       if (educationChecked) {
-        if (this.app.data.education && this.app.data.education.length > 0) {
+        if (this.app.data && this.app.data.education && this.app.data.education.length > 0) {
           preview += `<h6><i class="fas fa-graduation-cap"></i> Education (${this.app.data.education.length} entries)</h6>`;
           this.app.data.education.forEach((edu) => {
             preview += `<p><strong>${edu.degree}</strong> from ${edu.school} (${edu.graduationDate})</p>`;
@@ -440,24 +450,34 @@ export class ExportManager {
         switch (section) {
           case 'government': {
             // Always show all government fields
-            const fullGovernment = this.app.governmentQuestionsManager.getAllData();
-            preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
-            Object.entries(fullGovernment).forEach(([key, value]) => {
-              preview += `<p><strong>${key}:</strong> ${value}</p>`;
-            });
+            if (this.app.managers && this.app.managers.government) {
+              const fullGovernment = this.app.managers.government.getAllData();
+              preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
+              Object.entries(fullGovernment).forEach(([key, value]) => {
+                preview += `<p><strong>${key}:</strong> ${value}</p>`;
+              });
+            } else {
+              preview +=
+                '<h6><i class="fas fa-building"></i> Government Compliance</h6><p class="text-muted">No data available</p>';
+            }
             break;
           }
           case 'unemployment': {
             // Always show all unemployment fields
-            const fullUnemployment = this.app.unemploymentQuestionsManager.getAllData();
-            preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
-            Object.entries(fullUnemployment).forEach(([key, value]) => {
-              preview += `<p><strong>${key}:</strong> ${value}</p>`;
-            });
+            if (this.app.managers && this.app.managers.unemployment) {
+              const fullUnemployment = this.app.managers.unemployment.getAllData();
+              preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
+              Object.entries(fullUnemployment).forEach(([key, value]) => {
+                preview += `<p><strong>${key}:</strong> ${value}</p>`;
+              });
+            } else {
+              preview +=
+                '<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6><p class="text-muted">No data available</p>';
+            }
             break;
           }
           case 'customfields':
-            if (Object.keys(this.app.customFields).length > 0) {
+            if (this.app.customFields && Object.keys(this.app.customFields).length > 0) {
               preview += `<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6>`;
               Object.entries(this.app.customFields).forEach(([fieldId, field]) => {
                 preview += `<p><strong>${field.name}:</strong> ${field.description}</p>`;
@@ -468,9 +488,13 @@ export class ExportManager {
             }
             break;
           case 'coverletters':
-            if (Object.keys(this.app.coverLetterManager.getAllCoverLetters()).length > 0) {
+            if (
+              this.app.managers &&
+              this.app.managers.coverLetter &&
+              Object.keys(this.app.managers.coverLetter.getAllCoverLetters()).length > 0
+            ) {
               preview += `<h6><i class="fas fa-envelope"></i> Cover Letters</h6>`;
-              Object.entries(this.app.coverLetterManager.getAllCoverLetters()).forEach(
+              Object.entries(this.app.managers.coverLetter.getAllCoverLetters()).forEach(
                 ([letterId, letter]) => {
                   preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
                 },
@@ -481,9 +505,13 @@ export class ExportManager {
             }
             break;
           case 'templates':
-            if (Object.keys(this.app.coverLetterManager.getAllCoverLetterTemplates()).length > 0) {
+            if (
+              this.app.managers &&
+              this.app.managers.coverLetter &&
+              Object.keys(this.app.managers.coverLetter.getAllCoverLetterTemplates()).length > 0
+            ) {
               preview += `<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6>`;
-              Object.entries(this.app.coverLetterManager.getAllCoverLetterTemplates()).forEach(
+              Object.entries(this.app.managers.coverLetter.getAllCoverLetterTemplates()).forEach(
                 ([templateId, template]) => {
                   preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
                 },

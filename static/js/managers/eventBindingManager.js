@@ -64,7 +64,12 @@ export class EventBindingManager {
   bindFileUpload() {
     const fileInput = document.getElementById('fileInput');
     if (fileInput) {
-      fileInput.addEventListener('change', (e) => this.app.uploadFile(e));
+      // Remove any previous handler if present
+      if (this._fileInputHandler) {
+        fileInput.removeEventListener('change', this._fileInputHandler);
+      }
+      this._fileInputHandler = (e) => this.app.uploadFile(e);
+      fileInput.addEventListener('change', this._fileInputHandler);
     }
   }
 
@@ -72,19 +77,21 @@ export class EventBindingManager {
     const createCoverLetterBtn = document.getElementById('createCoverLetter');
     if (createCoverLetterBtn) {
       createCoverLetterBtn.addEventListener('click', () =>
-        this.app.coverLetterManager.createCoverLetter(),
+        this.app.managers.coverLetter.createCoverLetter(),
       );
     }
 
     const addTemplateBtn = document.getElementById('addTemplate');
     if (addTemplateBtn) {
-      addTemplateBtn.addEventListener('click', () => this.app.coverLetterManager.createTemplate());
+      addTemplateBtn.addEventListener('click', () =>
+        this.app.managers.coverLetter.createTemplate(),
+      );
     }
 
     const addNewTemplateBtn = document.getElementById('addNewTemplate');
     if (addNewTemplateBtn) {
       addNewTemplateBtn.addEventListener('click', () =>
-        this.app.coverLetterManager.createTemplate(),
+        this.app.managers.coverLetter.createTemplate(),
       );
     }
 
@@ -94,13 +101,13 @@ export class EventBindingManager {
     if (createCoverLetterFromTemplateBtn) {
       createCoverLetterFromTemplateBtn.addEventListener('click', () => {
         const defaultTemplate = Object.entries(
-          this.app.coverLetterManager.coverLetterTemplates,
+          this.app.managers.coverLetter.coverLetterTemplates,
         ).find(([, template]) => template.isDefault);
 
         if (defaultTemplate) {
-          this.app.coverLetterManager.createCoverLetterFromTemplate(defaultTemplate[0]);
+          this.app.managers.coverLetter.createCoverLetterFromTemplate(defaultTemplate[0]);
         } else {
-          this.app.coverLetterManager.createCoverLetter();
+          this.app.managers.coverLetter.createCoverLetter();
         }
       });
     }
@@ -108,14 +115,14 @@ export class EventBindingManager {
     const refreshAllCoverLettersBtn = document.getElementById('refreshAllCoverLetters');
     if (refreshAllCoverLettersBtn) {
       refreshAllCoverLettersBtn.addEventListener('click', () =>
-        this.app.coverLetterManager.refreshAllCoverLetters(),
+        this.app.managers.coverLetter.refreshAllCoverLetters(),
       );
     }
 
     const showPlaceholderPreviewBtn = document.getElementById('showPlaceholderPreview');
     if (showPlaceholderPreviewBtn) {
       showPlaceholderPreviewBtn.addEventListener('click', () =>
-        this.app.coverLetterManager.showPlaceholderPreview(),
+        this.app.managers.coverLetter.showPlaceholderPreview(),
       );
     }
 
@@ -161,11 +168,13 @@ export class EventBindingManager {
             this.app.profiles[newTitle] = {
               ...this.app.profiles[oldKey],
               name: newTitle,
+              profileTitle: newTitle, // Ensure profileTitle is set
             };
             delete this.app.profiles[oldKey];
             this.app.currentProfile = newTitle;
           } else {
             this.app.profiles[oldKey].name = newTitle;
+            this.app.profiles[oldKey].profileTitle = newTitle; // Ensure profileTitle is set
           }
           this.app.saveProfileData();
           this.app.populateProfileSelector();

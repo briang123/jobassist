@@ -85,7 +85,7 @@ export class ServerDataManager {
           if (importedData.profiles) {
             Object.entries(importedData.profiles).forEach(([profileName, profileData]) => {
               // Create each profile using the ProfileManager
-              this.app.profileManager.createProfile(
+              this.app.managers.profile.createProfile(
                 profileName,
                 profileData.personal || {},
                 profileData.experience || [],
@@ -99,8 +99,8 @@ export class ServerDataManager {
           this.app.currentProfile = importedData.currentProfile || null;
           this.app.data = importedData.sharedData || {};
           this.app.customFields = importedData.customFields || {};
-          this.app.coverLetterManager.setCoverLetters(importedData.coverLetters || {});
-          this.app.coverLetterManager.setCoverLetterTemplates(
+          this.app.managers.coverLetter.setCoverLetters(importedData.coverLetters || {});
+          this.app.managers.coverLetter.setCoverLetterTemplates(
             importedData.coverLetterTemplates || {},
           );
 
@@ -113,8 +113,8 @@ export class ServerDataManager {
           this.app.populateFields();
           this.app.populateProfileSelector();
           this.app.loadCustomFields();
-          this.app.coverLetterManager.renderCoverLetters();
-          this.app.coverLetterManager.renderCoverLetterTemplates();
+          this.app.managers.coverLetter.renderCoverLetters();
+          this.app.managers.coverLetter.renderCoverLetterTemplates();
           this.app.updateDataPreview();
           this.app.updateExportPreview();
           this.app.updateProfileStats();

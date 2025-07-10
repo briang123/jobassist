@@ -124,7 +124,7 @@ export class ResumeFileManager {
   }
 
   reimportResumeFile(filename) {
-    this.app.importManager.reimportResumeFile(filename);
+    this.app.managers.import.reimportResumeFile(filename);
   }
 
   deleteResumeFile(index) {
