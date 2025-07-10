@@ -246,9 +246,11 @@ class JobAutoFiller {
             const managerName = delegatedMethods[prop as string];
             if (managerName) {
               const manager = target.managers.getManager(managerName);
-              return function (...args: unknown[]) {
-                return callManagerMethod(manager, prop as string, args);
-              };
+              if (manager) {
+                return function (...args: unknown[]) {
+                  return callManagerMethod(manager, prop as string, args);
+                };
+              }
             }
           }
 
@@ -282,18 +284,24 @@ class JobAutoFiller {
         // For cover letters/templates, the first argument is 'coverletter' or 'template'
         if (args[0] === 'coverletter' || args[0] === 'template') {
           const manager = target.managers.getManager('coverLetter');
-          return callManagerMethod(manager, prop, args);
+          if (manager) {
+            return callManagerMethod(manager, prop, args);
+          }
         }
 
         // For custom fields, the first argument is 'customfield'
         if (args[0] === 'customfield') {
           const manager = target.managers.getManager('customFields');
-          return callManagerMethod(manager, prop, args);
+          if (manager) {
+            return callManagerMethod(manager, prop, args);
+          }
         }
 
         // Default to cover letter manager for other cases
         const manager = target.managers.getManager('coverLetter');
-        return callManagerMethod(manager, prop, args);
+        if (manager) {
+          return callManagerMethod(manager, prop, args);
+        }
       } catch (error) {
         console.error('Error in type-based delegator:', error);
         showToast('An error occurred while processing the request', 'error');
@@ -304,7 +312,7 @@ class JobAutoFiller {
   // Getter for profiles
   get profiles(): Record<string, ProfileData> {
     try {
-      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
       return profileManager ? profileManager.getProfiles() : {};
     } catch (error) {
       console.error('Error getting profiles:', error);
@@ -315,7 +323,7 @@ class JobAutoFiller {
   // Getter for current profile
   get currentProfile(): string | null {
     try {
-      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
       return profileManager ? profileManager.getCurrentProfile() : null;
     } catch (error) {
       console.error('Error getting current profile:', error);
@@ -326,7 +334,7 @@ class JobAutoFiller {
   // Setter for current profile
   set currentProfile(val: string) {
     try {
-      const profileManager = this.managers.getManager('profile') as ProfileManager;
+      const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
       if (profileManager) {
         profileManager.switchProfile(val);
       }
@@ -338,8 +346,12 @@ class JobAutoFiller {
   // Getter for custom fields
   get customFields(): Record<string, CustomField> {
     try {
-      const customFieldsManager = this.managers.getManager('customFields') as CustomFieldsManager;
-      return customFieldsManager ? customFieldsManager.getAllCustomFields() : {};
+      const customFieldsManager = this.managers.getManager(
+        'customFields',
+      ) as unknown as CustomFieldsManager;
+      return customFieldsManager
+        ? (customFieldsManager.getAllCustomFields() as Record<string, CustomField>)
+        : {};
     } catch (error) {
       console.error('Error getting custom fields:', error);
       return {};
@@ -349,8 +361,12 @@ class JobAutoFiller {
   // Getter for custom data
   get customData(): Record<string, string> {
     try {
-      const customFieldsManager = this.managers.getManager('customFields') as CustomFieldsManager;
-      return customFieldsManager ? customFieldsManager.getCustomFieldsData() : {};
+      const customFieldsManager = this.managers.getManager(
+        'customFields',
+      ) as unknown as CustomFieldsManager;
+      return customFieldsManager
+        ? (customFieldsManager.getCustomFieldsData() as Record<string, string>)
+        : {};
     } catch (error) {
       console.error('Error getting custom data:', error);
       return {};
@@ -360,8 +376,12 @@ class JobAutoFiller {
   // Getter for cover letters
   get coverLetters(): Record<string, CoverLetter> {
     try {
-      const coverLetterManager = this.managers.getManager('coverLetter') as CoverLetterManager;
-      return coverLetterManager ? coverLetterManager.getAllCoverLetters() : {};
+      const coverLetterManager = this.managers.getManager(
+        'coverLetter',
+      ) as unknown as CoverLetterManager;
+      return coverLetterManager
+        ? (coverLetterManager.getAllCoverLetters() as Record<string, CoverLetter>)
+        : {};
     } catch (error) {
       console.error('Error getting cover letters:', error);
       return {};
@@ -371,8 +391,12 @@ class JobAutoFiller {
   // Getter for cover letter templates
   get coverLetterTemplates(): Record<string, CoverLetter> {
     try {
-      const coverLetterManager = this.managers.getManager('coverLetter') as CoverLetterManager;
-      return coverLetterManager ? coverLetterManager.getAllCoverLetterTemplates() : {};
+      const coverLetterManager = this.managers.getManager(
+        'coverLetter',
+      ) as unknown as CoverLetterManager;
+      return coverLetterManager
+        ? (coverLetterManager.getAllCoverLetterTemplates() as Record<string, CoverLetter>)
+        : {};
     } catch (error) {
       console.error('Error getting cover letter templates:', error);
       return {};

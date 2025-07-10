@@ -707,12 +707,15 @@ export class ImportManager {
           suggestedName,
         );
         let counter = 1;
-        while (this.app['profiles'] && this.app['profiles'][uniqueName]) {
+        while (
+          this.app['profiles'] &&
+          (this.app['profiles'] as Record<string, unknown>)[uniqueName]
+        ) {
           uniqueName = `${suggestedName} (${counter})`;
           counter++;
         }
 
-        this.app['profiles'][uniqueName] = {
+        (this.app['profiles'] as Record<string, unknown>)[uniqueName] = {
           name: uniqueName,
           personal: ensureObject(this._pendingExtractedData['personal']),
           experience: ensureArray(this._pendingExtractedData['experience']),
@@ -721,19 +724,24 @@ export class ImportManager {
           professionalSummary: this._pendingExtractedData['professionalSummary'] || '',
           createdAt: getCurrentIsoTimestamp(),
           lastModified: getCurrentIsoTimestamp(),
-        } as ProfileData;
-        this.app.currentProfile = uniqueName;
-        if (this.app.managers && this.app.managers.profile) {
-          this.app.managers.profile.saveToLocalStorage();
+        };
+        this.app['currentProfile'] = uniqueName;
+        if (this.app['managers'] && (this.app['managers'] as Record<string, unknown>)['profile']) {
+          (
+            (this.app['managers'] as Record<string, unknown>)['profile'] as any
+          ).saveToLocalStorage();
         }
-        if (this.app.managers && this.app.managers.uiUpdate) {
-          this.app.managers.uiUpdate.populateProfileSelector();
+        if (this.app['managers'] && (this.app['managers'] as Record<string, unknown>)['uiUpdate']) {
+          (
+            (this.app['managers'] as Record<string, unknown>)['uiUpdate'] as any
+          ).populateProfileSelector();
         }
-        this.app.data.personal = ensureObject(this._pendingExtractedData.personal);
-        this.app.data.experience = ensureArray(this._pendingExtractedData.experience);
-        this.app.data.education = ensureArray(this._pendingExtractedData.education);
-        this.app.data.skills = ensureObject(this._pendingExtractedData.skills);
-        this.app.data.professionalSummary = this._pendingExtractedData.professionalSummary || '';
+        this.app['data']['personal'] = ensureObject(this._pendingExtractedData['personal']);
+        this.app['data']['experience'] = ensureArray(this._pendingExtractedData['experience']);
+        this.app['data']['education'] = ensureArray(this._pendingExtractedData['education']);
+        this.app['data']['skills'] = ensureObject(this._pendingExtractedData['skills']);
+        this.app['data']['professionalSummary'] =
+          this._pendingExtractedData['professionalSummary'] || '';
         this.applyExtractedResumeData(this._pendingExtractedData);
         showToast(
           `Added resume as new profile and applied extracted data: ${uniqueName}`,
