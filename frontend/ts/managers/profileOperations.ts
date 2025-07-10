@@ -1,7 +1,7 @@
-// ProfileOperations module for handling profile CRUD operations
+// Profile operations for the app
 
-import { showToast } from '../utils/ui.js';
-import { autoCleanAllSkills } from '../sections/skills.js';
+import { autoCleanAllSkills } from '@sections/skills';
+import { showToast } from '@utils/ui';
 
 export class ProfileOperations {
   private app: any;

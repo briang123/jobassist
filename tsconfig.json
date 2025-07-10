@@ -39,27 +39,27 @@
         "*"
       ],
       "@utils/*": [
-        "js/utils/*"
+        "ts/utils/*"
       ],
       "@managers/*": [
-        "js/managers/*"
+        "ts/managers/*"
       ],
       "@sections/*": [
-        "js/sections/*"
+        "ts/sections/*"
       ],
-      "@types/*": [
+      "@app-types/*": [
         "types/*"
       ]
     }
   },
   "include": [
-    "frontend/js/**/*.ts",
+    "frontend/ts/**/*.ts",
     "frontend/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",
     "dist",
     "backend",
-    "frontend/js/**/*.js"
+    "frontend/ts/**/*.js"
   ]
 }

@@ -1,7 +1,4 @@
-// UI utility functions for JobAutoFiller
-
-import { getCurrentIsoTimestamp } from './utils.js';
-import type { ToastType, ElementSelector } from '../../types/dom';
+// UI utility functions for the app
 
 // Bootstrap Toast type declaration
 declare global {

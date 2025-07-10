@@ -1,7 +1,6 @@
 // General utility functions for the app
 
-import type { PersonalInfo, ExtractedData } from '../../types/data';
-import type { ElementSelector, QueryResult } from '../../types/dom';
+import type { ExtractedData } from '@app-types/data';
 
 /**
  * Get a profile title from extracted data, or use a fallback.

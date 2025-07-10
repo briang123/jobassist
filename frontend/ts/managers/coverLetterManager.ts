@@ -1,7 +1,9 @@
-import { getCurrentIsoTimestamp } from '../utils/utils.js';
-import { showToast } from '../utils/ui.js';
-import { PlaceholderAutocomplete } from '../utils/autocomplete.js';
-import type { PersonalInfo, Experience, SkillsData } from '../../types/data.js';
+// Cover letter manager for the app
+
+import type { Experience, PersonalInfo, SkillsData } from '@app-types/data';
+import { PlaceholderAutocomplete } from '@utils/autocomplete';
+import { showToast } from '@utils/ui';
+import { getCurrentIsoTimestamp } from '@utils/utils';
 
 interface CoverLetter {
   name: string;
@@ -55,17 +57,7 @@ export class CoverLetterManager {
     this.coverLetterTemplates = {};
     this.autocomplete = new PlaceholderAutocomplete(this as any);
     this.loadFromLocalStorage();
-    // MIGRATION: Ensure all templates use placeholders
-    let changed = false;
-    Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
-      if (!this.hasPlaceholders(template.content)) {
-        this.coverLetterTemplates[id].content = this.restorePlaceholders(template.content);
-        changed = true;
-      }
-    });
-    if (changed) {
-      this.saveToLocalStorage();
-    }
+    this.migrateTemplates();
   }
 
   loadFromLocalStorage(): void {
@@ -175,8 +167,11 @@ export class CoverLetterManager {
 
     // Defer expensive placeholder replacement to improve performance
     setTimeout(() => {
-      this.coverLetters[letterId].valueContent = this.replacePlaceholders(placeholderContent);
-      this.saveToLocalStorage();
+      const letter = this.coverLetters[letterId];
+      if (letter) {
+        letter.valueContent = this.replacePlaceholders(placeholderContent);
+        this.saveToLocalStorage();
+      }
     }, 0);
 
     // Open the new cover letter in the modal for editing
@@ -221,12 +216,14 @@ export class CoverLetterManager {
       return;
     }
 
-    this.coverLetters[letterId].name = newName.trim();
-    this.coverLetters[letterId].lastModified = getCurrentIsoTimestamp();
-    this.saveToLocalStorage();
-    this.renderCoverLetters();
-
-    showToast('Cover letter name updated!', 'success');
+    const letter = this.coverLetters[letterId];
+    if (letter) {
+      letter.name = newName.trim();
+      letter.lastModified = getCurrentIsoTimestamp();
+      this.saveToLocalStorage();
+      this.renderCoverLetters();
+      showToast('Cover letter name updated!', 'success');
+    }
   }
 
   saveAsTemplate(letterId: string): void {
@@ -1395,5 +1392,22 @@ Best regards,
 
   populateTemplateOptions(): void {
     // Populate template options
+  }
+
+  migrateTemplates(): void {
+    // MIGRATION: Ensure all templates use placeholders
+    let changed = false;
+    Object.entries(this.coverLetterTemplates).forEach(([id, template]) => {
+      if (!this.hasPlaceholders(template.content)) {
+        const templateObj = this.coverLetterTemplates[id];
+        if (templateObj) {
+          templateObj.content = this.restorePlaceholders(template.content);
+          changed = true;
+        }
+      }
+    });
+    if (changed) {
+      this.saveToLocalStorage();
+    }
   }
 }

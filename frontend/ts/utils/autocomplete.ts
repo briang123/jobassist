@@ -1,7 +1,6 @@
-// Autocomplete utility for placeholder suggestions
+// Autocomplete functionality for the app
 
-import type { CoverLetterManager } from '../../types/managers';
-import type { HTMLTextAreaElementType, HTMLDivElementType } from '../../types/dom';
+import type { CoverLetterManager } from '@app-types/managers';
 
 export class PlaceholderAutocomplete {
   private coverLetterManager: CoverLetterManager;
@@ -300,7 +299,9 @@ export class PlaceholderAutocomplete {
 
     if (match) {
       const partialPlaceholder = match[1];
-      this.showPlaceholderAutocomplete(templateId, partialPlaceholder, textarea, cursorPos);
+      if (partialPlaceholder !== undefined) {
+        this.showPlaceholderAutocomplete(templateId, partialPlaceholder, textarea, cursorPos);
+      }
     } else {
       this.hidePlaceholderAutocomplete(templateId);
     }

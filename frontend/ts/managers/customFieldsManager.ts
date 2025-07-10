@@ -1,8 +1,7 @@
-// CustomFieldsManager module for handling all custom fields management logic
+// Custom fields manager for the app
 
-import { getCurrentIsoTimestamp } from '../utils/utils.js';
-import { showToast } from '../utils/ui.js';
-import type { CustomField } from '../../types/data.js';
+import { showToast } from '@utils/ui';
+import { getCurrentIsoTimestamp } from '@utils/utils';
 
 interface CustomFieldData {
   name: string;
@@ -123,12 +122,17 @@ export class CustomFieldsManager {
     }
 
     // Swap with previous entry
-    const temp = fieldEntries[currentIndex];
-    fieldEntries[currentIndex] = fieldEntries[currentIndex - 1];
-    fieldEntries[currentIndex - 1] = temp;
+    const currentEntry = fieldEntries[currentIndex];
+    const previousEntry = fieldEntries[currentIndex - 1];
 
-    this.reorderFieldsFromEntries(fieldEntries);
-    return true;
+    if (currentEntry && previousEntry) {
+      fieldEntries[currentIndex] = previousEntry;
+      fieldEntries[currentIndex - 1] = currentEntry;
+      this.reorderFieldsFromEntries(fieldEntries);
+      return true;
+    }
+
+    return false;
   }
 
   /**
@@ -145,12 +149,17 @@ export class CustomFieldsManager {
     }
 
     // Swap with next entry
-    const temp = fieldEntries[currentIndex];
-    fieldEntries[currentIndex] = fieldEntries[currentIndex + 1];
-    fieldEntries[currentIndex + 1] = temp;
+    const currentEntry = fieldEntries[currentIndex];
+    const nextEntry = fieldEntries[currentIndex + 1];
 
-    this.reorderFieldsFromEntries(fieldEntries);
-    return true;
+    if (currentEntry && nextEntry) {
+      fieldEntries[currentIndex] = nextEntry;
+      fieldEntries[currentIndex + 1] = currentEntry;
+      this.reorderFieldsFromEntries(fieldEntries);
+      return true;
+    }
+
+    return false;
   }
 
   /**
@@ -210,7 +219,10 @@ export class CustomFieldsManager {
     Object.keys(this.customFields).forEach((fieldId) => {
       const element = document.getElementById(`custom_${fieldId}`) as HTMLInputElement | null;
       if (element) {
-        this.customFields[fieldId].value = element.value || '';
+        const field = this.customFields[fieldId];
+        if (field) {
+          field.value = element.value || '';
+        }
       }
     });
     this.saveToLocalStorage();
@@ -225,7 +237,10 @@ export class CustomFieldsManager {
     Object.keys(this.customFields).forEach((fieldId) => {
       const element = document.getElementById(`custom_${fieldId}`) as HTMLInputElement | null;
       if (element) {
-        element.value = this.customFields[fieldId].value || '';
+        const field = this.customFields[fieldId];
+        if (field) {
+          element.value = field.value || '';
+        }
       }
     });
   }
@@ -467,12 +482,13 @@ export class CustomFieldsManager {
     }
 
     // Update field data
-    this.customFields[this.currentEditingField].name = nameInput.value.trim();
-    this.customFields[this.currentEditingField].description = descriptionInput
-      ? descriptionInput.value.trim()
-      : '';
-    this.customFields[this.currentEditingField].value = valueInput ? valueInput.value : '';
-    this.customFields[this.currentEditingField].lastModified = getCurrentIsoTimestamp();
+    const field = this.customFields[this.currentEditingField];
+    if (field) {
+      field.name = nameInput.value.trim();
+      field.description = descriptionInput ? descriptionInput.value.trim() : '';
+      field.value = valueInput ? valueInput.value : '';
+      field.lastModified = getCurrentIsoTimestamp();
+    }
 
     this.saveToLocalStorage();
     this.renderCustomFields();
@@ -556,9 +572,12 @@ export class CustomFieldsManager {
     if (nameInput) {
       nameInput.addEventListener('input', () => {
         if (this.currentEditingField && nameInput.value.trim()) {
-          this.customFields[this.currentEditingField].name = nameInput.value.trim();
-          this.customFields[this.currentEditingField].lastModified = getCurrentIsoTimestamp();
-          this.saveToLocalStorage();
+          const field = this.customFields[this.currentEditingField];
+          if (field) {
+            field.name = nameInput.value.trim();
+            field.lastModified = getCurrentIsoTimestamp();
+            this.saveToLocalStorage();
+          }
         }
       });
     }
@@ -566,9 +585,12 @@ export class CustomFieldsManager {
     if (descriptionInput) {
       descriptionInput.addEventListener('input', () => {
         if (this.currentEditingField) {
-          this.customFields[this.currentEditingField].description = descriptionInput.value.trim();
-          this.customFields[this.currentEditingField].lastModified = getCurrentIsoTimestamp();
-          this.saveToLocalStorage();
+          const field = this.customFields[this.currentEditingField];
+          if (field) {
+            field.description = descriptionInput.value.trim();
+            field.lastModified = getCurrentIsoTimestamp();
+            this.saveToLocalStorage();
+          }
         }
       });
     }
@@ -576,9 +598,12 @@ export class CustomFieldsManager {
     if (valueInput) {
       valueInput.addEventListener('input', () => {
         if (this.currentEditingField) {
-          this.customFields[this.currentEditingField].value = valueInput.value;
-          this.customFields[this.currentEditingField].lastModified = getCurrentIsoTimestamp();
-          this.saveToLocalStorage();
+          const field = this.customFields[this.currentEditingField];
+          if (field) {
+            field.value = valueInput.value;
+            field.lastModified = getCurrentIsoTimestamp();
+            this.saveToLocalStorage();
+          }
         }
       });
     }

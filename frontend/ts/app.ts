@@ -369,8 +369,8 @@ class JobAutoFiller {
       addCopyButtonsToTextareas(copyToClipboard);
 
       // Add initial experience and education entries if none exist
-      addInitialExperience(this);
-      addInitialEducation(this);
+      addInitialExperience(this as any);
+      addInitialEducation(this as any);
 
       this.isInitializing = false;
       showToast('Application initialized successfully!', 'success');

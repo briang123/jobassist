@@ -1,13 +1,6 @@
-// Section-specific global handlers for HTML onclick handlers
-// These functions are attached to window.app for use in HTML templates
+// Section handlers for the app
 
-import {
-  addSkillCategory,
-  moveSkillCategoryDown,
-  moveSkillCategoryUp,
-  removeSkillCategory,
-} from '../sections/skills.js';
-
+import { addEducationEntry, removeEducationEntry } from '@sections/education';
 import {
   addExperienceEntry,
   moveExperienceDown,
@@ -15,9 +8,13 @@ import {
   removeExperienceEntry,
   renderExperienceEntries,
   toggleCurrentJob,
-} from '../sections/experience.js';
-
-import { addEducationEntry, removeEducationEntry } from '../sections/education.js';
+} from '@sections/experience';
+import {
+  addSkillCategory,
+  moveSkillCategoryDown,
+  moveSkillCategoryUp,
+  removeSkillCategory,
+} from '@sections/skills';
 
 // Type declarations for the global app instance
 declare global {

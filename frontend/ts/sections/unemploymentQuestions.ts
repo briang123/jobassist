@@ -1,5 +1,7 @@
-import { UnemploymentData } from '../../types/data.js';
-import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from '../utils/constants.js';
+// Unemployment questions section handler
+
+import { UnemploymentData } from '@app-types/data';
+import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from '@utils/constants';
 
 // Type definitions for unemployment questions
 interface UnemploymentCategoryData {
@@ -67,6 +69,9 @@ export class UnemploymentQuestionsManager {
               | HTMLSelectElement
               | null;
             if (element) {
+              if (!collectedData[category]) {
+                collectedData[category] = {};
+              }
               collectedData[category][fieldId] = element.value || '';
             }
           });

@@ -1,7 +1,8 @@
-// Personal Information Management Module
-import { PersonalInfo } from '../../types/data.js';
-import { PERSONAL_FIELD_IDS } from '../utils/constants.js';
-import { getFieldValue, populateFieldsFromObject } from '../utils/utils.js';
+// Personal information section handler
+
+import { PersonalInfo } from '@app-types/data';
+import { PERSONAL_FIELD_IDS } from '@utils/constants';
+import { getFieldValue, populateFieldsFromObject } from '@utils/utils';
 
 /**
  * Personal Information Manager

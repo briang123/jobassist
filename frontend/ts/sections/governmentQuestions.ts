@@ -1,5 +1,7 @@
-import { GovernmentData } from '../../types/data.js';
-import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '../utils/constants.js';
+// Government questions section handler
+
+import { GovernmentData } from '@app-types/data';
+import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '@utils/constants';
 
 // Type definitions for government questions
 interface GovernmentCategoryData {
@@ -67,6 +69,9 @@ export class GovernmentQuestionsManager {
               | HTMLSelectElement
               | null;
             if (element) {
+              if (!collectedData[category]) {
+                collectedData[category] = {};
+              }
               collectedData[category][fieldId] = element.value || '';
             }
           });

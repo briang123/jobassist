@@ -1,5 +1,6 @@
-import { showToast } from '../utils/ui.js';
-import type { EventHandler } from '../../types/events.js';
+// Event binding manager for the app
+
+import type { EventHandler } from '@app-types/events';
 
 export class EventBindingManager {
   private app: any;

@@ -1,5 +1,5 @@
-import { getCurrentIsoTimestamp } from '../utils/utils.js';
 import { showToast } from '../utils/ui.js';
+import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
 interface ServerFile {
   name: string;
@@ -88,7 +88,10 @@ export class ServerDataManager {
           if (selection) {
             const fileIndex = parseInt(selection) - 1;
             if (fileIndex >= 0 && fileIndex < data.files.length) {
-              this.loadSpecificFile(data.files[fileIndex].name);
+              const selectedFile = data.files[fileIndex];
+              if (selectedFile) {
+                this.loadSpecificFile(selectedFile.name);
+              }
             }
           }
         } else {

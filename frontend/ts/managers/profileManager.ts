@@ -1,13 +1,7 @@
-// ProfileManager module for handling all profile management logic
+// Profile manager for the app
 
-import { getCurrentIsoTimestamp } from '../utils/utils.js';
-import type {
-  ProfileData,
-  PersonalInfo,
-  Experience,
-  Education,
-  SkillsData,
-} from '../../types/data.js';
+import type { Education, Experience, PersonalInfo, SkillsData } from '@app-types/data';
+import { getCurrentIsoTimestamp } from '@utils/utils';
 
 interface Profile {
   name: string;
@@ -18,7 +12,8 @@ interface Profile {
   professionalSummary: string;
   createdAt: string;
   lastModified: string;
-  resumeFiles?: string[];
+  resumeFiles?: any[];
+  description?: string;
 }
 
 export class ProfileManager {

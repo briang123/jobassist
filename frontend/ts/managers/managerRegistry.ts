@@ -1,4 +1,6 @@
-import type { Manager } from '../../types/managers.js';
+// Manager registry for the app
+
+import type { Manager } from '@app-types/managers';
 
 export class ManagerRegistry {
   private app: any;

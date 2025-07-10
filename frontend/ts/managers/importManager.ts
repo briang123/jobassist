@@ -1,10 +1,11 @@
-import { getCurrentIsoTimestamp, getProfileTitleFromExtractedData } from '../utils/utils.js';
-import { PERSONAL_FIELD_IDS } from '../utils/constants.js';
-import { showToast } from '../utils/ui.js';
-import { renderExperienceEntries } from '../sections/experience.js';
-import { renderEducationEntries } from '../sections/education.js';
-import { renderSkillsEntries, autoCleanAllSkills } from '../sections/skills.js';
-import type { PersonalInfo, Experience, Education, SkillsData } from '../../types/data.js';
+// Import manager for the app
+
+import type { Education, Experience, PersonalInfo, SkillsData } from '@app-types/data';
+import { renderEducationEntries } from '@sections/education';
+import { renderExperienceEntries } from '@sections/experience';
+import { autoCleanAllSkills, renderSkillsEntries } from '@sections/skills';
+import { showToast } from '@utils/ui';
+import { getCurrentIsoTimestamp, getProfileTitleFromExtractedData } from '@utils/utils';
 
 interface ExtractedData {
   personal?: PersonalInfo;
@@ -129,7 +130,7 @@ export class ImportManager {
               professionalSummary: data.data.professionalSummary || '',
               createdAt: getCurrentIsoTimestamp(),
               lastModified: getCurrentIsoTimestamp(),
-            };
+            } as ProfileData;
             this.app.currentProfile = uniqueName;
             // Persist current profile to localStorage
             if (this.app.managers && this.app.managers.profile) {

@@ -1,14 +1,15 @@
-import { getCurrentIsoTimestamp } from '../utils/utils.js';
-import { showToast } from '../utils/ui.js';
+// Data import/export manager for the app
+
 import type {
-  ProfileData,
-  PersonalInfo,
-  Experience,
   Education,
-  SkillsData,
+  Experience,
   GovernmentData,
+  PersonalInfo,
+  SkillsData,
   UnemploymentData,
-} from '../../types/data.js';
+} from '@app-types/data';
+import { showToast } from '@utils/ui';
+import { getCurrentIsoTimestamp } from '@utils/utils';
 
 interface ImportData {
   profiles?: Record<string, any>;

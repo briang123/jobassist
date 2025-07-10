@@ -1,13 +1,15 @@
-import { getCurrentIsoTimestamp, isCheckedById, isCheckedInArray } from '../utils/utils.js';
-import { showToast } from '../utils/ui.js';
+// Export manager for the app
+
 import type {
-  PersonalInfo,
-  Experience,
   Education,
-  SkillsData,
+  Experience,
   GovernmentData,
+  PersonalInfo,
+  SkillsData,
   UnemploymentData,
-} from '../../types/data.js';
+} from '@app-types/data';
+import { showToast } from '@utils/ui';
+import { getCurrentIsoTimestamp, isCheckedById, isCheckedInArray } from '@utils/utils';
 
 interface ExportOptions {
   personal: boolean;
@@ -130,10 +132,25 @@ export class ExportManager {
           : {},
         exportedAt: getCurrentIsoTimestamp(),
       };
-      if (exportOptions.education) dataToExport.sharedData!.education = this.app.data.education;
-      if (exportOptions.government) dataToExport.sharedData!.government = this.app.data.government;
-      if (exportOptions.unemployment)
-        dataToExport.sharedData!.unemployment = this.app.data.unemployment;
+      if (exportOptions.education && this.app.data.education) {
+        dataToExport.education = this.app.data.education;
+      }
+      if (exportOptions.government && this.app.data.government) {
+        dataToExport.government = this.app.data.government;
+      }
+      if (exportOptions.unemployment && this.app.data.unemployment) {
+        dataToExport.unemployment = this.app.data.unemployment;
+      }
+      if (exportOptions.customFields && this.app.customFields) {
+        dataToExport.customFields = this.app.customFields;
+      }
+      if (exportOptions.coverLetters && this.app.managers?.coverLetter) {
+        dataToExport.coverLetters = this.app.managers.coverLetter.getAllCoverLetters();
+      }
+      if (exportOptions.templates && this.app.managers?.coverLetter) {
+        dataToExport.coverLetterTemplates =
+          this.app.managers.coverLetter.getAllCoverLetterTemplates();
+      }
     } else {
       // Export selected profiles only
       const selectedProfilesData: Record<string, any> = {};

@@ -1,8 +1,8 @@
 // Education management module
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
-import { Education } from '../../types/data.js';
-import { showToast } from '../utils/ui.js';
+import { Education } from '@app-types/data';
+import { showToast } from '@utils/ui';
 
 // Type for the app instance
 type AppInstance = {
@@ -15,7 +15,13 @@ type AppInstance = {
   applyExtractedData: (section: string) => void;
 };
 
-export function addInitialEducation(app: AppInstance): void {
+type MinimalEducationAppInstance = {
+  data: {
+    education?: Education[];
+  };
+};
+
+export function addInitialEducation(app: MinimalEducationAppInstance): void {
   try {
     const container = document.getElementById('educationContainer');
     if (!container || container.children.length > 0) return;
@@ -25,7 +31,7 @@ export function addInitialEducation(app: AppInstance): void {
   }
 }
 
-export function addEducationEntry(app: AppInstance): void {
+export function addEducationEntry(app: MinimalEducationAppInstance): void {
   try {
     const container = document.getElementById('educationContainer');
     if (!container) return;

@@ -1,8 +1,8 @@
 // Skills management module
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
-import { SkillsData } from '../../types/data.js';
-import { showToast } from '../utils/ui.js';
+import { SkillsData } from '@app-types/data';
+import { showToast } from '@utils/ui';
 
 // Type for the app instance
 type AppInstance = {

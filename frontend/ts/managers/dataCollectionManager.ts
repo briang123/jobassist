@@ -1,15 +1,8 @@
-import { getFieldValue } from '../utils/utils.js';
-import { collectExperienceData } from '../sections/experience.js';
-import { collectSkillsData } from '../sections/skills.js';
-import type {
-  ProfileData,
-  PersonalInfo,
-  Experience,
-  Education,
-  SkillsData,
-  GovernmentData,
-  UnemploymentData,
-} from '../../types/data.js';
+// Data collection manager for the app
+
+import { collectExperienceData } from '@sections/experience';
+import { collectSkillsData } from '@sections/skills';
+import { getFieldValue } from '@utils/utils';
 
 interface EducationEntry {
   degree: string;

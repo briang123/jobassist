@@ -1,7 +1,7 @@
 // Experience management module for JobAutoFiller
 
-import { Experience } from '../../types/data.js';
-import { showToast } from '../utils/ui.js';
+import { Experience } from '@app-types/data';
+import { showToast } from '@utils/ui';
 
 // Type for the app instance
 type AppInstance = {
@@ -13,11 +13,18 @@ type AppInstance = {
   copyToClipboard?: (element: HTMLElement) => void;
 };
 
+type MinimalAppInstance = {
+  data: {
+    experience?: Experience[];
+  };
+  copyToClipboard?: (element: HTMLElement) => void;
+};
+
 /**
  * Add a new experience entry to the DOM and update state.
  * @param appInstance - The JobAutoFiller instance
  */
-export function addExperienceEntry(appInstance: AppInstance): void {
+export function addExperienceEntry(appInstance: MinimalAppInstance): void {
   try {
     const container = document.getElementById('experienceContainer');
     if (!container) return;
@@ -79,7 +86,7 @@ export function addExperienceEntry(appInstance: AppInstance): void {
     `;
 
     container.appendChild(entryDiv);
-    updateMoveButtons(appInstance);
+    updateMoveButtons(appInstance as AppInstance);
 
     // Attach event listeners for the new entry
     const moveUpBtn = entryDiv.querySelector('.move-up') as HTMLButtonElement;
@@ -89,17 +96,23 @@ export function addExperienceEntry(appInstance: AppInstance): void {
     const copyDescriptionBtn = entryDiv.querySelector('.copy-description') as HTMLButtonElement;
 
     if (moveUpBtn) {
-      moveUpBtn.addEventListener('click', () => moveExperienceUp(appInstance, entryDiv));
+      moveUpBtn.addEventListener('click', () =>
+        moveExperienceUp(appInstance as AppInstance, entryDiv),
+      );
     }
     if (moveDownBtn) {
-      moveDownBtn.addEventListener('click', () => moveExperienceDown(appInstance, entryDiv));
+      moveDownBtn.addEventListener('click', () =>
+        moveExperienceDown(appInstance as AppInstance, entryDiv),
+      );
     }
     if (removeBtn) {
-      removeBtn.addEventListener('click', () => removeExperienceEntry(appInstance, entryDiv));
+      removeBtn.addEventListener('click', () =>
+        removeExperienceEntry(appInstance as AppInstance, entryDiv),
+      );
     }
     if (currentJobCheckbox) {
       currentJobCheckbox.addEventListener('change', (e) =>
-        toggleCurrentJob(appInstance, e.target as HTMLInputElement),
+        toggleCurrentJob(appInstance as AppInstance, e.target as HTMLInputElement),
       );
     }
     if (copyDescriptionBtn) {
@@ -226,7 +239,7 @@ export function renderExperienceEntries(appInstance: AppInstance): void {
 
     if (appInstance.data.experience && appInstance.data.experience.length > 0) {
       appInstance.data.experience.forEach((exp: Experience) => {
-        addExperienceEntry(appInstance);
+        addExperienceEntry(appInstance as MinimalAppInstance);
         const lastEntry = container.lastElementChild as HTMLElement;
         if (lastEntry) {
           const jobTitleInput = lastEntry.querySelector('.job-title') as HTMLInputElement;
@@ -251,7 +264,7 @@ export function renderExperienceEntries(appInstance: AppInstance): void {
         }
       });
     } else {
-      addExperienceEntry(appInstance);
+      addExperienceEntry(appInstance as MinimalAppInstance);
     }
 
     updateMoveButtons(appInstance);
@@ -264,7 +277,7 @@ export function renderExperienceEntries(appInstance: AppInstance): void {
 /**
  * Add initial experience entry if none exists.
  */
-export function addInitialExperience(appInstance: AppInstance): void {
+export function addInitialExperience(appInstance: MinimalAppInstance): void {
   try {
     const container = document.getElementById('experienceContainer');
     if (!container || container.children.length > 0) return;
