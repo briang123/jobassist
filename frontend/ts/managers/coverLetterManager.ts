@@ -139,11 +139,15 @@ export class CoverLetterManager {
     // Always store both contents
     const letterId = 'letter_' + Date.now();
     this.coverLetters[letterId] = {
+      id: letterId,
       name: name,
-      placeholderContent: placeholderContent,
+      content: placeholderContent || '',
+      placeholderContent: placeholderContent || '',
       valueContent: '', // Defer placeholder replacement
       createdAt: getCurrentIsoTimestamp(),
+      updatedAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
+      isTemplate: false,
     };
 
     this.saveToLocalStorage();
@@ -153,7 +157,7 @@ export class CoverLetterManager {
     setTimeout(() => {
       const letter = this.coverLetters[letterId];
       if (letter) {
-        letter.valueContent = this.replacePlaceholders(placeholderContent);
+        letter.valueContent = this.replacePlaceholders(letter.placeholderContent || '');
         this.saveToLocalStorage();
       }
     }, 0);
@@ -173,9 +177,15 @@ export class CoverLetterManager {
     const newLetterId = 'letter_' + Date.now();
     this.coverLetters[newLetterId] = {
       ...originalLetter,
-      name: `${originalLetter.name} (Copy)`,
+      id: newLetterId,
+      name: `${originalLetter.name} (Copy)` || '',
       createdAt: getCurrentIsoTimestamp(),
+      updatedAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
+      isTemplate: false,
+      content: originalLetter.placeholderContent || originalLetter.content || '',
+      placeholderContent: originalLetter.placeholderContent || '',
+      valueContent: originalLetter.valueContent || '',
     };
 
     this.saveToLocalStorage();
@@ -222,10 +232,13 @@ export class CoverLetterManager {
     const templateId = 'template_' + Date.now();
     // Always store with placeholders
     this.coverLetterTemplates[templateId] = {
+      id: templateId,
       name: templateName.trim(),
-      content: this.restorePlaceholders(letter.placeholderContent),
+      content: this.restorePlaceholders(letter.placeholderContent || ''),
       createdAt: getCurrentIsoTimestamp(),
+      updatedAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
+      isTemplate: true,
     };
 
     this.saveToLocalStorage();
@@ -648,6 +661,7 @@ ${profileData.personal?.phone || '[Your Phone]'}`;
   createSmartTemplate(): void {
     const templateId = 'template_' + Date.now();
     this.coverLetterTemplates[templateId] = {
+      id: templateId,
       name: 'Smart Template',
       content: `Dear Hiring Manager,
 
@@ -666,9 +680,9 @@ Best regards,
 {{personal.email}}
 {{personal.phone}}`,
       createdAt: getCurrentIsoTimestamp(),
+      updatedAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
-      isDefault: true,
-      description: 'A smart template that adapts to job requirements',
+      isTemplate: true,
     };
 
     this.saveToLocalStorage();
@@ -860,11 +874,15 @@ Best regards,
 
     const letterId = 'letter_' + Date.now();
     this.coverLetters[letterId] = {
+      id: letterId,
       name: `Cover Letter for ${jobTitle} at ${companyName}`,
-      placeholderContent: this.restorePlaceholders(dynamicContent),
-      valueContent: dynamicContent,
+      content: dynamicContent || '',
+      placeholderContent: dynamicContent || '',
+      valueContent: '',
       createdAt: getCurrentIsoTimestamp(),
+      updatedAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
+      isTemplate: false,
     };
 
     this.saveToLocalStorage();
@@ -883,7 +901,7 @@ Best regards,
     if (!letter) return;
 
     // Update the value content with current data
-    letter.valueContent = this.replacePlaceholders(letter.placeholderContent);
+    letter.valueContent = this.replacePlaceholders(letter.placeholderContent || '');
     letter.lastModified = getCurrentIsoTimestamp();
 
     this.saveToLocalStorage();
@@ -972,11 +990,15 @@ Best regards,
 
     const letterId = 'letter_' + Date.now();
     this.coverLetters[letterId] = {
+      id: letterId,
       name: `Cover Letter from ${template.name}`,
-      placeholderContent: template.content,
-      valueContent: this.replacePlaceholders(template.content),
+      content: template.content || '',
+      placeholderContent: template.content || '',
+      valueContent: '',
       createdAt: getCurrentIsoTimestamp(),
+      updatedAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
+      isTemplate: false,
     };
 
     this.saveToLocalStorage();
@@ -1115,7 +1137,8 @@ Best regards,
     const letter = this.coverLetters[letterId];
     if (!letter) return;
 
-    const content = letter.valueContent || this.replacePlaceholders(letter.placeholderContent);
+    const content =
+      letter.valueContent || this.replacePlaceholders(letter.placeholderContent || '');
     const filename = `${letter.name.replace(/[^a-zA-Z0-9]/g, '_')}.${format}`;
 
     if (format === 'txt') {
@@ -1179,11 +1202,14 @@ Best regards,
 
     const templateId = 'template_' + Date.now();
     this.coverLetterTemplates[templateId] = {
+      id: templateId,
       name: templateName.trim(),
       content:
         'Dear Hiring Manager,\n\n[Your cover letter content here]\n\nBest regards,\n[Your Name]',
       createdAt: getCurrentIsoTimestamp(),
+      updatedAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
+      isTemplate: true,
     };
 
     this.saveToLocalStorage();
@@ -1268,8 +1294,8 @@ Best regards,
     if (titleInput && contentTextarea) {
       titleInput.value = letter.name;
       contentTextarea.value = isTemplate
-        ? (letter as CoverLetterTemplate).content
-        : (letter as CoverLetter).placeholderContent;
+        ? (letter as CoverLetterTemplate).content || ''
+        : (letter as CoverLetter).placeholderContent || '';
 
       // Store the item ID and type for saving
       (modal as any).dataset.itemId = letterId;
@@ -1284,7 +1310,8 @@ Best regards,
     const letter = this.coverLetters[letterId];
     if (!letter) return;
 
-    const content = letter.valueContent || this.replacePlaceholders(letter.placeholderContent);
+    const content =
+      letter.valueContent || this.replacePlaceholders(letter.placeholderContent || '');
 
     const modal = document.getElementById('coverLetterPreviewModal') as HTMLElement;
     if (modal) {
@@ -1367,7 +1394,9 @@ Best regards,
           ...template,
           name: `${template.name} (Copy)`,
           createdAt: getCurrentIsoTimestamp(),
+          updatedAt: getCurrentIsoTimestamp(),
           lastModified: getCurrentIsoTimestamp(),
+          isTemplate: true,
         };
         this.saveToLocalStorage();
         this.renderCoverLetterTemplates();

@@ -15,29 +15,27 @@ import {
   addInitialEducation,
   addInitialExperience,
   copyToClipboard,
+  CoverLetterManager,
+  CustomFieldsManager,
+  CustomPlaceholderManager,
+  DataCollectionManager,
+  DataImportExportManager,
+  EventBindingManager,
+  ExportManager,
+  GovernmentQuestionsManager,
+  ImportManager,
   initializeBackToTop,
   initializeResponsiveNavigation,
   ManagerRegistry,
+  PersonalInfoManager,
+  ProfileManager,
+  ProfileOperations,
+  ServerDataManager,
   showToast,
+  UIUpdateCoordinator,
+  UIUpdateManager,
+  UnemploymentQuestionsManager,
 } from './index';
-
-// Import all manager classes
-import { CoverLetterManager } from './managers/coverLetterManager';
-import { CustomFieldsManager } from './managers/customFieldsManager';
-import { CustomPlaceholderManager } from './managers/customPlaceholderManager';
-import { DataCollectionManager } from './managers/dataCollectionManager';
-import { DataImportExportManager } from './managers/dataImportExportManager';
-import { EventBindingManager } from './managers/eventBindingManager';
-import { ExportManager } from './managers/exportManager';
-import { ImportManager } from './managers/importManager';
-import { ProfileManager } from './managers/profileManager';
-import { ProfileOperations } from './managers/profileOperations';
-import { ServerDataManager } from './managers/serverDataManager';
-import { UIUpdateCoordinator } from './managers/uiUpdateCoordinator';
-import { UIUpdateManager } from './managers/uiUpdateManager';
-import { GovernmentQuestionsManager } from './sections/governmentQuestions';
-import { PersonalInfoManager } from './sections/personal';
-import { UnemploymentQuestionsManager } from './sections/unemploymentQuestions';
 
 // Helper function to call manager methods
 function callManagerMethod(manager: any, methodName: string, args: unknown[]): unknown {

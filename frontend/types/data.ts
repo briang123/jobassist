@@ -49,6 +49,7 @@ export interface CustomField {
   createdAt: string;
   updatedAt: string;
   order: number;
+  lastModified: string;
 }
 
 export interface CoverLetter {
@@ -59,6 +60,9 @@ export interface CoverLetter {
   updatedAt: string;
   isTemplate: boolean;
   isDefault?: boolean;
+  placeholderContent?: string;
+  valueContent?: string;
+  lastModified: string;
 }
 
 export interface GovernmentData {

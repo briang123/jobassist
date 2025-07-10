@@ -34,11 +34,13 @@ export class CustomFieldsManager {
 
     const fieldId = 'field_' + Date.now();
     this.customFields[fieldId] = {
+      id: fieldId,
       name: fieldName.trim(),
       description: fieldDescription.trim(),
       value: '',
       order: Object.keys(this.customFields).length,
       createdAt: getCurrentIsoTimestamp(),
+      updatedAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
     };
 
@@ -192,11 +194,13 @@ export class CustomFieldsManager {
     fieldEntries.forEach((entry, index) => {
       const f = entry.field;
       newOrder[entry.id] = {
+        id: entry.id,
         name: f.name,
-        description: f.description,
+        description: f.description || '',
         value: f.value,
         order: index,
         createdAt: f.createdAt,
+        updatedAt: getCurrentIsoTimestamp(),
         lastModified: getCurrentIsoTimestamp(),
       };
     });
@@ -441,7 +445,7 @@ export class CustomFieldsManager {
     const valueInput = document.getElementById('editFieldValue') as HTMLTextAreaElement | null;
 
     if (nameInput) nameInput.value = field.name;
-    if (descriptionInput) descriptionInput.value = field.description;
+    if (descriptionInput) descriptionInput.value = field.description || '';
     if (valueInput) valueInput.value = field.value;
 
     // Update modal title
@@ -517,11 +521,13 @@ export class CustomFieldsManager {
     // Create new field
     const newFieldId = 'field_' + Date.now();
     this.customFields[newFieldId] = {
-      name: `${nameInput.value.trim()} (Copy)`,
+      id: newFieldId,
+      name: nameInput.value.trim(),
       description: descriptionInput ? descriptionInput.value.trim() : '',
-      value: '',
+      value: valueInput ? valueInput.value.trim() : '',
       order: Object.keys(this.customFields).length,
       createdAt: getCurrentIsoTimestamp(),
+      updatedAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
     };
 
