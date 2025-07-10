@@ -792,7 +792,7 @@ Best regards,
     if (this.app.data && this.app.data.personal) {
       Object.entries(this.app.data.personal).forEach(([key, value]) => {
         if (value) {
-          values[`{{personal.${key}}}`] = value;
+          values[`{{personal.${key}}}`] = String(value);
         }
       });
     }
@@ -1250,10 +1250,12 @@ Best regards,
     if (!textarea) return;
 
     if (isTemplate) {
-      item.content = textarea.value;
+      const template = item as CoverLetterTemplate;
+      template.content = textarea.value;
     } else {
-      item.placeholderContent = this.restorePlaceholders(textarea.value);
-      item.valueContent = this.replacePlaceholders(textarea.value);
+      const letter = item as CoverLetter;
+      letter.placeholderContent = this.restorePlaceholders(textarea.value);
+      letter.valueContent = this.replacePlaceholders(textarea.value);
     }
 
     item.lastModified = getCurrentIsoTimestamp();

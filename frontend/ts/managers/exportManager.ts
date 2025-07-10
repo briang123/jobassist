@@ -421,7 +421,10 @@ export class ExportManager {
           const disposition = response.headers.get('Content-Disposition');
           let filename = '';
           if (disposition && disposition.indexOf('filename=') !== -1) {
-            filename = disposition.split('filename=')[1].replace(/['";]/g, '').trim();
+            const filenamePart = disposition.split('filename=')[1];
+            if (filenamePart) {
+              filename = filenamePart.replace(/['";]/g, '').trim();
+            }
           }
           return response.blob().then((blob) => ({ blob, filename }));
         }
@@ -560,7 +563,7 @@ export class ExportManager {
     });
     // After all profiles, render person-level data once
     checkboxes.forEach((checkbox) => {
-      if (checkbox.checked) {
+      if ((checkbox as HTMLInputElement).checked) {
         const section = checkbox.id.replace('export', '').toLowerCase();
         switch (section) {
           case 'government': {
@@ -598,7 +601,8 @@ export class ExportManager {
             ) {
               preview += `<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6>`;
               Object.entries((this.app as any).customFields).forEach(([fieldId, field]) => {
-                preview += `<p><strong>${field.name}:</strong> ${field.description}</p>`;
+                const fieldData = field as any;
+                preview += `<p><strong>${fieldData.name}:</strong> ${fieldData.description}</p>`;
               });
             } else {
               preview +=
@@ -614,7 +618,8 @@ export class ExportManager {
               preview += `<h6><i class="fas fa-envelope"></i> Cover Letters</h6>`;
               Object.entries((this.app as any).managers.coverLetter.getAllCoverLetters()).forEach(
                 ([letterId, letter]) => {
-                  preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
+                  const letterData = letter as any;
+                  preview += `<p><strong>${letterData.name}:</strong> ${letterData.description}</p>`;
                 },
               );
             } else {
@@ -633,7 +638,8 @@ export class ExportManager {
               Object.entries(
                 (this.app as any).managers.coverLetter.getAllCoverLetterTemplates(),
               ).forEach(([templateId, template]) => {
-                preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
+                const templateData = template as any;
+                preview += `<p><strong>${templateData.name}:</strong> ${templateData.description}</p>`;
               });
             } else {
               preview +=
