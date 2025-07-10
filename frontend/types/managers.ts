@@ -9,6 +9,8 @@ import {
   ProfileData,
   SkillsData,
   UnemploymentData,
+  UnemploymentValidationResult,
+  ValidationResult,
 } from './data';
 
 export interface Manager {
@@ -21,16 +23,34 @@ export interface ManagerRegistry {
   getAllManagers(): Record<string, Manager>;
 }
 
+// Updated Profile interface to match actual implementation
+interface Profile {
+  name: string;
+  personal: PersonalInfo;
+  experience: Experience[];
+  education: Education[];
+  skills: SkillsData;
+  professionalSummary: string;
+  createdAt: string;
+  lastModified: string;
+  resumeFiles?: any[];
+  description?: string;
+  profileTitle?: string;
+}
+
 export interface ProfileManager extends Manager {
-  profiles: Record<string, ProfileData>;
-  currentProfile: string | null;
+  // Private properties (not exposed in interface)
+  // private profiles: Record<string, Profile>;
+  // private currentProfile: string | null;
+
+  // Public methods
   createProfile(
     profileName: string,
-    personalData?: PersonalInfo,
-    experience?: Experience[],
-    education?: Education[],
-    skills?: SkillsData,
-    professionalSummary?: string,
+    personalData: PersonalInfo,
+    experience: Experience[],
+    education: Education[],
+    skills: SkillsData,
+    professionalSummary: string,
   ): void;
   duplicateProfile(newName: string): void;
   deleteProfile(): void;
@@ -40,31 +60,59 @@ export interface ProfileManager extends Manager {
     experience: Experience[],
     education: Education[],
     skills: SkillsData,
-    professionalSummary?: string,
+    professionalSummary: string,
   ): void;
   loadProfileData(): ProfileData;
   cleanupDefaultProfile(): void;
   saveToLocalStorage(): void;
   loadFromLocalStorage(): void;
+
+  // Additional methods from actual implementation
+  populateProfileSelector(selector: HTMLSelectElement | null): void;
+  updateProfileDisplay(
+    profileNameElement: HTMLElement | null,
+    profileTitleElement: HTMLInputElement | null,
+    profileDescriptionElement: HTMLTextAreaElement | null,
+  ): void;
+  updateProfileStats(
+    experienceCount: HTMLElement | null,
+    skillsCount: HTMLElement | null,
+    resumeCount: HTMLElement | null,
+    lastModified: HTMLElement | null,
+  ): void;
+  getCurrentProfile(): string | null;
+  getProfiles(): Record<string, Profile>;
+  getProfileNames(): string[];
+
+  // Private methods (not exposed in interface)
+  // private deepCopySkills(skills: SkillsData | null | undefined): SkillsData;
 }
 
 export interface PersonalInfoManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private data: Partial<PersonalInfo>;
+
   collectPersonalData(): PersonalInfo;
   clearPersonalFields(): void;
-  populatePersonalFields(personalData: PersonalInfo): void;
+  populatePersonalFields(personalData: Partial<PersonalInfo> | null | undefined): void;
   mergePersonalData(
-    existingData?: PersonalInfo,
-    newData?: PersonalInfo,
-    additionalData?: PersonalInfo,
+    existingData?: Partial<PersonalInfo>,
+    newData?: Partial<PersonalInfo>,
+    additionalData?: Partial<PersonalInfo>,
   ): PersonalInfo;
 }
 
 export interface GovernmentQuestionsManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private data: GovernmentData;
+  // private categories: string[];
+  // private allFieldIds: string[];
+
   collectData(): GovernmentData;
   populateFields(data?: GovernmentData): void;
   clearFields(): void;
   getDataByCategory(category: string): Record<string, string>;
-  validateData(): boolean;
+  validateData(): ValidationResult; // Updated return type
   getExportSummary(): GovernmentData;
   hasFieldValue(fieldId: string): boolean;
   getFieldValue(fieldId: string): string;
@@ -79,11 +127,16 @@ export interface GovernmentQuestionsManager extends Manager {
 }
 
 export interface UnemploymentQuestionsManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private data: UnemploymentData;
+  // private categories: string[];
+  // private allFieldIds: string[];
+
   collectData(): UnemploymentData;
   populateFields(data?: UnemploymentData): void;
   clearFields(): void;
   getDataByCategory(category: string): Record<string, string>;
-  validateData(): boolean;
+  validateData(): UnemploymentValidationResult; // Updated return type
   getExportSummary(): UnemploymentData;
   hasFieldValue(fieldId: string): boolean;
   getFieldValue(fieldId: string): string;
@@ -98,17 +151,22 @@ export interface UnemploymentQuestionsManager extends Manager {
 }
 
 export interface CustomFieldsManager extends Manager {
-  getAllCustomFields(): CustomField[];
+  // Private properties (not exposed in interface)
+  // private customFields: Record<string, CustomFieldData>;
+  // private currentEditingField: string | null;
+
+  // Updated return types to match actual implementation
+  getAllCustomFields(): Record<string, CustomField>; // Changed from CustomField[]
   getCustomFieldsData(): Record<string, CustomField>;
   setCustomFieldsData(customFields: Record<string, CustomField>): void;
-  addCustomField(fieldName: string, fieldDescription?: string): void;
-  removeCustomField(fieldId: string): void;
-  editCustomFieldName(fieldId: string, newName: string): void;
-  editCustomFieldDescription(fieldId: string, newDescription: string): void;
-  moveCustomFieldUp(fieldId: string): void;
-  moveCustomFieldDown(fieldId: string): void;
-  getFieldEntriesInOrder(): CustomField[];
-  reorderFieldsFromEntries(fieldEntries: CustomField[]): void;
+  addCustomField(fieldName: string, fieldDescription?: string): string; // Added return type
+  removeCustomField(fieldId: string): boolean; // Added return type
+  editCustomFieldName(fieldId: string, newName: string): boolean; // Added return type
+  editCustomFieldDescription(fieldId: string, newDescription: string): boolean; // Added return type
+  moveCustomFieldUp(fieldId: string): boolean; // Added return type
+  moveCustomFieldDown(fieldId: string): boolean; // Added return type
+  getFieldEntriesInOrder(): FieldEntry[]; // Added return type
+  reorderFieldsFromEntries(fieldEntries: FieldEntry[]): void; // Added parameter type
   collectCustomFieldsData(): Record<string, CustomField>;
   populateCustomFieldsData(): void;
   renderCustomFields(): void;
@@ -129,11 +187,24 @@ export interface CustomFieldsManager extends Manager {
   loadFromLocalStorage(): void;
 }
 
+// Added interface for FieldEntry to match CustomFieldsManager
+interface FieldEntry {
+  id: string;
+  field: CustomField;
+}
+
 export interface CoverLetterManager extends Manager {
-  getAllCoverLetters(): CoverLetter[];
-  getAllCoverLetterTemplates(): CoverLetter[];
-  setCoverLetters(coverLetters: CoverLetter[]): void;
-  setCoverLetterTemplates(templates: CoverLetter[]): void;
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+  // private coverLetters: Record<string, CoverLetter>;
+  // private coverLetterTemplates: Record<string, CoverLetter>;
+  // private autocomplete: AutocompleteManager;
+
+  // Updated return types to match actual implementation
+  getAllCoverLetters(): Record<string, CoverLetter>; // Changed from CoverLetter[]
+  getAllCoverLetterTemplates(): Record<string, CoverLetter>; // Changed from CoverLetter[]
+  setCoverLetters(coverLetters: Record<string, CoverLetter>): void; // Updated parameter type
+  setCoverLetterTemplates(templates: Record<string, CoverLetter>): void; // Updated parameter type
   createCoverLetter(): void;
   createCoverLetterFromTemplate(templateId: string): void;
   createTemplate(): void;
@@ -198,7 +269,6 @@ export interface CoverLetterManager extends Manager {
   generateCoverLetterFromJob(jobTitle: string, companyName: string, jobDescription: string): void;
   refreshCoverLetterData(letterId: string): void;
   refreshAllCoverLetters(): void;
-  addCustomPlaceholder(placeholder: string, value: string): void;
   removeCustomPlaceholder(placeholder: string): void;
   getCustomPlaceholders(): Record<string, string>;
   renderCoverLetters(): void;
@@ -228,6 +298,8 @@ export interface CoverLetterManager extends Manager {
   exportCurrentItem(format: string): void;
   duplicateItem(type: string, itemId: string): void;
   populateTemplateOptions(): void;
+  migrateTemplates(): void; // Added missing method
+  editCoverLetterName(letterId: string): void; // Added missing method
 }
 
 export interface CustomPlaceholderManager extends Manager {
@@ -236,6 +308,9 @@ export interface CustomPlaceholderManager extends Manager {
 }
 
 export interface DataCollectionManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+
   collectData(): void;
   collectExperienceData(): void;
   collectEducationData(): void;
@@ -248,6 +323,9 @@ export interface DataCollectionManager extends Manager {
 }
 
 export interface DataImportExportManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+
   importProfileData(event: Event): void;
   handleImportData(data: Record<string, unknown>): void;
   handleMultiProfileImport(data: Record<string, ProfileData>): void;
@@ -264,6 +342,9 @@ export interface DataImportExportManager extends Manager {
 }
 
 export interface EventBindingManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+
   bindEvents(): void;
   bindTabNavigation(): void;
   bindProfileManagement(): void;
@@ -282,6 +363,10 @@ export interface EventBindingManager extends Manager {
 }
 
 export interface ExportManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+  // private lastJsonTree: unknown;
+
   init(): void;
   bindEvents(): void;
   copyCurrentProfileJson(): void;
@@ -290,12 +375,18 @@ export interface ExportManager extends Manager {
   exportResume(format: string, event: Event): void;
   populateExportProfileSelector(): void;
   updateExportPreview(): void;
-  _downloadFile(blob: Blob, filename: string): void;
-  _formatSkills(skillsObj: SkillsData): string;
-  _getSelectedProfilesData(exportOptions: Record<string, boolean>): Record<string, ProfileData>;
+  _downloadFile(blob: Blob, filename: string): void; // Made public to match interface
+  _formatSkills(skillsObj: SkillsData): string; // Made public to match interface
+  _getSelectedProfilesData(exportOptions: Record<string, boolean>): Record<string, ProfileData>; // Made public to match interface
 }
 
 export interface ImportManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+  // private extractedResumeData: Record<string, unknown>;
+  // private _pendingResumeFile: File | null;
+  // private _pendingExtractedData: Record<string, unknown> | null;
+
   uploadFile(event: Event): void;
   displayExtractedDataPreview(extractedData: Record<string, unknown>): void;
   applyExtractedData(section: string): void;
@@ -307,18 +398,27 @@ export interface ImportManager extends Manager {
 }
 
 export interface ServerDataManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+
   saveDataToServer(): void;
   loadDataFromServer(): void;
   loadSpecificFile(filename: string): void;
 }
 
 export interface UIUpdateCoordinator extends Manager {
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+
   updateProfileUI(): void;
   updateDataUI(): void;
   updateFormUI(): void;
 }
 
 export interface UIUpdateManager extends Manager {
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+
   updateDataPreview(): void;
   populateFields(): void;
   updateProfileDisplay(): void;
@@ -330,6 +430,9 @@ export interface UIUpdateManager extends Manager {
 }
 
 export interface ProfileOperations extends Manager {
+  // Private properties (not exposed in interface)
+  // private app: JobAutoFiller;
+
   createProfile(): void;
   duplicateProfile(): void;
   deleteProfile(): void;

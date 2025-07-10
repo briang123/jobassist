@@ -191,3 +191,14 @@ export interface ProfileMetadata {
   skillsCount: number;
   lastModified: string;
 }
+
+// Validation result interfaces for government and unemployment questions
+export interface ValidationResult {
+  isValid: boolean;
+  errors: string[];
+}
+
+export interface UnemploymentValidationResult {
+  isValid: boolean;
+  errors: string[];
+}
