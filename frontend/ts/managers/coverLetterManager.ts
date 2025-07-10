@@ -29,12 +29,37 @@ interface DynamicTemplateData {
   profileData: any;
 }
 
+/**
+ * Manages cover letters and templates for the Job Application Assistant.
+ * Handles creation, editing, storage, and dynamic content generation for cover letters.
+ *
+ * @description This class provides:
+ * - Cover letter creation and management
+ * - Template system with placeholder support
+ * - Dynamic content generation based on job descriptions
+ * - Export functionality for different formats
+ * - Autocomplete support for placeholders
+ * - Local storage persistence
+ */
 export class CoverLetterManager {
   private app: any;
   private coverLetters: Record<string, CoverLetter>;
   private coverLetterTemplates: Record<string, CoverLetterTemplate>;
   private autocomplete: PlaceholderAutocomplete;
 
+  /**
+   * Initializes the CoverLetterManager with the application instance.
+   * Sets up data structures, loads saved data, and initializes autocomplete functionality.
+   *
+   * @param {any} app - The main application instance for accessing profile data
+   *
+   * @description This constructor:
+   * 1. Stores the application reference for data access
+   * 2. Initializes empty data structures for cover letters and templates
+   * 3. Sets up placeholder autocomplete functionality
+   * 4. Loads existing data from localStorage
+   * 5. Migrates templates to ensure compatibility
+   */
   constructor(app: any) {
     this.app = app;
     this.coverLetters = {};
@@ -44,6 +69,18 @@ export class CoverLetterManager {
     this.migrateTemplates();
   }
 
+  /**
+   * Loads cover letters and templates from localStorage.
+   * Safely parses JSON data and handles potential parsing errors.
+   *
+   * @description This method:
+   * 1. Attempts to load cover letters from localStorage
+   * 2. Attempts to load templates from localStorage
+   * 3. Handles JSON parsing errors gracefully
+   * 4. Logs errors to console for debugging
+   *
+   * @throws {Error} Logs error to console if localStorage access or JSON parsing fails
+   */
   loadFromLocalStorage(): void {
     try {
       const savedCoverLetters = localStorage.getItem('jobAutoFillerCoverLetters');
@@ -60,6 +97,17 @@ export class CoverLetterManager {
     }
   }
 
+  /**
+   * Saves cover letters and templates to localStorage.
+   * Converts data structures to JSON strings for persistent storage.
+   *
+   * @description This method:
+   * 1. Converts cover letters object to JSON string
+   * 2. Converts templates object to JSON string
+   * 3. Stores both in localStorage for persistence
+   *
+   * @throws {Error} May throw if localStorage is not available or quota is exceeded
+   */
   saveToLocalStorage(): void {
     localStorage.setItem('jobAutoFillerCoverLetters', JSON.stringify(this.coverLetters));
     localStorage.setItem(
@@ -68,6 +116,19 @@ export class CoverLetterManager {
     );
   }
 
+  /**
+   * Renders the cover letters table in the UI.
+   * Creates a dynamic table showing all cover letters with their metadata and action buttons.
+   *
+   * @description This method:
+   * 1. Clears the existing table content
+   * 2. Shows a message if no cover letters exist
+   * 3. Creates table rows for each cover letter
+   * 4. Displays name, preview, creation date, and modification date
+   * 5. Adds action buttons for edit, duplicate, save as template, and delete
+   *
+   * @throws {Error} Logs error to console if DOM manipulation fails
+   */
   renderCoverLetters(): void {
     const container = document.getElementById('coverLettersTableBody');
     if (!container) return;
@@ -122,6 +183,21 @@ export class CoverLetterManager {
     });
   }
 
+  /**
+   * Creates a new cover letter with optional default template content.
+   * Generates a unique ID, sets up initial content, and opens the editor.
+   *
+   * @description This method:
+   * 1. Checks for a default template to use as starting content
+   * 2. Generates a unique letter ID using timestamp
+   * 3. Creates the cover letter object with all required properties
+   * 4. Saves to localStorage and updates the UI
+   * 5. Defers placeholder replacement for performance
+   * 6. Opens the editor modal for immediate editing
+   * 7. Provides user feedback on completion
+   *
+   * @throws {Error} Logs error to console if localStorage operations fail
+   */
   createCoverLetter(): void {
     let placeholderContent = '';
     let name = 'Untitled Cover Letter';
@@ -247,6 +323,24 @@ export class CoverLetterManager {
     showToast('Template saved!', 'success');
   }
 
+  /**
+   * Replaces placeholders in content with actual values from profile data.
+   * Uses a comprehensive replacement system that handles nested objects and arrays.
+   *
+   * @param {string} content - The content containing placeholders to replace
+   * @returns {string} The content with all placeholders replaced with actual values
+   *
+   * @description This method:
+   * 1. Gets generic placeholder replacements from profile data
+   * 2. Iterates through all replacements and applies them using regex
+   * 3. Handles nested object structures (e.g., {{personal.name}})
+   * 4. Escapes regex special characters to prevent errors
+   * 5. Returns the processed content with all placeholders replaced
+   *
+   * @example
+   * // Input: "Dear {{personal.name}}, I am applying for {{job.title}}"
+   * // Output: "Dear John Doe, I am applying for Software Engineer"
+   */
   replacePlaceholders(content: string): string {
     const replacements = this.getGenericPlaceholderReplacements();
     let result = content;
@@ -259,6 +353,26 @@ export class CoverLetterManager {
     return result;
   }
 
+  /**
+   * Generates a comprehensive set of placeholder replacements from profile data.
+   * Recursively traverses objects to create nested placeholder mappings.
+   *
+   * @returns {PlaceholderReplacements} Object mapping placeholders to their values
+   *
+   * @description This method:
+   * 1. Creates a recursive function to traverse nested objects
+   * 2. Handles string values, arrays, and nested objects
+   * 3. Builds placeholder keys using dot notation (e.g., personal.name)
+   * 4. Includes both personal data and current profile data
+   * 5. Returns a complete mapping of all available placeholders
+   *
+   * @example
+   * // Returns: {
+   * //   "{{personal.name}}": "John Doe",
+   * //   "{{personal.email}}": "john@example.com",
+   * //   "{{profile.experience}}": "Software Engineer, Developer"
+   * // }
+   */
   getGenericPlaceholderReplacements(): PlaceholderReplacements {
     const replacements: PlaceholderReplacements = {};
 
@@ -297,6 +411,26 @@ export class CoverLetterManager {
     return replacements;
   }
 
+  /**
+   * Generates advanced dynamic replacements including calculated values.
+   * Provides computed fields like total experience, formatted addresses, and durations.
+   *
+   * @param {any} profileData - The profile data to generate replacements from
+   * @returns {PlaceholderReplacements} Object mapping advanced placeholders to calculated values
+   *
+   * @description This method:
+   * 1. Calculates total experience across all jobs
+   * 2. Formats addresses and contact information
+   * 3. Calculates individual job durations
+   * 4. Provides computed fields not available in basic replacements
+   *
+   * @example
+   * // Returns: {
+   * //   "{{totalExperience}}": "5 years",
+   * //   "{{formattedAddress}}": "123 Main St, City, State 12345",
+   * //   "{{experience.0.duration}}": "2 years 3 months"
+   * // }
+   */
   getAdvancedDynamicReplacements(profileData: any): PlaceholderReplacements {
     const replacements: PlaceholderReplacements = {};
 
@@ -323,6 +457,25 @@ export class CoverLetterManager {
     return replacements;
   }
 
+  /**
+   * Calculates the duration between two dates in a human-readable format.
+   * Handles current positions and provides appropriate time units.
+   *
+   * @param {string} startDate - The start date in ISO format
+   * @param {string} [endDate] - The end date in ISO format (optional for current positions)
+   * @returns {string} Human-readable duration (e.g., "2 years 3 months")
+   *
+   * @description This method:
+   * 1. Parses start and end dates (uses current date if end date is not provided)
+   * 2. Calculates the difference in days
+   * 3. Converts to years and months
+   * 4. Returns appropriate pluralization
+   * 5. Handles edge cases like invalid dates
+   *
+   * @example
+   * calculateDuration("2020-01-01", "2022-04-15") // Returns "2 years 3 months"
+   * calculateDuration("2023-01-01") // Returns "1 year 2 months" (current date)
+   */
   calculateDuration(startDate: string, endDate?: string): string {
     if (!startDate) return '';
 
@@ -347,6 +500,27 @@ export class CoverLetterManager {
     }
   }
 
+  /**
+   * Calculates total experience across all jobs in the profile.
+   * Aggregates durations from all experience entries to provide overall experience.
+   *
+   * @param {any[]} experiences - Array of experience objects with startDate and endDate
+   * @returns {string} Total experience in years (e.g., "5 years")
+   *
+   * @description This method:
+   * 1. Iterates through all experience entries
+   * 2. Calculates duration for each entry using calculateDuration
+   * 3. Aggregates total days across all experiences
+   * 4. Converts total days to years
+   * 5. Returns formatted text with appropriate pluralization
+   *
+   * @example
+   * // Input: [
+   * //   { startDate: "2020-01-01", endDate: "2022-01-01" },
+   * //   { startDate: "2022-01-01", endDate: "2023-01-01" }
+   * // ]
+   * // Output: "3 years"
+   */
   calculateTotalExperience(experiences: any[]): string {
     if (!experiences || experiences.length === 0) return '0 years';
 
@@ -365,6 +539,22 @@ export class CoverLetterManager {
     return this.formatYearsText(totalYears);
   }
 
+  /**
+   * Formats years into human-readable text with appropriate pluralization.
+   *
+   * @param {number} years - The number of years to format
+   * @returns {string} Formatted years text
+   *
+   * @description This method:
+   * 1. Handles zero years as "Less than 1 year"
+   * 2. Handles single year as "1 year"
+   * 3. Handles multiple years with proper pluralization
+   *
+   * @example
+   * formatYearsText(0) // Returns "Less than 1 year"
+   * formatYearsText(1) // Returns "1 year"
+   * formatYearsText(5) // Returns "5 years"
+   */
   formatYearsText(years: number): string {
     if (years === 0) return 'Less than 1 year';
     if (years === 1) return '1 year';

@@ -78,6 +78,11 @@ interface DelegatedMethods {
 
 // Window interface is already defined in sectionHandlers.ts
 
+/**
+ * Main application class for the Job Application Assistant.
+ * Handles data management, UI coordination, and provides a proxy interface
+ * for delegating method calls to appropriate manager classes.
+ */
 class JobAutoFiller {
   public data: AppData;
   public managers: ManagerRegistry;
@@ -86,6 +91,17 @@ class JobAutoFiller {
   // Add index signature to allow dynamic property access
   [key: string]: unknown;
 
+  /**
+   * Initializes the JobAutoFiller application with all required managers and data structures.
+   * Sets up the manager registry, initializes data structures, and configures the global app instance.
+   *
+   * @description This constructor performs the following operations:
+   * 1. Initializes the data object with default values
+   * 2. Creates and registers all manager instances
+   * 3. Sets up the global app instance for external access
+   * 4. Loads initial data from localStorage
+   * 5. Adds initial experience and education entries if none exist
+   */
   constructor() {
     this.data = {
       personal: {},
@@ -166,6 +182,19 @@ class JobAutoFiller {
     window.app = appInstance as any;
   }
 
+  /**
+   * Creates a proxy handler for the JobAutoFiller instance that enables method delegation.
+   * This proxy system allows the application to dynamically route method calls to appropriate manager classes
+   * based on the method name and context.
+   *
+   * @returns {ProxyHandler<JobAutoFiller>} A proxy handler with get, set, and has traps
+   *
+   * @description The proxy handler provides:
+   * - Dynamic method delegation to appropriate managers
+   * - Special handling for editItem and duplicateItem operations
+   * - Error handling for failed method calls
+   * - Property access control and validation
+   */
   createAppProxyHandler(): ProxyHandler<JobAutoFiller> {
     return {
       get: (target: JobAutoFiller, prop: string | symbol) => {
@@ -299,6 +328,18 @@ class JobAutoFiller {
     };
   }
 
+  /**
+   * Creates a type-based delegator function that routes method calls to appropriate managers
+   * based on the first argument type (e.g., 'coverletter', 'template', 'customfield').
+   *
+   * @param {JobAutoFiller} target - The target JobAutoFiller instance
+   * @param {string} prop - The property/method name to delegate
+   * @returns {Function} A function that delegates calls to the appropriate manager
+   *
+   * @description This function provides intelligent routing for operations that can be performed
+   * on different types of objects (cover letters, templates, custom fields, etc.). It examines
+   * the first argument to determine which manager should handle the operation.
+   */
   createTypeBasedDelegator(target: JobAutoFiller, prop: string) {
     return function (...args: unknown[]) {
       try {
@@ -334,7 +375,13 @@ class JobAutoFiller {
     };
   }
 
-  // Getter for profiles
+  /**
+   * Gets all profiles from the profile manager.
+   * Provides a safe way to access profile data with error handling.
+   *
+   * @returns {Record<string, ProfileData>} Object containing all profiles, or empty object if error occurs
+   * @throws {Error} Logs error to console if profile manager is not available
+   */
   get profiles(): Record<string, ProfileData> {
     try {
       const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
@@ -345,7 +392,13 @@ class JobAutoFiller {
     }
   }
 
-  // Getter for current profile
+  /**
+   * Gets the current active profile name.
+   * Provides a safe way to access current profile with error handling.
+   *
+   * @returns {string | null} Current profile name, or null if error occurs
+   * @throws {Error} Logs error to console if profile manager is not available
+   */
   get currentProfile(): string | null {
     try {
       const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
@@ -356,7 +409,13 @@ class JobAutoFiller {
     }
   }
 
-  // Setter for current profile
+  /**
+   * Sets the current active profile and switches to it.
+   * Provides a safe way to change profiles with error handling.
+   *
+   * @param {string} val - The name of the profile to switch to
+   * @throws {Error} Logs error to console if profile manager is not available
+   */
   set currentProfile(val: string) {
     try {
       const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
@@ -368,7 +427,13 @@ class JobAutoFiller {
     }
   }
 
-  // Getter for custom fields
+  /**
+   * Gets all custom fields from the custom fields manager.
+   * Provides a safe way to access custom field data with error handling.
+   *
+   * @returns {Record<string, CustomField>} Object containing all custom fields, or empty object if error occurs
+   * @throws {Error} Logs error to console if custom fields manager is not available
+   */
   get customFields(): Record<string, CustomField> {
     try {
       const customFieldsManager = this.managers.getManager(
@@ -383,7 +448,13 @@ class JobAutoFiller {
     }
   }
 
-  // Getter for custom data
+  /**
+   * Gets custom field data as a simple key-value object.
+   * Provides a safe way to access custom field values with error handling.
+   *
+   * @returns {Record<string, string>} Object containing custom field values, or empty object if error occurs
+   * @throws {Error} Logs error to console if custom fields manager is not available
+   */
   get customData(): Record<string, string> {
     try {
       const customFieldsManager = this.managers.getManager(
@@ -398,7 +469,13 @@ class JobAutoFiller {
     }
   }
 
-  // Getter for cover letters
+  /**
+   * Gets all cover letters from the cover letter manager.
+   * Provides a safe way to access cover letter data with error handling.
+   *
+   * @returns {Record<string, CoverLetter>} Object containing all cover letters, or empty object if error occurs
+   * @throws {Error} Logs error to console if cover letter manager is not available
+   */
   get coverLetters(): Record<string, CoverLetter> {
     try {
       const coverLetterManager = this.managers.getManager(
@@ -413,7 +490,13 @@ class JobAutoFiller {
     }
   }
 
-  // Getter for cover letter templates
+  /**
+   * Gets all cover letter templates from the cover letter manager.
+   * Provides a safe way to access template data with error handling.
+   *
+   * @returns {Record<string, CoverLetter>} Object containing all cover letter templates, or empty object if error occurs
+   * @throws {Error} Logs error to console if cover letter manager is not available
+   */
   get coverLetterTemplates(): Record<string, CoverLetter> {
     try {
       const coverLetterManager = this.managers.getManager(
@@ -431,6 +514,22 @@ class JobAutoFiller {
     }
   }
 
+  /**
+   * Initializes the application and sets up all required components.
+   * This method should be called after the DOM is ready to ensure proper initialization.
+   *
+   * @description This method performs the following operations:
+   * 1. Sets initialization flag to prevent multiple initializations
+   * 2. Initializes UI components (back to top, responsive navigation)
+   * 3. Loads profile data and custom fields from storage
+   * 4. Updates all UI sections with current data
+   * 5. Binds all event handlers
+   * 6. Initializes managers that require initialization
+   * 7. Adds copy buttons to textareas
+   * 8. Adds initial experience and education entries if needed
+   *
+   * @throws {Error} Logs error to console and shows toast notification if initialization fails
+   */
   init(): void {
     try {
       this['isInitializing'] = true;
@@ -479,6 +578,17 @@ class JobAutoFiller {
     }
   }
 
+  /**
+   * Loads profile data from the profile manager and updates the application data.
+   * This method is called during initialization to restore saved profile data.
+   *
+   * @description This method:
+   * 1. Retrieves profile data from the profile manager
+   * 2. Merges the data with the current application data
+   * 3. Handles errors gracefully with user feedback
+   *
+   * @throws {Error} Logs error to console and shows toast notification if loading fails
+   */
   loadProfileData(): void {
     try {
       const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
@@ -492,6 +602,17 @@ class JobAutoFiller {
     }
   }
 
+  /**
+   * Saves the current profile data to storage via the profile manager.
+   * This method is called when profile data changes to persist the updates.
+   *
+   * @description This method:
+   * 1. Collects current profile data from the application state
+   * 2. Passes the data to the profile manager for saving
+   * 3. Handles errors gracefully with user feedback
+   *
+   * @throws {Error} Logs error to console and shows toast notification if saving fails
+   */
   saveProfileData(): void {
     try {
       const profileManager = this.managers.getManager('profile') as unknown as ProfileManager;
@@ -510,6 +631,16 @@ class JobAutoFiller {
     }
   }
 
+  /**
+   * Loads custom fields data from storage via the custom fields manager.
+   * This method is called during initialization to restore saved custom field data.
+   *
+   * @description This method:
+   * 1. Retrieves custom fields data from the custom fields manager
+   * 2. Handles errors gracefully with user feedback
+   *
+   * @throws {Error} Logs error to console and shows toast notification if loading fails
+   */
   loadCustomFields(): void {
     try {
       const customFieldsManager = this.managers.getManager(
@@ -524,6 +655,18 @@ class JobAutoFiller {
     }
   }
 
+  /**
+   * Updates all UI sections with current data.
+   * This method coordinates updates across all UI components to ensure consistency.
+   *
+   * @description This method:
+   * 1. Updates profile UI components
+   * 2. Updates data display components
+   * 3. Updates form UI components
+   * 4. Handles errors gracefully with user feedback
+   *
+   * @throws {Error} Logs error to console and shows toast notification if updates fail
+   */
   updateAllSections(): void {
     try {
       // Update UI for all sections
@@ -541,6 +684,18 @@ class JobAutoFiller {
     }
   }
 
+  /**
+   * Clears all form fields across all sections.
+   * This method provides a way to reset all form inputs to their default state.
+   *
+   * @description This method:
+   * 1. Clears personal information fields
+   * 2. Clears government questions fields
+   * 3. Clears unemployment questions fields
+   * 4. Provides user feedback on completion
+   *
+   * @throws {Error} Logs error to console and shows toast notification if clearing fails
+   */
   clearAllFormFields(): void {
     try {
       // Clear all form fields
@@ -572,7 +727,13 @@ class JobAutoFiller {
     }
   }
 
-  // Government data methods
+  /**
+   * Gets a summary of government compliance data for export purposes.
+   * This method provides a formatted summary of all government question responses.
+   *
+   * @returns {any} Object containing government data summary, or empty object if error occurs
+   * @throws {Error} Logs error to console if government manager is not available
+   */
   getGovernmentDataSummary = (): any => {
     try {
       const governmentManager = this.managers.getManager(
@@ -585,6 +746,13 @@ class JobAutoFiller {
     }
   };
 
+  /**
+   * Validates government compliance data to ensure all required fields are completed.
+   * This method checks if all mandatory government questions have been answered.
+   *
+   * @returns {any} Object containing validation results, or { isValid: false } if error occurs
+   * @throws {Error} Logs error to console if government manager is not available
+   */
   validateGovernmentData = (): any => {
     try {
       const governmentManager = this.managers.getManager(
@@ -597,6 +765,14 @@ class JobAutoFiller {
     }
   };
 
+  /**
+   * Gets government data organized by category for display or export.
+   * This method provides government question responses grouped by their categories.
+   *
+   * @param {string} category - The category of government questions to retrieve
+   * @returns {any} Object containing government data for the specified category, or empty object if error occurs
+   * @throws {Error} Logs error to console if government manager is not available
+   */
   getGovernmentDataByCategory = (category: string): any => {
     try {
       const governmentManager = this.managers.getManager(
@@ -609,7 +785,13 @@ class JobAutoFiller {
     }
   };
 
-  // Unemployment data methods
+  /**
+   * Gets a summary of unemployment data for export purposes.
+   * This method provides a formatted summary of all unemployment question responses.
+   *
+   * @returns {any} Object containing unemployment data summary, or empty object if error occurs
+   * @throws {Error} Logs error to console if unemployment manager is not available
+   */
   getUnemploymentDataSummary = (): any => {
     try {
       const unemploymentManager = this.managers.getManager(
@@ -622,6 +804,13 @@ class JobAutoFiller {
     }
   };
 
+  /**
+   * Validates unemployment data to ensure all required fields are completed.
+   * This method checks if all mandatory unemployment questions have been answered.
+   *
+   * @returns {any} Object containing validation results, or { isValid: false } if error occurs
+   * @throws {Error} Logs error to console if unemployment manager is not available
+   */
   validateUnemploymentData = (): any => {
     try {
       const unemploymentManager = this.managers.getManager(
@@ -634,6 +823,14 @@ class JobAutoFiller {
     }
   };
 
+  /**
+   * Gets unemployment data organized by category for display or export.
+   * This method provides unemployment question responses grouped by their categories.
+   *
+   * @param {string} category - The category of unemployment questions to retrieve
+   * @returns {any} Object containing unemployment data for the specified category, or empty object if error occurs
+   * @throws {Error} Logs error to console if unemployment manager is not available
+   */
   getUnemploymentDataByCategory = (category: string): any => {
     try {
       const unemploymentManager = this.managers.getManager(
