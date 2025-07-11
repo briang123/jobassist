@@ -65,33 +65,20 @@ export class UIUpdateManager {
   populateFields(): void {
     try {
       const currentProfile = this.app.currentProfile;
-      console.log('populateFields - currentProfile:', currentProfile);
-
-      if (!currentProfile) {
-        console.log('populateFields - no current profile');
-        return;
-      }
+      if (!currentProfile) return;
 
       // Use the app's data which should be populated by loadProfileData()
       const appData = this.app.data;
-      console.log('populateFields - app data:', appData);
-
-      if (!appData) {
-        console.log('populateFields - no app data found');
-        return;
-      }
+      if (!appData) return;
 
       // Populate personal fields
       const personalData = appData.personal || {};
-      console.log('populateFields - personalData:', personalData);
-
       Object.keys(personalData).forEach((key) => {
         const element = document.getElementById(key);
         if (element && (element as HTMLInputElement).value !== undefined) {
           const value = personalData[key];
           (element as HTMLInputElement).value =
             typeof value === 'string' ? value : String(value || '');
-          console.log(`populateFields - set ${key} to ${value}`);
         }
       });
 
