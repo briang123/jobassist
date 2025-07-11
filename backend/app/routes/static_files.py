@@ -52,3 +52,25 @@ def frontend_files(filename):
         response.headers['Expires'] = '0'
         return response
     return send_file(file_path)
+
+@static_bp.route('/dist/<path:filename>')
+def dist_files(filename):
+    dist_dir = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../dist'))
+    file_path = os.path.join(dist_dir, filename)
+    if not os.path.exists(file_path):
+        return "File not found", 404
+    if filename.endswith('.js'):
+        response = send_file(file_path, mimetype='application/javascript')
+        response.headers['Content-Type'] = 'application/javascript; charset=utf-8'
+        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+        return response
+    if filename.endswith('.css'):
+        response = send_file(file_path, mimetype='text/css')
+        response.headers['Content-Type'] = 'text/css; charset=utf-8'
+        response.headers['Cache-Control'] = 'no-cache, no-store, must-revalidate'
+        response.headers['Pragma'] = 'no-cache'
+        response.headers['Expires'] = '0'
+        return response
+    return send_file(file_path)
