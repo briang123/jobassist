@@ -1,5 +1,4 @@
 import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '../utils/constants.js';
-import { getFieldValue, getFieldOrEmpty, populateFieldsFromObject } from '../utils/utils.js';
 
 /**
  * GovernmentQuestionsManager - Handles all government compliance questions functionality
@@ -36,16 +35,34 @@ export class GovernmentQuestionsManager {
 
   /**
    * Populate government fields with data
-   * @param {Object} data - Government data to populate
+   * @param {Object} data - Government data to populate (can be flat or nested by category)
    */
   populateFields(data = {}) {
     if (!data) return;
 
+    // Handle both flat and nested data structures
+    let flatData = {};
+
+    // Check if data is nested by category (new format)
+    if (Object.keys(data).some((key) => this.categories[key])) {
+      // Data is nested by category, flatten it
+      Object.entries(data).forEach(([category, categoryData]) => {
+        if (this.categories[category] && typeof categoryData === 'object') {
+          Object.entries(categoryData).forEach(([fieldId, value]) => {
+            flatData[fieldId] = value;
+          });
+        }
+      });
+    } else {
+      // Data is already flat (backward compatibility)
+      flatData = data;
+    }
+
     // Populate all fields from the flat data structure
     this.allFieldIds.forEach((fieldId) => {
       const element = document.getElementById(fieldId);
-      if (element && data[fieldId] !== undefined) {
-        element.value = data[fieldId] || '';
+      if (element && flatData[fieldId] !== undefined) {
+        element.value = flatData[fieldId] || '';
       }
     });
   }
