@@ -5,7 +5,7 @@
   "main": "backend/server.py",
   "scripts": {
     "start": "concurrently \"npm run server\" \"npm run open-browser\"",
-    "dev": "concurrently \"npm run build:watch\" \"npm run type-check:watch\" \"npm run server:watch\" \"npm run open-browser\"",
+    "dev": "concurrently \"npm run build:watch\" \"npm run server:watch\" \"npm run open-browser\"",
     "server": "python backend/server.py",
     "server:watch": "nodemon --watch backend --watch frontend --ext py,json,yml,yaml,html,css,js,ts --exec \"python backend/server.py\"",
     "open-browser": "start chrome --new-window --auto-open-devtools-for-tabs http://127.0.0.1:5000",
