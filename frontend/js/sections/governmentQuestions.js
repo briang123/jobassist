@@ -38,13 +38,18 @@ export class GovernmentQuestionsManager {
    * @param {Object} data - Government data to populate (can be flat or nested by category)
    */
   populateFields(data = {}) {
-    if (!data) return;
+    console.log('GovernmentQuestionsManager.populateFields called with data:', data);
+    if (!data) {
+      console.log('No data provided to populateFields');
+      return;
+    }
 
     // Handle both flat and nested data structures
     let flatData = {};
 
     // Check if data is nested by category (new format)
     if (Object.keys(data).some((key) => this.categories[key])) {
+      console.log('Data is nested by category, flattening...');
       // Data is nested by category, flatten it
       Object.entries(data).forEach(([category, categoryData]) => {
         if (this.categories[category] && typeof categoryData === 'object') {
@@ -54,15 +59,23 @@ export class GovernmentQuestionsManager {
         }
       });
     } else {
+      console.log('Data is already flat (backward compatibility)');
       // Data is already flat (backward compatibility)
       flatData = data;
     }
+
+    console.log('Flattened data:', flatData);
 
     // Populate all fields from the flat data structure
     this.allFieldIds.forEach((fieldId) => {
       const element = document.getElementById(fieldId);
       if (element && flatData[fieldId] !== undefined) {
+        console.log(`Setting ${fieldId} to "${flatData[fieldId]}"`);
         element.value = flatData[fieldId] || '';
+      } else if (element) {
+        console.log(`Field ${fieldId} found but no data to set`);
+      } else {
+        console.log(`Field ${fieldId} not found in DOM`);
       }
     });
   }
