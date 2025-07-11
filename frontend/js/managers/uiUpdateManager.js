@@ -1,5 +1,5 @@
-import { renderExperienceEntries } from '../sections/experience.js';
 import { renderEducationEntries } from '../sections/education.js';
+import { renderExperienceEntries } from '../sections/experience.js';
 import { renderSkillsEntries } from '../sections/skills.js';
 
 export class UIUpdateManager {
@@ -161,6 +161,16 @@ export class UIUpdateManager {
       this.app.populateExportProfileSelector();
       this.app.updateExportPreview();
       this.app.updateDataPreview();
+    }
+
+    // Populate fields when switching to compliance tab (government questions)
+    if (tabName === 'compliance') {
+      this.app.managers.uiUpdateCoordinator.updateFormUI();
+    }
+
+    // Populate fields when switching to unemployment tab
+    if (tabName === 'unemployment') {
+      this.app.managers.uiUpdateCoordinator.updateFormUI();
     }
   }
 
