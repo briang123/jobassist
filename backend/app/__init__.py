@@ -1,4 +1,5 @@
 from flask import Flask
+from flask_cors import CORS
 from .routes.api import api_bp
 from .routes.static_files import static_bp
 from .error_handlers import register_error_handlers
@@ -13,6 +14,9 @@ def create_app():
         app.config.from_object(ProductionConfig)
     else:
         app.config.from_object(DevelopmentConfig)
+
+    # Enable CORS for all routes
+    CORS(app, resources={r"/api/*": {"origins": "*"}})
 
     # Register blueprints
     app.register_blueprint(api_bp)
