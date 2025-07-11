@@ -1,29 +1,31 @@
 import {
   addCopyButtonsToTextareas,
-  addInitialEducation,
-  addInitialExperience,
   copyToClipboard,
-  CoverLetterManager,
-  CustomFieldsManager,
-  CustomPlaceholderManager,
-  DataCollectionManager,
-  DataImportExportManager,
-  EventBindingManager,
-  ExportManager,
-  GovernmentQuestionsManager,
-  ImportManager,
   initializeBackToTop,
   initializeResponsiveNavigation,
-  ManagerRegistry,
-  PersonalInfoManager,
-  ProfileManager,
-  ProfileOperations,
-  ServerDataManager,
   showToast,
-  UIUpdateCoordinator,
-  UIUpdateManager,
-  UnemploymentQuestionsManager,
-} from './index';
+} from './utils/index.js';
+
+import { addInitialEducation } from './sections/education.js';
+import { addInitialExperience } from './sections/experience.js';
+
+import { CoverLetterManager } from './managers/coverLetterManager.js';
+import { CustomFieldsManager } from './managers/customFieldsManager.js';
+import { CustomPlaceholderManager } from './managers/customPlaceholderManager.js';
+import { DataCollectionManager } from './managers/dataCollectionManager.js';
+import { DataImportExportManager } from './managers/dataImportExportManager.js';
+import { EventBindingManager } from './managers/eventBindingManager.js';
+import { ExportManager } from './managers/exportManager.js';
+import { ImportManager } from './managers/importManager.js';
+import { ManagerRegistry } from './managers/managerRegistry.js';
+import { ProfileManager } from './managers/profileManager.js';
+import { ProfileOperations } from './managers/profileOperations.js';
+import { ServerDataManager } from './managers/serverDataManager.js';
+import { UIUpdateCoordinator } from './managers/uiUpdateCoordinator.js';
+import { UIUpdateManager } from './managers/uiUpdateManager.js';
+import { GovernmentQuestionsManager } from './sections/governmentQuestions.js';
+import { PersonalInfoManager } from './sections/personal.js';
+import { UnemploymentQuestionsManager } from './sections/unemploymentQuestions.js';
 
 // Import manager interfaces for proper typing
 
