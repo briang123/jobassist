@@ -56,9 +56,6 @@ export class UIUpdateManager {
 
   populateFields() {
     try {
-      console.log('UIUpdateManager.populateFields called');
-      console.log('App data government:', this.app.data.government);
-
       // Populate personal information from profile using the personal info manager
       let personalData = this.app.data.personal || {};
       if (
@@ -87,13 +84,7 @@ export class UIUpdateManager {
 
       // Populate government fields using the manager (shared across profiles)
       if (this.app.managers && this.app.managers.government) {
-        console.log(
-          'Calling government manager populateFields with:',
-          this.app.data.government || {},
-        );
         this.app.managers.government.populateFields(this.app.data.government || {});
-      } else {
-        console.log('Government manager not found');
       }
 
       // Populate unemployment fields using the manager (shared across profiles)
@@ -140,8 +131,6 @@ export class UIUpdateManager {
   }
 
   switchTab(tabName) {
-    console.log('switchTab called with tabName:', tabName);
-
     // Hide all tab contents
     document.querySelectorAll('.tab-content').forEach((tab) => {
       tab.style.display = 'none';
@@ -156,9 +145,6 @@ export class UIUpdateManager {
     const selectedTab = document.getElementById(`${tabName}-tab`);
     if (selectedTab) {
       selectedTab.style.display = 'block';
-      console.log(`Showing tab: ${tabName}-tab`);
-    } else {
-      console.log(`Tab not found: ${tabName}-tab`);
     }
 
     // Add active class to selected nav link
@@ -177,9 +163,8 @@ export class UIUpdateManager {
       this.app.updateDataPreview();
     }
 
-    // Populate fields when switching to compliance tab (government questions)
+    // Populate fields when switching to government tab
     if (tabName === 'government') {
-      console.log('Switching to government tab, calling updateFormUI...');
       this.app.managers.uiUpdateCoordinator.updateFormUI();
     }
 
