@@ -1,5 +1,5 @@
-import { getCurrentIsoTimestamp } from '../utils/utils.js';
 import { showToast } from '../utils/ui.js';
+import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
 export class DataImportExportManager {
   constructor(app) {
@@ -194,7 +194,6 @@ export class DataImportExportManager {
     this.app.data.experience = this.app.data.experience || [];
     this.app.data.education = this.app.data.education || [];
     this.app.data.skills = this.app.data.skills || {};
-    this.app.data.compliance = this.app.data.compliance || {};
     this.app.data.government = this.app.data.government || {};
     this.app.data.unemployment = this.app.data.unemployment || {};
 

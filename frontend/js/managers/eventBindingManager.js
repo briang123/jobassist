@@ -1,5 +1,3 @@
-import { showToast } from '../utils/ui.js';
-
 export class EventBindingManager {
   constructor(app) {
     this.app = app;
@@ -281,7 +279,7 @@ export class EventBindingManager {
         'experience',
         'education',
         'skills',
-        'compliance',
+        'government',
         'unemployment',
         'custom',
         'coverletters',

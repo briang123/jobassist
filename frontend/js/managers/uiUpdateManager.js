@@ -164,7 +164,7 @@ export class UIUpdateManager {
     }
 
     // Populate fields when switching to compliance tab (government questions)
-    if (tabName === 'compliance') {
+    if (tabName === 'government') {
       this.app.managers.uiUpdateCoordinator.updateFormUI();
     }
 

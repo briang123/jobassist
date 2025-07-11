@@ -33,7 +33,6 @@ class JobAutoFiller {
       experience: [],
       education: [],
       skills: {},
-      compliance: {},
       government: {},
       unemployment: {},
       custom: {},
