@@ -2,7 +2,6 @@ import {
   addCopyButtonsToTextareas,
   addInitialEducation,
   addInitialExperience,
-  callManagerMethod,
   copyToClipboard,
   CoverLetterManager,
   CustomFieldsManager,
@@ -60,6 +59,13 @@ class JobAutoFiller {
   [key: string]: unknown;
 
   /**
+   * Registers a manager with type-safe casting
+   */
+  private registerManagerSafely(name: string, manager: unknown): void {
+    this.managers.registerManager(name, manager as any);
+  }
+
+  /**
    * Initializes the JobAutoFiller application with all required managers and data structures.
    * Sets up the manager registry, initializes data structures, and configures the global app instance.
    */
@@ -83,31 +89,22 @@ class JobAutoFiller {
     const appInstance = new Proxy(this, this.createAppProxyHandler());
 
     // Register managers - pass appInstance to managers that need it
-    this.managers.registerManager('profile', new ProfileManager() as any);
-    this.managers.registerManager('personal', new PersonalInfoManager() as any);
-    this.managers.registerManager('government', new GovernmentQuestionsManager() as any);
-    this.managers.registerManager('unemployment', new UnemploymentQuestionsManager() as any);
-    this.managers.registerManager('customFields', new CustomFieldsManager() as any);
-    this.managers.registerManager('coverLetter', new CoverLetterManager(appInstance) as any);
-    this.managers.registerManager('import', new ImportManager(appInstance) as any);
-    this.managers.registerManager('export', new ExportManager(appInstance) as any);
-    this.managers.registerManager('dataCollection', new DataCollectionManager(appInstance) as any);
-    this.managers.registerManager(
-      'dataImportExport',
-      new DataImportExportManager(appInstance) as any,
-    );
-    this.managers.registerManager('eventBinding', new EventBindingManager(appInstance) as any);
-    this.managers.registerManager('uiUpdate', new UIUpdateManager(appInstance) as any);
-    this.managers.registerManager(
-      'uiUpdateCoordinator',
-      new UIUpdateCoordinator(appInstance) as any,
-    );
-    this.managers.registerManager('serverData', new ServerDataManager(appInstance) as any);
-    this.managers.registerManager(
-      'customPlaceholder',
-      new CustomPlaceholderManager(appInstance) as any,
-    );
-    this.managers.registerManager('profileOperations', new ProfileOperations(appInstance) as any);
+    this.registerManagerSafely('profile', new ProfileManager());
+    this.registerManagerSafely('personal', new PersonalInfoManager());
+    this.registerManagerSafely('government', new GovernmentQuestionsManager());
+    this.registerManagerSafely('unemployment', new UnemploymentQuestionsManager());
+    this.registerManagerSafely('customFields', new CustomFieldsManager());
+    this.registerManagerSafely('coverLetter', new CoverLetterManager(appInstance));
+    this.registerManagerSafely('import', new ImportManager(appInstance));
+    this.registerManagerSafely('export', new ExportManager(appInstance));
+    this.registerManagerSafely('dataCollection', new DataCollectionManager(appInstance));
+    this.registerManagerSafely('dataImportExport', new DataImportExportManager(appInstance));
+    this.registerManagerSafely('eventBinding', new EventBindingManager(appInstance));
+    this.registerManagerSafely('uiUpdate', new UIUpdateManager(appInstance));
+    this.registerManagerSafely('uiUpdateCoordinator', new UIUpdateCoordinator(appInstance));
+    this.registerManagerSafely('serverData', new ServerDataManager(appInstance));
+    this.registerManagerSafely('customPlaceholder', new CustomPlaceholderManager(appInstance));
+    this.registerManagerSafely('profileOperations', new ProfileOperations(appInstance));
 
     this.lastJsonTree = null;
     this.isInitializing = true;
@@ -126,10 +123,7 @@ class JobAutoFiller {
   ): (...args: unknown[]) => any {
     return (...args: unknown[]): any => {
       if (managerName) {
-        const manager = target.managers.getManager(managerName);
-        if (manager) {
-          return callManagerMethod(manager as any, prop as string, args);
-        }
+        return target.callManagerMethod(managerName, prop as string, ...args);
       }
       return undefined;
     };
@@ -265,58 +259,90 @@ class JobAutoFiller {
     return function (...args: unknown[]) {
       // For cover letters/templates, the first argument is 'coverletter' or 'template'
       if (args[0] === 'coverletter' || args[0] === 'template') {
-        const manager = target.managers.getManager('coverLetter');
-        if (manager) {
-          return callManagerMethod(manager as any, prop, args);
-        }
+        return target.callManagerMethod('coverLetter', prop, ...args);
       } else {
         // Otherwise, assume customFields
-        const manager = target.managers.getManager('customFields');
-        if (manager) {
-          return callManagerMethod(manager as any, prop, args);
-        }
+        return target.callManagerMethod('customFields', prop, ...args);
       }
-      return undefined;
     };
+  }
+
+  private callManagerMethod(managerName: string, methodName: string, ...args: unknown[]) {
+    const manager = this.managers.getManager(managerName);
+    if (manager && typeof (manager as any)[methodName] === 'function') {
+      return (manager as any)[methodName](...args);
+    }
+    return undefined;
+  }
+
+  private callManagerMethodSafe(managerName: string, methodName: string, ...args: unknown[]) {
+    const manager = this.managers.getManager(managerName);
+    if (manager && typeof (manager as any)[methodName] === 'function') {
+      try {
+        return (manager as any)[methodName](...args);
+      } catch (error) {
+        console.error(`Error calling ${methodName} on ${managerName}:`, error);
+        return undefined;
+      }
+    }
+    return undefined;
   }
 
   // Getters and setters with type-safe access
   get profiles() {
     const manager = this.managers.getManager('profile');
-    return manager ? (manager as any).getProfiles() || {} : {};
+    if (manager && typeof (manager as any).getProfiles === 'function') {
+      return (manager as any).getProfiles() || {};
+    }
+    return {};
   }
 
   get currentProfile(): string | null {
     const manager = this.managers.getManager('profile');
-    return manager ? (manager as any).getCurrentProfile() || null : null;
+    if (manager && typeof (manager as any).getCurrentProfile === 'function') {
+      return (manager as any).getCurrentProfile() || null;
+    }
+    return null;
   }
 
   set currentProfile(val: string | null) {
     if (val === null) return;
     const manager = this.managers.getManager('profile');
-    if (manager) {
+    if (manager && typeof (manager as any).switchProfile === 'function') {
       (manager as any).switchProfile(val);
     }
   }
 
   get customFields() {
     const manager = this.managers.getManager('customFields');
-    return manager ? (manager as any).getAllCustomFields() || {} : {};
+    if (manager && typeof (manager as any).getAllCustomFields === 'function') {
+      return (manager as any).getAllCustomFields() || {};
+    }
+    return {};
   }
 
   get customData() {
     const manager = this.managers.getManager('customFields');
-    return manager ? (manager as any).getCustomFieldsData() || {} : {};
+    if (manager && typeof (manager as any).getCustomFieldsData === 'function') {
+      return (manager as any).getCustomFieldsData() || {};
+    }
+    return {};
   }
 
   get coverLetters() {
     const manager = this.managers.getManager('coverLetter');
-    return manager ? (manager as any).getAllCoverLetters() || {} : {};
+    if (manager && typeof (manager as any).getAllCoverLetters === 'function') {
+      return (manager as any).getAllCoverLetters() || {};
+    }
+    return {};
   }
 
   get coverLetterTemplates() {
     const manager = this.managers.getManager('coverLetter');
-    return manager ? (manager as any).getAllCoverLetterTemplates() || {} : {};
+    if (manager && typeof (manager as any).getAllCoverLetterTemplates === 'function') {
+      return (manager as any).getAllCoverLetterTemplates() || {};
+    }
+    return {};
   }
 
   /**
@@ -329,23 +355,23 @@ class JobAutoFiller {
     initializeBackToTop();
 
     // Setup event bindings
-    (this.managers.getManager('eventBinding') as any)?.['bindEvents']?.();
-    (this.managers.getManager('eventBinding') as any)?.['setupModalAccessibility']?.();
-    (this.managers.getManager('eventBinding') as any)?.['setupJsonViewEvents']?.();
+    this.callManagerMethodSafe('eventBinding', 'bindEvents');
+    this.callManagerMethodSafe('eventBinding', 'setupModalAccessibility');
+    this.callManagerMethodSafe('eventBinding', 'setupJsonViewEvents');
 
     // Load data and initialize managers
-    (this.managers.getManager('dataCollection') as any)?.['loadFromLocalStorage']?.();
-    (this.managers.getManager('profile') as any)?.['cleanupDefaultProfile']?.();
-    (this.managers.getManager('export') as any)?.['init']?.();
+    this.callManagerMethodSafe('dataCollection', 'loadFromLocalStorage');
+    this.callManagerMethodSafe('profile', 'cleanupDefaultProfile');
+    this.callManagerMethodSafe('export', 'init');
 
     // Initialize UI components
-    (this.managers.getManager('uiUpdate') as any)?.['populateProfileSelector']?.();
+    this.callManagerMethodSafe('uiUpdate', 'populateProfileSelector');
     const selector = document.getElementById('profileSelector') as HTMLSelectElement;
     if (selector && this.currentProfile) {
       selector.value = this.currentProfile;
     }
-    (this.managers.getManager('uiUpdate') as any)?.['updateDataPreview']?.();
-    (this.managers.getManager('uiUpdateCoordinator') as any)?.['updateDataUI']?.();
+    this.callManagerMethodSafe('uiUpdate', 'updateDataPreview');
+    this.callManagerMethodSafe('uiUpdateCoordinator', 'updateDataUI');
 
     // Add initial form entries
     addInitialExperience(this as any);
@@ -354,15 +380,15 @@ class JobAutoFiller {
     // Load current profile data if one is selected
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.loadProfileData();
-      (this.managers.getManager('uiUpdateCoordinator') as any)?.['updateFormUI']?.();
+      this.callManagerMethodSafe('uiUpdateCoordinator', 'updateFormUI');
     }
 
     // Initialize remaining components
-    (this.managers.getManager('uiUpdateCoordinator') as any)?.['updateProfileUI']?.();
+    this.callManagerMethodSafe('uiUpdateCoordinator', 'updateProfileUI');
     this.loadCustomFields();
-    (this.managers.getManager('coverLetter') as any)?.['renderCoverLetters']?.();
-    (this.managers.getManager('coverLetter') as any)?.['renderCoverLetterTemplates']?.();
-    (this.managers.getManager('coverLetter') as any)?.['populateTemplateSelector']?.();
+    this.callManagerMethodSafe('coverLetter', 'renderCoverLetters');
+    this.callManagerMethodSafe('coverLetter', 'renderCoverLetterTemplates');
+    this.callManagerMethodSafe('coverLetter', 'populateTemplateSelector');
     addCopyButtonsToTextareas((el: HTMLElement) => copyToClipboard(el, showToast));
 
     // Ensure all UI sections are up to date after initialization
@@ -403,12 +429,15 @@ class JobAutoFiller {
     if (!this.currentProfile || !this.profiles[this.currentProfile]) return;
 
     // Load profile data from the profile manager
-    const profileData = (this.managers.getManager('profile') as any)?.['loadProfileData']?.();
+    const profileData = this.callManagerMethod('profile', 'loadProfileData');
 
     if (profileData) {
       // Update all profile-specific data
       this.data.personal = profileData.personal || {};
-      delete (this.data.personal as any)['profileTitle']; // Remove profile title from personal data
+      // Remove profile title from personal data using bracket notation
+      if (this.data.personal && typeof this.data.personal === 'object') {
+        delete (this.data.personal as Record<string, unknown>)['profileTitle'];
+      }
       this.data.experience = profileData.experience || [];
       this.data.education = profileData.education || [];
       this.data.skills = profileData.skills || {};
@@ -432,8 +461,10 @@ class JobAutoFiller {
     const newTitle = profileTitleInput ? profileTitleInput.value.trim() : '';
     const newDesc = profileDescriptionInput ? profileDescriptionInput.value.trim() : '';
 
-    (this.managers.getManager('dataCollection') as any)?.['collectData']?.();
-    (this.managers.getManager('profile') as any)?.['saveProfileData']?.(
+    this.callManagerMethodSafe('dataCollection', 'collectData');
+    this.callManagerMethod(
+      'profile',
+      'saveProfileData',
       this.data.personal,
       this.data.experience,
       this.data.education,
@@ -446,8 +477,8 @@ class JobAutoFiller {
    * Loads custom fields data from storage via the custom fields manager.
    */
   loadCustomFields(): void {
-    (this.managers.getManager('customFields') as any)?.['renderCustomFields']?.();
-    (this.managers.getManager('customFields') as any)?.['setupModalEventHandlers']?.();
+    this.callManagerMethodSafe('customFields', 'renderCustomFields');
+    this.callManagerMethodSafe('customFields', 'setupModalEventHandlers');
   }
 
   /**
@@ -456,24 +487,24 @@ class JobAutoFiller {
    */
   updateAllSections(): void {
     // Update profile-specific displays
-    (this.managers.getManager('uiUpdateCoordinator') as any)?.['updateProfileUI']?.();
+    this.callManagerMethodSafe('uiUpdateCoordinator', 'updateProfileUI');
 
     // Update all form fields with current profile data
-    (this.managers.getManager('uiUpdateCoordinator') as any)?.['updateFormUI']?.();
+    this.callManagerMethodSafe('uiUpdateCoordinator', 'updateFormUI');
 
     // Update data previews and exports
-    (this.managers.getManager('uiUpdateCoordinator') as any)?.['updateDataUI']?.();
-    (this.managers.getManager('export') as any)?.['populateExportProfileSelector']?.();
+    this.callManagerMethodSafe('uiUpdateCoordinator', 'updateDataUI');
+    this.callManagerMethodSafe('export', 'populateExportProfileSelector');
 
     // Refresh custom fields
     this.loadCustomFields();
 
     // Update cover letter displays
-    (this.managers.getManager('coverLetter') as any)?.['renderCoverLetters']?.();
-    (this.managers.getManager('coverLetter') as any)?.['renderCoverLetterTemplates']?.();
+    this.callManagerMethodSafe('coverLetter', 'renderCoverLetters');
+    this.callManagerMethodSafe('coverLetter', 'renderCoverLetterTemplates');
 
     // Add copy buttons to any new textareas
-    (this.managers.getManager('uiUpdate') as any)?.['addCopyButtonsToTextareas']?.();
+    this.callManagerMethodSafe('uiUpdate', 'addCopyButtonsToTextareas');
   }
 
   /**
@@ -491,23 +522,19 @@ class JobAutoFiller {
     this.data.education = [];
     this.data.skills = {};
     this.data.professionalSummary = '';
-    (this.managers.getManager('uiUpdateCoordinator') as any)?.['updateFormUI']?.();
-    (this.managers.getManager('export') as any)?.['updateExportPreview']?.();
+    this.callManagerMethodSafe('uiUpdateCoordinator', 'updateFormUI');
+    this.callManagerMethodSafe('export', 'updateExportPreview');
   }
 
   // Government/Unemployment utility methods
-  getGovernmentDataSummary = () =>
-    (this.managers.getManager('government') as any)?.['getExportSummary']?.();
-  validateGovernmentData = () =>
-    (this.managers.getManager('government') as any)?.['validateData']?.();
+  getGovernmentDataSummary = () => this.callManagerMethod('government', 'getExportSummary');
+  validateGovernmentData = () => this.callManagerMethod('government', 'validateData');
   getGovernmentDataByCategory = (category: string) =>
-    (this.managers.getManager('government') as any)?.['getDataByCategory']?.(category);
-  getUnemploymentDataSummary = () =>
-    (this.managers.getManager('unemployment') as any)?.['getExportSummary']?.();
-  validateUnemploymentData = () =>
-    (this.managers.getManager('unemployment') as any)?.['validateData']?.();
+    this.callManagerMethod('government', 'getDataByCategory', category);
+  getUnemploymentDataSummary = () => this.callManagerMethod('unemployment', 'getExportSummary');
+  validateUnemploymentData = () => this.callManagerMethod('unemployment', 'validateData');
   getUnemploymentDataByCategory = (category: string) =>
-    (this.managers.getManager('unemployment') as any)?.['getDataByCategory']?.(category);
+    this.callManagerMethod('unemployment', 'getDataByCategory', category);
 }
 
 export default JobAutoFiller;

@@ -1,20 +1,42 @@
 import { showToast } from '../index';
 
-export class UIUpdateManager {
-  private app: Record<string, unknown>;
+interface AppInstance {
+  data: {
+    personal?: Record<string, unknown>;
+    experience?: unknown[];
+    education?: unknown[];
+    skills?: Record<string, unknown>;
+    government?: Record<string, unknown>;
+    unemployment?: Record<string, unknown>;
+  };
+  customFields?: Record<string, unknown>;
+  currentProfile?: string | null;
+  profiles?: Record<string, unknown>;
+  managers?: {
+    getManager: (name: string) => unknown;
+  };
+  copyToClipboard?: (element: HTMLElement) => void;
+  showToast?: (message: string, type: string) => void;
+  populateExportProfileSelector?: () => void;
+  updateExportPreview?: () => void;
+  updateDataPreview?: () => void;
+}
 
-  constructor(app: Record<string, unknown>) {
+export class UIUpdateManager {
+  private app: AppInstance;
+
+  constructor(app: AppInstance) {
     this.app = app;
   }
 
   updateDataPreview(): void {
-    const personalData = (this.app as any)['data']?.personal || {};
-    const experienceData = (this.app as any)['data']?.experience || [];
-    const educationData = (this.app as any)['data']?.education || [];
-    const skillsData = (this.app as any)['data']?.skills || {};
-    const governmentData = (this.app as any)['data']?.government || {};
-    const unemploymentData = (this.app as any)['data']?.unemployment || {};
-    const customFieldsData = (this.app as any).customFields || {};
+    const personalData = this.app.data?.personal || {};
+    const experienceData = this.app.data?.experience || [];
+    const educationData = this.app.data?.education || [];
+    const skillsData = this.app.data?.skills || {};
+    const governmentData = this.app.data?.government || {};
+    const unemploymentData = this.app.data?.unemployment || {};
+    const customFieldsData = this.app.customFields || {};
 
     const combinedData = {
       personal: personalData,
@@ -42,15 +64,15 @@ export class UIUpdateManager {
 
   populateFields(): void {
     try {
-      const currentProfile = (this.app as any).currentProfile;
+      const currentProfile = this.app.currentProfile;
       if (!currentProfile) return;
 
-      const profiles = (this.app as any).profiles;
-      const profile = profiles[currentProfile];
+      const profiles = this.app.profiles;
+      const profile = profiles?.[currentProfile];
       if (!profile) return;
 
       // Populate personal fields
-      const personalData = profile.personal || {};
+      const personalData = (profile as any).personal || {};
       Object.keys(personalData).forEach((key) => {
         const element = document.getElementById(key);
         if (element && (element as HTMLInputElement).value !== undefined) {
@@ -59,9 +81,9 @@ export class UIUpdateManager {
       });
 
       // Populate other sections
-      this.populateExperienceFields(profile.experience || []);
-      this.populateEducationFields(profile.education || []);
-      this.populateSkillsFields(profile.skills || {});
+      this.populateExperienceFields((profile as any).experience || []);
+      this.populateEducationFields((profile as any).education || []);
+      this.populateSkillsFields((profile as any).skills || {});
     } catch (error) {
       console.error('Error populating fields:', error);
       showToast('Error populating fields', 'error');
@@ -88,19 +110,19 @@ export class UIUpdateManager {
   }
 
   updateProfileStats(): void {
-    const currentProfile = (this.app as any).currentProfile;
+    const currentProfile = this.app.currentProfile;
     if (!currentProfile) return;
 
-    const profiles = (this.app as any).profiles;
+    const profiles = this.app.profiles;
     if (!profiles || !profiles[currentProfile]) return;
 
     const profile = profiles[currentProfile];
     const statsContainer = document.getElementById('profileStats');
     if (!statsContainer) return;
 
-    const experienceCount = profile.experience?.length || 0;
-    const educationCount = profile.education?.length || 0;
-    const skillsCount = Object.keys(profile.skills || {}).length;
+    const experienceCount = (profile as any).experience?.length || 0;
+    const educationCount = (profile as any).education?.length || 0;
+    const skillsCount = Object.keys((profile as any).skills || {}).length;
 
     statsContainer.innerHTML = `
       <div class="stats-grid">
@@ -172,9 +194,9 @@ export class UIUpdateManager {
 
     // Update export preview when export tab is shown
     if (tabName === 'export') {
-      (this.app as any).populateExportProfileSelector();
-      (this.app as any).updateExportPreview();
-      (this.app as any).updateDataPreview();
+      this.app.populateExportProfileSelector?.();
+      this.app.updateExportPreview?.();
+      this.app.updateDataPreview?.();
     }
   }
 
@@ -191,9 +213,9 @@ export class UIUpdateManager {
 
       copyButton.addEventListener('click', () => {
         if (textarea.value.trim()) {
-          this.app.copyToClipboard(textarea);
+          this.app.copyToClipboard?.(textarea);
         } else {
-          this.app.showToast('Nothing to copy!', 'warning');
+          this.app.showToast?.('Nothing to copy!', 'warning');
         }
       });
 
@@ -208,9 +230,9 @@ export class UIUpdateManager {
 
       try {
         document.execCommand('copy');
-        this.app.showToast('Copied to clipboard!', 'success');
+        this.app.showToast?.('Copied to clipboard!', 'success');
       } catch (err) {
-        this.app.showToast('Failed to copy to clipboard', 'error');
+        this.app.showToast?.('Failed to copy to clipboard', 'error');
       }
     }
   }
