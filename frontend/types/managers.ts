@@ -427,6 +427,23 @@ export interface UIUpdateManager extends Manager {
   switchTab(tabName: string): void;
   addCopyButtonsToTextareas(): void;
   copyToClipboard(element: HTMLElement): void;
+
+  // Education methods
+  addEducationEntry(): void;
+  removeEducationEntry(button: HTMLButtonElement): void;
+  renderEducationEntries(): void;
+  setupEducationFieldListeners(): void;
+
+  // Experience methods
+  addExperienceEntry(): void;
+  removeExperienceEntry(entryDiv: HTMLElement): void;
+  renderExperienceEntries(): void;
+
+  // Skills methods
+  addSkillCategory(): void;
+  removeSkillCategory(button: HTMLButtonElement): void;
+  moveSkillCategoryUp(categoryId: string): void;
+  moveSkillCategoryDown(categoryId: string): void;
 }
 
 export interface ProfileOperations extends Manager {

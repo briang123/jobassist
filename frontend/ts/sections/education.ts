@@ -34,7 +34,9 @@ export function addInitialEducation(app: MinimalEducationAppInstance): void {
 export function addEducationEntry(app: MinimalEducationAppInstance): void {
   try {
     const container = document.getElementById('educationContainer');
-    if (!container) return;
+    if (!container) {
+      return;
+    }
 
     const entryDiv = document.createElement('div');
     entryDiv.className = 'education-entry card mb-3';
@@ -69,6 +71,10 @@ export function addEducationEntry(app: MinimalEducationAppInstance): void {
       </div>
     `;
     container.appendChild(entryDiv);
+    // Attach listeners for localStorage sync
+    if (typeof (app as any).setupEducationFieldListeners === 'function') {
+      (app as any).setupEducationFieldListeners();
+    }
   } catch (error) {
     console.error('Failed to add education entry:', error);
     showToast('Failed to add education entry', 'error');
@@ -97,7 +103,7 @@ export function renderEducationEntries(app: AppInstance): void {
     container.innerHTML = '';
 
     if (app.data.education && app.data.education.length > 0) {
-      app.data.education.forEach((edu: Education) => {
+      app.data.education.forEach((edu: Education, index: number) => {
         addEducationEntry(app);
         const lastEntry = container.lastElementChild as HTMLElement;
         if (lastEntry) {
@@ -109,13 +115,18 @@ export function renderEducationEntries(app: AppInstance): void {
           const gpaInput = lastEntry.querySelector('.gpa') as HTMLInputElement;
 
           if (degreeInput) degreeInput.value = edu.degree || '';
-          if (schoolInput) schoolInput.value = edu.institution || '';
-          if (graduationDateInput) graduationDateInput.value = edu.endDate || '';
+          if (schoolInput) schoolInput.value = edu.institution || (edu as any).school || '';
+          if (graduationDateInput)
+            graduationDateInput.value = edu.endDate || (edu as any).graduationDate || '';
           if (gpaInput) gpaInput.value = edu.gpa || '';
         }
       });
     } else {
       addEducationEntry(app);
+    }
+    // Attach listeners for localStorage sync
+    if (typeof (app as any).setupEducationFieldListeners === 'function') {
+      (app as any).setupEducationFieldListeners();
     }
   } catch (error) {
     console.error('Failed to render education entries:', error);

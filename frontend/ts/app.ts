@@ -183,6 +183,23 @@ class JobAutoFiller {
           addCopyButtonsToTextareas: 'uiUpdate',
           copyToClipboard: 'uiUpdate',
 
+          // Education methods
+          addEducationEntry: 'uiUpdate',
+          removeEducationEntry: 'uiUpdate',
+          renderEducationEntries: 'uiUpdate',
+          setupEducationFieldListeners: 'uiUpdate',
+
+          // Experience methods
+          addExperienceEntry: 'uiUpdate',
+          removeExperienceEntry: 'uiUpdate',
+          renderExperienceEntries: 'uiUpdate',
+
+          // Skills methods
+          addSkillCategory: 'uiUpdate',
+          removeSkillCategory: 'uiUpdate',
+          moveSkillCategoryUp: 'uiUpdate',
+          moveSkillCategoryDown: 'uiUpdate',
+
           // Export methods
           populateExportProfileSelector: 'export',
           updateExportPreview: 'export',
@@ -354,6 +371,26 @@ class JobAutoFiller {
   }
 
   /**
+   * Sets up global auto-save for all form fields
+   */
+  setupGlobalAutoSave(): void {
+    const handler = () => {
+      const dataCollectionManager = this.managers.getManager('dataCollection');
+      if (dataCollectionManager) {
+        (dataCollectionManager as any).collectData();
+        (dataCollectionManager as any).saveToLocalStorage();
+      }
+    };
+    // Remove previous listeners to avoid duplicates
+    document.querySelectorAll('input, textarea, select').forEach((el) => {
+      el.removeEventListener('input', handler);
+      el.removeEventListener('change', handler);
+      el.addEventListener('input', handler);
+      el.addEventListener('change', handler);
+    });
+  }
+
+  /**
    * Initializes the application and sets up all required components.
    * This method should be called after the DOM is ready to ensure proper initialization.
    */
@@ -385,6 +422,17 @@ class JobAutoFiller {
     addInitialExperience(this as any);
     addInitialEducation(this as any);
 
+    // Wire up Add Education button
+    const addEducationBtn = document.getElementById('addEducation');
+    if (addEducationBtn) {
+      addEducationBtn.addEventListener('click', () => {
+        const uiUpdateManager = this.managers.getManager('uiUpdate');
+        if (uiUpdateManager && typeof (uiUpdateManager as any).addEducationEntry === 'function') {
+          (uiUpdateManager as any).addEducationEntry();
+        }
+      });
+    }
+
     // Load current profile data if one is selected
     if (this.currentProfile && this.profiles[this.currentProfile]) {
       this.loadProfileData();
@@ -403,6 +451,8 @@ class JobAutoFiller {
     this.updateAllSections();
 
     this.isInitializing = false;
+    // Setup global auto-save after DOM is ready
+    this.setupGlobalAutoSave();
   }
 
   // Add missing stub methods to satisfy AppInstance
@@ -422,7 +472,6 @@ class JobAutoFiller {
   moveEducationUp(): void {}
   moveEducationDown(): void {}
   removeEducationEntry(): void {}
-  addEducationEntry(): void {}
 
   /**
    * Loads profile data from the profile manager and updates the application data.

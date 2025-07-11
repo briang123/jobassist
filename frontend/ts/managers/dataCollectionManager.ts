@@ -77,20 +77,22 @@ export class DataCollectionManager {
       const educationData: Array<Record<string, string>> = [];
       const educationEntries = document.querySelectorAll('.education-entry');
 
-      educationEntries.forEach((entry) => {
+      educationEntries.forEach((entry, index) => {
         const entryData: Record<string, string> = {};
-        const fields = entry.querySelectorAll('input, textarea');
 
-        fields.forEach((field) => {
-          if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) {
-            const fieldName = field.name || field.id;
-            if (fieldName) {
-              entryData[fieldName] = field.value || '';
-            }
-          }
-        });
+        // Get specific education fields by class name
+        const degreeInput = entry.querySelector('.degree') as HTMLInputElement;
+        const schoolInput = entry.querySelector('.school') as HTMLInputElement;
+        const graduationDateInput = entry.querySelector('.graduation-date') as HTMLInputElement;
+        const gpaInput = entry.querySelector('.gpa') as HTMLInputElement;
 
-        if (Object.keys(entryData).length > 0) {
+        if (degreeInput) entryData['degree'] = degreeInput.value || '';
+        if (schoolInput) entryData['institution'] = schoolInput.value || '';
+        if (graduationDateInput) entryData['endDate'] = graduationDateInput.value || '';
+        if (gpaInput) entryData['gpa'] = gpaInput.value || '';
+
+        // Only add if there's meaningful data
+        if (entryData['degree'] || entryData['institution']) {
           educationData.push(entryData);
         }
       });
@@ -188,7 +190,8 @@ export class DataCollectionManager {
         }
       });
 
-      (this.app as any).customFields = customFieldsData;
+      // FIX: Assign to app.data.customFields instead of app.customFields
+      (this.app as any).data.customFields = customFieldsData;
     } catch (error) {
       console.error('Error collecting custom fields data:', error);
     }
@@ -196,13 +199,27 @@ export class DataCollectionManager {
 
   private saveToLocalStorage(): void {
     try {
-      const dataToSave = {
-        data: (this.app as any).data,
-        customFields: (this.app as any).customFields,
-        timestamp: new Date().toISOString(),
-      };
-
-      localStorage.setItem('jobAssistantData', JSON.stringify(dataToSave));
+      // Remove flat fields from unemployment and government before saving
+      if ((this.app as any).data.unemployment) {
+        Object.keys((this.app as any).data.unemployment).forEach((key) => {
+          if (typeof (this.app as any).data.unemployment[key] !== 'object') {
+            delete (this.app as any).data.unemployment[key];
+          }
+        });
+      }
+      if ((this.app as any).data.government) {
+        Object.keys((this.app as any).data.government).forEach((key) => {
+          if (typeof (this.app as any).data.government[key] !== 'object') {
+            delete (this.app as any).data.government[key];
+          }
+        });
+      }
+      localStorage.setItem('jobAutoFillerData', JSON.stringify((this.app as any).data));
+      localStorage.setItem('jobAutoFillerProfiles', JSON.stringify((this.app as any).profiles));
+      localStorage.setItem('jobAutoFillerCurrentProfile', (this.app as any).currentProfile || '');
+      // Call customFields and coverLetter managers' saveToLocalStorage if they exist
+      (this.app as any).managers?.getManager('customFields')?.saveToLocalStorage?.();
+      (this.app as any).managers?.getManager('coverLetter')?.saveToLocalStorage?.();
     } catch (error) {
       console.error('Error saving to localStorage:', error);
     }

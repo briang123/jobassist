@@ -1,3 +1,6 @@
+import { renderEducationEntries } from '../sections/education.js';
+import { renderExperienceEntries } from '../sections/experience.js';
+import { renderSkillsEntries } from '../sections/skills.js';
 import { showToast } from '../utils/ui.js';
 
 interface AppInstance {
@@ -20,6 +23,8 @@ interface AppInstance {
   populateExportProfileSelector?: () => void;
   updateExportPreview?: () => void;
   updateDataPreview?: () => void;
+  collectData?: () => void;
+  saveToLocalStorage?: () => void;
 }
 
 export class UIUpdateManager {
@@ -82,66 +87,73 @@ export class UIUpdateManager {
         }
       });
 
-      // Populate other sections
-      this.populateExperienceFields(appData.experience || []);
-      this.populateEducationFields(appData.education || []);
-      this.populateSkillsFields(appData.skills || {});
+      // Populate experience, education, and skills sections
+      this.populateExperienceFields();
+      this.populateEducationFields();
+      this.populateSkillsFields();
+
+      // Populate professional summary on experience page
+      const profSummary = (appData as any).professionalSummary || '';
+      const profSummaryElement = document.getElementById(
+        'professionalSummary',
+      ) as HTMLTextAreaElement | null;
+      if (profSummaryElement) {
+        profSummaryElement.value = profSummary;
+      }
     } catch (error) {
       console.error('Error populating fields:', error);
       showToast('Error populating fields', 'error');
     }
   }
 
-  private populateExperienceFields(experience: unknown[]): void {
-    // Implementation for populating experience fields
+  /**
+   * Populates the experience section fields using the renderExperienceEntries function.
+   */
+  private populateExperienceFields(): void {
+    renderExperienceEntries(this.app as any);
   }
 
-  private populateEducationFields(education: unknown[]): void {
-    // Implementation for populating education fields
+  /**
+   * Populates the education section fields using the renderEducationEntries function.
+   */
+  private populateEducationFields(): void {
+    renderEducationEntries(this.app as any);
   }
 
-  private populateSkillsFields(skills: Record<string, unknown>): void {
-    // Implementation for populating skills fields
+  /**
+   * Populates the skills section fields using the renderSkillsEntries function.
+   */
+  private populateSkillsFields(): void {
+    renderSkillsEntries(this.app as any);
   }
 
   updateProfileDisplay(): void {
+    // Update profile title and description fields on the job profiles page
+    const profileNameElement = document.getElementById('currentProfileName');
+    const profileTitleElement = document.getElementById('profileTitle') as HTMLInputElement | null;
+    const profileDescriptionElement = document.getElementById(
+      'profileDescription',
+    ) as HTMLTextAreaElement | null;
     const manager = this.app.managers?.getManager('profile');
     if (manager) {
-      (manager as any).updateProfileDisplay();
+      (manager as any).updateProfileDisplay(
+        profileNameElement,
+        profileTitleElement,
+        profileDescriptionElement,
+      );
     }
   }
 
   updateProfileStats(): void {
-    const currentProfile = this.app.currentProfile;
-    if (!currentProfile) return;
-
-    const profiles = this.app.profiles;
-    if (!profiles || !profiles[currentProfile]) return;
-
-    const profile = profiles[currentProfile];
-    const statsContainer = document.getElementById('profileStats');
-    if (!statsContainer) return;
-
-    const experienceCount = (profile as any).experience?.length || 0;
-    const educationCount = (profile as any).education?.length || 0;
-    const skillsCount = Object.keys((profile as any).skills || {}).length;
-
-    statsContainer.innerHTML = `
-      <div class="stats-grid">
-        <div class="stat-item">
-          <span class="stat-number">${experienceCount}</span>
-          <span class="stat-label">Experience</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-number">${educationCount}</span>
-          <span class="stat-label">Education</span>
-        </div>
-        <div class="stat-item">
-          <span class="stat-number">${skillsCount}</span>
-          <span class="stat-label">Skills</span>
-        </div>
-      </div>
-    `;
+    // Update profile stats cards on the job profiles page
+    const experienceCount = document.getElementById('profileExperienceCount');
+    const skillsCount = document.getElementById('profileSkillsCount');
+    const lastModified = document.getElementById('profileLastModified');
+    const resumeCount = null; // Not used in UI, but required by manager
+    const manager = this.app.managers?.getManager('profile');
+    if (manager) {
+      (manager as any).updateProfileStats(experienceCount, skillsCount, resumeCount, lastModified);
+    }
   }
 
   populateProfileSelector(): void {
@@ -203,16 +215,16 @@ export class UIUpdateManager {
   }
 
   addCopyButtonsToTextareas(): void {
+    // Only add copy buttons to textareas that do not already have a copy button and are not the professional summary textarea
     const textareas = document.querySelectorAll('textarea');
     textareas.forEach((textarea) => {
+      if (textarea.id === 'professionalSummary') return; // Skip professional summary textarea
       if (textarea.parentElement?.querySelector('.copy-button')) return;
-
       const copyButton = document.createElement('button');
       copyButton.type = 'button';
       copyButton.className = 'copy-button btn btn-sm btn-outline-secondary';
       copyButton.innerHTML = '<i class="fas fa-copy"></i>';
       copyButton.title = 'Copy to clipboard';
-
       copyButton.addEventListener('click', () => {
         if (textarea.value.trim()) {
           this.app.copyToClipboard?.(textarea);
@@ -220,7 +232,6 @@ export class UIUpdateManager {
           this.app.showToast?.('Nothing to copy!', 'warning');
         }
       });
-
       textarea.parentElement?.appendChild(copyButton);
     });
   }
@@ -238,4 +249,96 @@ export class UIUpdateManager {
       }
     }
   }
+
+  // Education methods
+  addEducationEntry(): void {
+    import('../sections/education.js')
+      .then(({ addEducationEntry }) => {
+        addEducationEntry(this.app as any);
+        this.setupEducationFieldListeners();
+      })
+      .catch((error) => {
+        console.error('Error importing education module:', error);
+      });
+  }
+
+  removeEducationEntry(button: HTMLButtonElement): void {
+    import('../sections/education.js').then(({ removeEducationEntry }) => {
+      removeEducationEntry(this.app as any, button);
+    });
+  }
+
+  renderEducationEntries(): void {
+    import('../sections/education.js').then(({ renderEducationEntries }) => {
+      renderEducationEntries(this.app as any);
+    });
+  }
+
+  // Experience methods
+  addExperienceEntry(): void {
+    const { addExperienceEntry } = require('../sections/experience.js');
+    addExperienceEntry(this.app as any);
+  }
+
+  removeExperienceEntry(entryDiv: HTMLElement): void {
+    const { removeExperienceEntry } = require('../sections/experience.js');
+    removeExperienceEntry(this.app as any, entryDiv);
+  }
+
+  renderExperienceEntries(): void {
+    const { renderExperienceEntries } = require('../sections/experience.js');
+    renderExperienceEntries(this.app as any);
+  }
+
+  // Skills methods
+  addSkillCategory(): void {
+    const { addSkillCategory } = require('../sections/skills.js');
+    addSkillCategory(this.app as any);
+  }
+
+  removeSkillCategory(button: HTMLButtonElement): void {
+    const { removeSkillCategory } = require('../sections/skills.js');
+    removeSkillCategory(this.app as any, button);
+  }
+
+  moveSkillCategoryUp(categoryId: string): void {
+    const { moveSkillCategoryUp } = require('../sections/skills.js');
+    const button = document.querySelector(
+      `[data-category="${categoryId}"] .btn-group .btn:first-child`,
+    ) as HTMLButtonElement;
+    if (button) moveSkillCategoryUp(this.app as any, button);
+  }
+
+  moveSkillCategoryDown(categoryId: string): void {
+    const { moveSkillCategoryDown } = require('../sections/skills.js');
+    const button = document.querySelector(
+      `[data-category="${categoryId}"] .btn-group .btn:nth-child(2)`,
+    ) as HTMLButtonElement;
+    if (button) moveSkillCategoryDown(this.app as any, button);
+  }
+
+  /**
+   * Sets up listeners on education fields to update localStorage on change
+   */
+  setupEducationFieldListeners(): void {
+    const container = document.getElementById('educationContainer');
+    if (!container) return;
+    const inputs = container.querySelectorAll('input, textarea, select');
+    inputs.forEach((input) => {
+      input.removeEventListener('change', this._educationFieldListener);
+      input.addEventListener('change', this._educationFieldListener);
+    });
+  }
+
+  /**
+   * Handler for education field changes
+   */
+  private _educationFieldListener = () => {
+    // Call the methods through the data collection manager
+    const dataCollectionManager = (this.app as any).managers?.getManager('dataCollection');
+    if (dataCollectionManager) {
+      (dataCollectionManager as any).collectData();
+      (dataCollectionManager as any).saveToLocalStorage();
+    }
+  };
 }
