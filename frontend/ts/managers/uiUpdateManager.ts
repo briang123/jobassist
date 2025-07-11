@@ -72,37 +72,33 @@ export class UIUpdateManager {
         return;
       }
 
-      // Get profile data from the ProfileManager
-      const profileManager = this.app.managers?.getManager('profile');
-      if (!profileManager) {
-        console.log('populateFields - no profile manager found');
-        return;
-      }
+      // Use the app's data which should be populated by loadProfileData()
+      const appData = this.app.data;
+      console.log('populateFields - app data:', appData);
 
-      const profileData = (profileManager as any).loadProfileData();
-      console.log('populateFields - profileData from manager:', profileData);
-
-      if (!profileData) {
-        console.log('populateFields - no profile data returned from manager');
+      if (!appData) {
+        console.log('populateFields - no app data found');
         return;
       }
 
       // Populate personal fields
-      const personalData = profileData.personal || {};
+      const personalData = appData.personal || {};
       console.log('populateFields - personalData:', personalData);
 
       Object.keys(personalData).forEach((key) => {
         const element = document.getElementById(key);
         if (element && (element as HTMLInputElement).value !== undefined) {
-          (element as HTMLInputElement).value = personalData[key] || '';
-          console.log(`populateFields - set ${key} to ${personalData[key]}`);
+          const value = personalData[key];
+          (element as HTMLInputElement).value =
+            typeof value === 'string' ? value : String(value || '');
+          console.log(`populateFields - set ${key} to ${value}`);
         }
       });
 
       // Populate other sections
-      this.populateExperienceFields(profileData.experience || []);
-      this.populateEducationFields(profileData.education || []);
-      this.populateSkillsFields(profileData.skills || {});
+      this.populateExperienceFields(appData.experience || []);
+      this.populateEducationFields(appData.education || []);
+      this.populateSkillsFields(appData.skills || {});
     } catch (error) {
       console.error('Error populating fields:', error);
       showToast('Error populating fields', 'error');
