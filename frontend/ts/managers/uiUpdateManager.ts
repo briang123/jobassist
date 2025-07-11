@@ -65,25 +65,44 @@ export class UIUpdateManager {
   populateFields(): void {
     try {
       const currentProfile = this.app.currentProfile;
-      if (!currentProfile) return;
+      console.log('populateFields - currentProfile:', currentProfile);
 
-      const profiles = this.app.profiles;
-      const profile = profiles?.[currentProfile];
-      if (!profile) return;
+      if (!currentProfile) {
+        console.log('populateFields - no current profile');
+        return;
+      }
+
+      // Get profile data from the ProfileManager
+      const profileManager = this.app.managers?.getManager('profile');
+      if (!profileManager) {
+        console.log('populateFields - no profile manager found');
+        return;
+      }
+
+      const profileData = (profileManager as any).loadProfileData();
+      console.log('populateFields - profileData from manager:', profileData);
+
+      if (!profileData) {
+        console.log('populateFields - no profile data returned from manager');
+        return;
+      }
 
       // Populate personal fields
-      const personalData = (profile as any).personal || {};
+      const personalData = profileData.personal || {};
+      console.log('populateFields - personalData:', personalData);
+
       Object.keys(personalData).forEach((key) => {
         const element = document.getElementById(key);
         if (element && (element as HTMLInputElement).value !== undefined) {
           (element as HTMLInputElement).value = personalData[key] || '';
+          console.log(`populateFields - set ${key} to ${personalData[key]}`);
         }
       });
 
       // Populate other sections
-      this.populateExperienceFields((profile as any).experience || []);
-      this.populateEducationFields((profile as any).education || []);
-      this.populateSkillsFields((profile as any).skills || {});
+      this.populateExperienceFields(profileData.experience || []);
+      this.populateEducationFields(profileData.education || []);
+      this.populateSkillsFields(profileData.skills || {});
     } catch (error) {
       console.error('Error populating fields:', error);
       showToast('Error populating fields', 'error');

@@ -253,13 +253,26 @@ export class ProfileManager {
   private loadFromLocalStorage(): void {
     try {
       const savedProfiles = localStorage.getItem('jobAutoFillerProfiles');
+      console.log('ProfileManager - savedProfiles from localStorage:', savedProfiles);
+
       if (savedProfiles) {
         this.profiles = JSON.parse(savedProfiles);
+        console.log('ProfileManager - parsed profiles:', this.profiles);
       }
+
       const savedCurrentProfile = localStorage.getItem('jobAutoFillerCurrentProfile');
+      console.log('ProfileManager - savedCurrentProfile from localStorage:', savedCurrentProfile);
+
       if (savedCurrentProfile) {
         this.currentProfile = savedCurrentProfile;
+        console.log('ProfileManager - set currentProfile to:', this.currentProfile);
       }
+
+      console.log('ProfileManager - final state:', {
+        profiles: this.profiles,
+        currentProfile: this.currentProfile,
+        profileNames: Object.keys(this.profiles),
+      });
     } catch (error) {
       console.error('Error loading profiles from localStorage:', error);
     }
