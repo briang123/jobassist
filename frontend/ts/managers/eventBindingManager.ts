@@ -1,6 +1,6 @@
 // Event binding manager for the app
 
-import { showToast } from '../index';
+import { showToast } from '../utils/ui.js';
 
 export class EventBindingManager {
   private app: Record<string, unknown>;
@@ -9,7 +9,7 @@ export class EventBindingManager {
     this.app = app;
   }
 
-  bindAllEvents(): void {
+  bindEvents(): void {
     try {
       this.bindFormEvents();
       this.bindNavigationEvents();
@@ -31,6 +31,17 @@ export class EventBindingManager {
           (this.app as any).collectData?.();
         });
       });
+
+      // Bind profile selector change event
+      const profileSelector = document.getElementById('profileSelector') as HTMLSelectElement;
+      if (profileSelector) {
+        profileSelector.addEventListener('change', (e) => {
+          const value = (e.target as HTMLSelectElement).value;
+          if (value && (this.app as any).currentProfile !== undefined) {
+            (this.app as any).currentProfile = value;
+          }
+        });
+      }
     } catch (error) {
       console.error('Error binding form events:', error);
     }
@@ -39,13 +50,13 @@ export class EventBindingManager {
   private bindNavigationEvents(): void {
     try {
       // Bind navigation events
-      const navLinks = document.querySelectorAll('[data-nav]');
+      const navLinks = document.querySelectorAll('[data-tab]');
       navLinks.forEach((link) => {
         link.addEventListener('click', (e) => {
           e.preventDefault();
-          const target = (e.target as HTMLElement).getAttribute('data-nav');
+          const target = (e.target as HTMLElement).getAttribute('data-tab');
           if (target) {
-            (this.app as any).navigateToSection?.(target);
+            (this.app as any).switchTab?.(target);
           }
         });
       });

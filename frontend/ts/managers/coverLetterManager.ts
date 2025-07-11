@@ -1,10 +1,10 @@
 // Cover letter manager for the app
 
 import type { CoverLetter } from '@app-types/data';
-import { PlaceholderAutocomplete } from '@utils/autocomplete';
-import { showToast } from '@utils/ui';
-import { getCurrentIsoTimestamp } from '@utils/utils';
 import type { ProfileData } from '../../types/data';
+import { PlaceholderAutocomplete } from '../utils/autocomplete.js';
+import { showToast } from '../utils/ui.js';
+import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
 // Type for cover letter template
 type CoverLetterTemplate = CoverLetter;

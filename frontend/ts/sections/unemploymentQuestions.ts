@@ -1,7 +1,7 @@
 // Unemployment questions section handler
 
 import type { UnemploymentData } from '@app-types/data';
-import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from '../index';
+import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from '../utils/constants.js';
 
 // Export the types for use in other files
 export interface UnemploymentCategoryData {

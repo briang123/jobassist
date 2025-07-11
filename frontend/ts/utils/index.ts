@@ -1,6 +1,6 @@
 // Centralized exports for utils directory
-export * from './autocomplete';
-export * from './constants';
-export * from './sectionHandlers';
-export * from './ui';
-export * from './utils';
+export * from './autocomplete.js';
+export * from './constants.js';
+export * from './sectionHandlers.js';
+export * from './ui.js';
+export * from './utils.js';

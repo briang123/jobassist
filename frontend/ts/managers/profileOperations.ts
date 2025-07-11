@@ -1,6 +1,7 @@
 // Profile operations for the app
 
-import { autoCleanAllSkills, showToast } from '../index';
+import { autoCleanAllSkills } from '../sections/skills.js';
+import { showToast } from '../utils/ui.js';
 
 export class ProfileOperations {
   private app: Record<string, unknown>;

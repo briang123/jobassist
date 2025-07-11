@@ -1,7 +1,7 @@
 // Experience management module for JobAutoFiller
 
 import type { Experience } from '@app-types/data';
-import { showToast } from '../index';
+import { showToast } from '../utils/ui.js';
 
 // Type for the app instance
 type AppInstance = {

@@ -1,4 +1,4 @@
-import { showToast } from '../index';
+import { showToast } from '../utils/ui.js';
 
 interface AppInstance {
   data: {

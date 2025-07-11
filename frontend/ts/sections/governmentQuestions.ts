@@ -1,7 +1,7 @@
 // Government questions section handler
 
 import type { GovernmentData } from '@app-types/data';
-import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '../index';
+import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '../utils/constants.js';
 
 // Export the types for use in other files
 export interface GovernmentCategoryData {

@@ -243,6 +243,10 @@ class JobAutoFiller {
       },
 
       set: (target: JobAutoFiller, prop: string | symbol, value: unknown) => {
+        if (prop === 'currentProfile') {
+          target.currentProfile = value as string | null; // Call the setter
+          return true;
+        }
         (target as any)[prop] = value;
         return true;
       },
@@ -312,6 +316,8 @@ class JobAutoFiller {
     const manager = this.managers.getManager('profile');
     if (manager && typeof (manager as any).switchProfile === 'function') {
       (manager as any).switchProfile(val);
+      this.loadProfileData();
+      this.updateAllSections();
     }
   }
 
@@ -540,3 +546,6 @@ class JobAutoFiller {
 }
 
 export default JobAutoFiller;
+
+// Initialize the app when the module is loaded
+const app = new JobAutoFiller();

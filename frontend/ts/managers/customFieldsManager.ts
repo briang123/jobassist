@@ -1,7 +1,8 @@
 // Custom fields manager for the app
 
 import type { CustomField } from '@app-types/data';
-import { getCurrentIsoTimestamp, showToast } from '../index';
+import { showToast } from '../utils/ui.js';
+import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
 // Type alias for backward compatibility
 type CustomFieldData = CustomField;
