@@ -1,4 +1,5 @@
 import { PlaceholderAutocomplete } from '../utils/autocomplete.js';
+import { dragAndDropManager } from '../utils/dragAndDrop.js';
 import { showToast } from '../utils/ui.js';
 import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
@@ -50,6 +51,9 @@ export class CoverLetterManager {
 
     Object.entries(this.coverLetters).forEach(([letterId, letter]) => {
       const row = document.createElement('tr');
+      row.className = 'cover-letter-row';
+      row.setAttribute('data-letter-id', letterId);
+
       const preview = letter.placeholderContent
         ? letter.placeholderContent.substring(0, 100) + '...'
         : 'No content';
@@ -58,7 +62,19 @@ export class CoverLetterManager {
 
       row.innerHTML = `
         <td>
-          <strong>${letter.name}</strong>
+          <div class="d-flex align-items-center">
+            <div class="me-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveCoverLetterUp('${letterId}')" title="Move Up">
+                <i class="fas fa-arrow-up"></i>
+              </button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveCoverLetterDown('${letterId}')" title="Move Down">
+                <i class="fas fa-arrow-down"></i>
+              </button>
+            </div>
+            <div>
+              <strong>${letter.name}</strong>
+            </div>
+          </div>
         </td>
         <td>
           <small class="text-muted">${preview}</small>
@@ -88,6 +104,70 @@ export class CoverLetterManager {
       `;
       container.appendChild(row);
     });
+
+    // Initialize drag and drop for cover letters
+    setTimeout(() => {
+      dragAndDropManager.initializeContainer('#coverLettersTableBody', '.cover-letter-row', {
+        onReorder: (draggedElement, dropTarget) => {
+          // Update order based on new position
+          this.updateCoverLetterOrderFromDOM();
+          this.saveToLocalStorage();
+          showToast('Cover letters reordered!', 'success');
+        },
+      });
+    }, 100);
+  }
+
+  /**
+   * Update cover letter order based on current DOM position
+   */
+  updateCoverLetterOrderFromDOM() {
+    const rows = document.querySelectorAll('#coverLettersTableBody .cover-letter-row');
+    const newOrder = {};
+
+    rows.forEach((row, index) => {
+      const letterId = row.getAttribute('data-letter-id');
+      if (letterId && this.coverLetters[letterId]) {
+        newOrder[letterId] = this.coverLetters[letterId];
+        newOrder[letterId].order = index;
+      }
+    });
+
+    this.coverLetters = newOrder;
+  }
+
+  /**
+   * Move cover letter up
+   */
+  moveCoverLetterUp(letterId) {
+    const rows = document.querySelectorAll('#coverLettersTableBody .cover-letter-row');
+    const currentRow = document.querySelector(`[data-letter-id="${letterId}"]`);
+    if (!currentRow) return;
+
+    const previousRow = currentRow.previousElementSibling;
+    if (previousRow) {
+      currentRow.parentNode.insertBefore(currentRow, previousRow);
+      this.updateCoverLetterOrderFromDOM();
+      this.saveToLocalStorage();
+      showToast('Cover letter moved up!', 'success');
+    }
+  }
+
+  /**
+   * Move cover letter down
+   */
+  moveCoverLetterDown(letterId) {
+    const rows = document.querySelectorAll('#coverLettersTableBody .cover-letter-row');
+    const currentRow = document.querySelector(`[data-letter-id="${letterId}"]`);
+    if (!currentRow) return;
+
+    const nextRow = currentRow.nextElementSibling;
+    if (nextRow) {
+      currentRow.parentNode.insertBefore(nextRow, currentRow);
+      this.updateCoverLetterOrderFromDOM();
+      this.saveToLocalStorage();
+      showToast('Cover letter moved down!', 'success');
+    }
   }
 
   createCoverLetter() {
@@ -962,15 +1042,29 @@ Sincerely,
 
     Object.entries(this.coverLetterTemplates).forEach(([templateId, template]) => {
       const row = document.createElement('tr');
+      row.className = 'template-row';
+      row.setAttribute('data-template-id', templateId);
+
       const preview = template.content ? template.content.substring(0, 100) + '...' : 'No content';
       const createdDate = new Date(template.createdAt).toLocaleDateString();
-      const defaultBadge = template.isDefault
-        ? '<span class="badge bg-warning">Default</span>'
-        : '';
+      const isDefault = template.isDefault ? 'Yes' : 'No';
 
       row.innerHTML = `
         <td>
-          <strong>${template.name}</strong>
+          <div class="d-flex align-items-center">
+            <div class="me-2">
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveTemplateUp('${templateId}')" title="Move Up">
+                <i class="fas fa-arrow-up"></i>
+              </button>
+              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveTemplateDown('${templateId}')" title="Move Down">
+                <i class="fas fa-arrow-down"></i>
+              </button>
+            </div>
+            <div>
+              <strong>${template.name}</strong>
+              ${template.isDefault ? ' <span class="badge bg-primary">Default</span>' : ''}
+            </div>
+          </div>
         </td>
         <td>
           <small class="text-muted">${preview}</small>
@@ -979,20 +1073,17 @@ Sincerely,
           <small class="text-muted">${createdDate}</small>
         </td>
         <td>
-          ${defaultBadge}
+          <small class="text-muted">${isDefault}</small>
         </td>
         <td>
           <div class="btn-group btn-group-sm">
-            <button type="button" class="btn btn-outline-success btn-sm" onclick="app.createCoverLetterFromTemplate('${templateId}')" title="Create Cover Letter">
-              <i class="fas fa-file-alt"></i>
-            </button>
             <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.editItem('template', '${templateId}')" title="Edit">
               <i class="fas fa-edit"></i>
             </button>
             <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.duplicateItem('template', '${templateId}')" title="Duplicate">
               <i class="fas fa-copy"></i>
             </button>
-            <button type="button" class="btn btn-outline-warning btn-sm" onclick="app.toggleDefaultTemplate('${templateId}')" title="${template.isDefault ? 'Remove Default' : 'Set as Default'}">
+            <button type="button" class="btn btn-outline-success btn-sm" onclick="app.toggleDefaultTemplate('${templateId}')" title="Toggle Default">
               <i class="fas fa-star"></i>
             </button>
             <button type="button" class="btn btn-outline-danger btn-sm" onclick="app.removeTemplate('${templateId}')" title="Delete">
@@ -1004,8 +1095,67 @@ Sincerely,
       container.appendChild(row);
     });
 
-    this.populateTemplateSelector();
-    this.populateTemplateOptions();
+    // Initialize drag and drop for templates
+    setTimeout(() => {
+      dragAndDropManager.initializeContainer('#templatesTableBody', '.template-row', {
+        onReorder: (draggedElement, dropTarget) => {
+          // Update order based on new position
+          this.updateTemplateOrderFromDOM();
+          this.saveToLocalStorage();
+          showToast('Templates reordered!', 'success');
+        },
+      });
+    }, 100);
+  }
+
+  /**
+   * Update template order based on current DOM position
+   */
+  updateTemplateOrderFromDOM() {
+    const rows = document.querySelectorAll('#templatesTableBody .template-row');
+    const newOrder = {};
+
+    rows.forEach((row, index) => {
+      const templateId = row.getAttribute('data-template-id');
+      if (templateId && this.coverLetterTemplates[templateId]) {
+        newOrder[templateId] = this.coverLetterTemplates[templateId];
+        newOrder[templateId].order = index;
+      }
+    });
+
+    this.coverLetterTemplates = newOrder;
+  }
+
+  /**
+   * Move template up
+   */
+  moveTemplateUp(templateId) {
+    const currentRow = document.querySelector(`[data-template-id="${templateId}"]`);
+    if (!currentRow) return;
+
+    const previousRow = currentRow.previousElementSibling;
+    if (previousRow) {
+      currentRow.parentNode.insertBefore(currentRow, previousRow);
+      this.updateTemplateOrderFromDOM();
+      this.saveToLocalStorage();
+      showToast('Template moved up!', 'success');
+    }
+  }
+
+  /**
+   * Move template down
+   */
+  moveTemplateDown(templateId) {
+    const currentRow = document.querySelector(`[data-template-id="${templateId}"]`);
+    if (!currentRow) return;
+
+    const nextRow = currentRow.nextElementSibling;
+    if (nextRow) {
+      currentRow.parentNode.insertBefore(nextRow, currentRow);
+      this.updateTemplateOrderFromDOM();
+      this.saveToLocalStorage();
+      showToast('Template moved down!', 'success');
+    }
   }
 
   createCoverLetterFromTemplate(templateId) {

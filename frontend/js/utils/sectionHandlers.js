@@ -2,22 +2,32 @@
 // These functions are attached to window.app for use in HTML templates
 
 import {
+  addEducationEntry,
+  addInitialEducation,
+  collectEducationData,
+  getEducationPreviewHTML,
+  moveEducationDown,
+  moveEducationUp,
+  removeEducationEntry,
+  renderEducationEntries,
+  updateEducationMoveButtons,
+} from '../sections/education.js';
+
+import {
+  addExperienceEntry,
+  moveExperienceDown,
+  moveExperienceUp,
+  removeExperienceEntry,
+  renderExperienceEntries,
+  toggleCurrentJob,
+} from '../sections/experience.js';
+
+import {
+  addSkillCategory,
   moveSkillCategoryDown,
   moveSkillCategoryUp,
   removeSkillCategory,
-  addSkillCategory,
 } from '../sections/skills.js';
-
-import {
-  moveExperienceUp,
-  moveExperienceDown,
-  removeExperienceEntry,
-  toggleCurrentJob,
-  renderExperienceEntries,
-  addExperienceEntry,
-} from '../sections/experience.js';
-
-import { removeEducationEntry, addEducationEntry } from '../sections/education.js';
 
 /**
  * Attach all section handlers to the app instance
@@ -40,8 +50,15 @@ export function attachSectionHandlers(app) {
   app.addExperienceEntry = () => addExperienceEntry(app);
 
   // Education handlers
-  app.removeEducationEntry = (button) => removeEducationEntry(app, button);
   app.addEducationEntry = () => addEducationEntry(app);
+  app.addInitialEducation = () => addInitialEducation(app);
+  app.removeEducationEntry = (button) => removeEducationEntry(app, button);
+  app.renderEducationEntries = () => renderEducationEntries(app);
+  app.collectEducationData = () => collectEducationData(app);
+  app.getEducationPreviewHTML = (extractedData) => getEducationPreviewHTML(extractedData, app);
+  app.moveEducationUp = (entryDiv) => moveEducationUp(app, entryDiv);
+  app.moveEducationDown = (entryDiv) => moveEducationDown(app, entryDiv);
+  app.updateEducationMoveButtons = () => updateEducationMoveButtons(app);
 }
 
 /**

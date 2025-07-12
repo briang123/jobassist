@@ -178,6 +178,10 @@ class JobAutoFiller {
           handleCoverLetterEditorKeydown: 'coverLetter',
           handleCoverLetterEditorInput: 'coverLetter',
           handleCoverLetterEditorKeyup: 'coverLetter',
+          moveCoverLetterUp: 'coverLetter',
+          moveCoverLetterDown: 'coverLetter',
+          moveTemplateUp: 'coverLetter',
+          moveTemplateDown: 'coverLetter',
 
           // Custom field methods
           addCustomField: 'customFields',
@@ -368,6 +372,16 @@ class JobAutoFiller {
   loadCustomFields() {
     this.managers.customFields.renderCustomFields();
     this.managers.customFields.setupModalEventHandlers();
+  }
+
+  /**
+   * Force reload custom fields from localStorage (for debugging)
+   */
+  forceReloadCustomFields() {
+    console.log('Force reloading custom fields...');
+    this.managers.customFields.forceReloadFromLocalStorage();
+    this.managers.customFields.renderCustomFields();
+    console.log('Force reload complete');
   }
 
   /**

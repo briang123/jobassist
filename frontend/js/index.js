@@ -29,6 +29,7 @@ export * from './sections/unemploymentQuestions.js';
 // Utility modules
 export * from './utils/autocomplete.js';
 export * from './utils/constants.js';
+export * from './utils/dragAndDrop.js';
 export * from './utils/sectionHandlers.js';
 export * from './utils/ui.js';
 export * from './utils/utils.js';

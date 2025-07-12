@@ -1,6 +1,6 @@
 // Experience management module for JobAutoFiller
 
-import { showToast } from '../utils/ui.js';
+import { dragAndDropManager } from '../utils/dragAndDrop.js';
 
 /**
  * Add a new experience entry to the DOM and update state.
@@ -86,6 +86,19 @@ export function addExperienceEntry(appInstance) {
     const textarea = entryDiv.querySelector('.job-description');
     if (textarea && appInstance.copyToClipboard) appInstance.copyToClipboard(textarea);
   });
+
+  // Refresh drag and drop after adding new entry
+  setTimeout(() => {
+    dragAndDropManager.refreshContainer('#experienceContainer', '.experience-entry', {
+      onReorder: (draggedElement, dropTarget) => {
+        // Collect and save data after reorder
+        setTimeout(() => {
+          appInstance.collectData();
+          appInstance.saveToLocalStorage();
+        }, 100);
+      },
+    });
+  }, 100);
 }
 
 /**
@@ -190,6 +203,19 @@ export function renderExperienceEntries(appInstance) {
   }
 
   updateMoveButtons(appInstance);
+
+  // Initialize drag and drop for experience entries
+  setTimeout(() => {
+    dragAndDropManager.initializeContainer('#experienceContainer', '.experience-entry', {
+      onReorder: (draggedElement, dropTarget) => {
+        // Collect and save data after reorder
+        setTimeout(() => {
+          appInstance.collectData();
+          appInstance.saveToLocalStorage();
+        }, 100);
+      },
+    });
+  }, 100);
 }
 
 export function addInitialExperience(appInstance) {

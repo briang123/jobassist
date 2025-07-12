@@ -1,7 +1,7 @@
 // Education management module
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
-import { showToast } from '../utils/ui.js';
+import { dragAndDropManager } from '../utils/dragAndDrop.js';
 
 export function addInitialEducation(app) {
   const container = document.getElementById('educationContainer');
@@ -19,9 +19,17 @@ export function addEducationEntry(app) {
     <div class="card-body">
       <div class="d-flex justify-content-between align-items-start mb-3">
         <h6 class="card-title mb-0">Education</h6>
-        <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeEducationEntry(this)" title="Remove">
-          <i class="fas fa-times"></i>
-        </button>
+        <div class="btn-group">
+          <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move Up">
+            <i class="fas fa-arrow-up"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move Down">
+            <i class="fas fa-arrow-down"></i>
+          </button>
+          <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeEducationEntry(this)" title="Remove">
+            <i class="fas fa-times"></i>
+          </button>
+        </div>
       </div>
       <div class="row">
         <div class="col-md-6">
@@ -46,15 +54,87 @@ export function addEducationEntry(app) {
     </div>
   `;
   container.appendChild(entryDiv);
+
+  // Add event listeners for move buttons
+  const moveUpBtn = entryDiv.querySelector('.move-up');
+  const moveDownBtn = entryDiv.querySelector('.move-down');
+
+  if (moveUpBtn) {
+    moveUpBtn.addEventListener('click', () => moveEducationUp(app, entryDiv));
+  }
+  if (moveDownBtn) {
+    moveDownBtn.addEventListener('click', () => moveEducationDown(app, entryDiv));
+  }
+
+  updateEducationMoveButtons(app);
+
+  // Refresh drag and drop after adding new entry
+  setTimeout(() => {
+    dragAndDropManager.refreshContainer('#educationContainer', '.education-entry', {
+      onReorder: (draggedElement, dropTarget) => {
+        // Collect and save data after reorder
+        setTimeout(() => {
+          app.collectData();
+          app.saveToLocalStorage();
+        }, 100);
+      },
+    });
+  }, 100);
 }
 
 export function removeEducationEntry(app, button) {
   const entry = button.closest('.education-entry');
   if (entry) {
     entry.remove();
+    updateEducationMoveButtons(app);
     app.collectData();
     app.saveToLocalStorage();
   }
+}
+
+/**
+ * Move an education entry up.
+ */
+export function moveEducationUp(app, entryDiv) {
+  const previousEntry = entryDiv.previousElementSibling;
+  if (previousEntry) {
+    entryDiv.parentNode.insertBefore(entryDiv, previousEntry);
+    updateEducationMoveButtons(app);
+    // Defer data collection and saving to avoid blocking the UI
+    setTimeout(() => {
+      app.collectData();
+      app.saveToLocalStorage();
+    }, 0);
+  }
+}
+
+/**
+ * Move an education entry down.
+ */
+export function moveEducationDown(app, entryDiv) {
+  const nextEntry = entryDiv.nextElementSibling;
+  if (nextEntry) {
+    entryDiv.parentNode.insertBefore(nextEntry, entryDiv);
+    updateEducationMoveButtons(app);
+    // Defer data collection and saving to avoid blocking the UI
+    setTimeout(() => {
+      app.collectData();
+      app.saveToLocalStorage();
+    }, 0);
+  }
+}
+
+/**
+ * Enable/disable move buttons based on position.
+ */
+export function updateEducationMoveButtons(app) {
+  const entries = document.querySelectorAll('.education-entry');
+  entries.forEach((entry, index) => {
+    const upButton = entry.querySelector('.move-up');
+    const downButton = entry.querySelector('.move-down');
+    if (upButton) upButton.disabled = index === 0;
+    if (downButton) downButton.disabled = index === entries.length - 1;
+  });
 }
 
 export function renderEducationEntries(app) {
@@ -75,6 +155,21 @@ export function renderEducationEntries(app) {
   } else {
     addEducationEntry(app);
   }
+
+  updateEducationMoveButtons(app);
+
+  // Initialize drag and drop for education entries
+  setTimeout(() => {
+    dragAndDropManager.initializeContainer('#educationContainer', '.education-entry', {
+      onReorder: (draggedElement, dropTarget) => {
+        // Collect and save data after reorder
+        setTimeout(() => {
+          app.collectData();
+          app.saveToLocalStorage();
+        }, 100);
+      },
+    });
+  }, 100);
 }
 
 export function collectEducationData(app) {

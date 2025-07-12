@@ -1,6 +1,7 @@
 // Skills management module
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
+import { dragAndDropManager } from '../utils/dragAndDrop.js';
 import { showToast } from '../utils/ui.js';
 
 function cleanSkillsForTextarea(skills) {
@@ -36,34 +37,55 @@ export function renderSkillsEntries(app) {
   const container = document.getElementById('skillsContainer');
   if (!container) return;
 
+  // Clear existing content
   container.innerHTML = '';
 
-  if (app.data.skills && Object.keys(app.data.skills).length > 0) {
-    Object.entries(app.data.skills).forEach(([category, skills]) => {
-      addSkillCategory(app, category, cleanSkillsForTextarea(skills));
-    });
-  } else {
-    addSkillCategory(app, 'Technical Skills', '');
+  // Add default skill categories if none exist
+  if (Object.keys(app.data.skills).length === 0) {
+    addSkillCategory(
+      app,
+      'Technical Skills',
+      '• Frontend & Mobile Development: React, React Native, JavaScript, TypeScript\n• Backend Technologies: Node.js, ASP.NET, SQL Server\n• Development Tools: Git, VS Code, Docker',
+    );
+    addSkillCategory(
+      app,
+      'Soft Skills',
+      '• Leadership & Team Management: Proven leader fostering collaborative environments\n• Communication: Effective client liaison and technical discussions\n• Problem Solving: Complex technical issue resolution',
+    );
   }
 
-  updateSkillMoveButtons(app);
+  // Render each skill category
+  Object.entries(app.data.skills).forEach(([categoryName, skillsList], index) => {
+    addSkillCategory(
+      app,
+      categoryName,
+      Array.isArray(skillsList) ? skillsList.join('\n') : skillsList,
+      index,
+    );
+  });
+
+  // Initialize drag and drop for skills
+  setTimeout(() => {
+    dragAndDropManager.initializeContainer('#skillsContainer', '.skill-category', {
+      onReorder: (draggedElement, dropTarget) => {
+        // Collect and save data after reorder
+        setTimeout(() => {
+          app.collectData();
+          app.saveToLocalStorage();
+        }, 100);
+      },
+    });
+  }, 100);
 }
 
-export function addSkillCategory(app, categoryName = '', skillsList = '') {
+export function addSkillCategory(app, categoryName = '', skillsList = '', index = null) {
   const container = document.getElementById('skillsContainer');
   if (!container) return;
 
-  // Get category name from input if not provided
-  if (!categoryName) {
-    const categoryInput = document.getElementById('newSkillCategoryName');
-    categoryName = categoryInput ? categoryInput.value.trim() : '';
-    if (!categoryName) {
-      categoryName = 'New Skills Category';
-    }
-    // Clear the input
-    if (categoryInput) {
-      categoryInput.value = '';
-    }
+  // Clear the input
+  const categoryInput = document.getElementById('newSkillCategoryName');
+  if (categoryInput) {
+    categoryInput.value = '';
   }
 
   const categoryDiv = document.createElement('div');
@@ -144,6 +166,19 @@ export function addSkillCategory(app, categoryName = '', skillsList = '') {
       });
     });
   }
+
+  // Refresh drag and drop after adding new category
+  setTimeout(() => {
+    dragAndDropManager.refreshContainer('#skillsContainer', '.skill-category', {
+      onReorder: (draggedElement, dropTarget) => {
+        // Collect and save data after reorder
+        setTimeout(() => {
+          app.collectData();
+          app.saveToLocalStorage();
+        }, 100);
+      },
+    });
+  }, 100);
 }
 
 export function removeSkillCategory(app, button) {
