@@ -1,6 +1,6 @@
-import { getCurrentIsoTimestamp } from '../utils/utils.js';
-import { showToast } from '../utils/ui.js';
 import { PlaceholderAutocomplete } from '../utils/autocomplete.js';
+import { showToast } from '../utils/ui.js';
+import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
 export class CoverLetterManager {
   constructor(app) {
@@ -24,26 +24,16 @@ export class CoverLetterManager {
 
   loadFromLocalStorage() {
     try {
-      const savedCoverLetters = localStorage.getItem('jobAutoFillerCoverLetters');
-      if (savedCoverLetters) {
-        this.coverLetters = JSON.parse(savedCoverLetters);
-      }
-
-      const savedTemplates = localStorage.getItem('jobAutoFillerCoverLetterTemplates');
-      if (savedTemplates) {
-        this.coverLetterTemplates = JSON.parse(savedTemplates);
-      }
+      this.coverLetters = this.app.managers.unifiedStorage.getCoverLetters();
+      this.coverLetterTemplates = this.app.managers.unifiedStorage.getCoverLetterTemplates();
     } catch (error) {
       console.error('Error loading cover letters from localStorage:', error);
     }
   }
 
   saveToLocalStorage() {
-    localStorage.setItem('jobAutoFillerCoverLetters', JSON.stringify(this.coverLetters));
-    localStorage.setItem(
-      'jobAutoFillerCoverLetterTemplates',
-      JSON.stringify(this.coverLetterTemplates),
-    );
+    this.app.managers.unifiedStorage.setCoverLetters(this.coverLetters);
+    this.app.managers.unifiedStorage.setCoverLetterTemplates(this.coverLetterTemplates);
   }
 
   renderCoverLetters() {

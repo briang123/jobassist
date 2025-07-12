@@ -1,10 +1,11 @@
 // CustomFieldsManager module for handling all custom fields management logic
 
-import { getCurrentIsoTimestamp } from '../utils/utils.js';
 import { showToast } from '../utils/ui.js';
+import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
 export class CustomFieldsManager {
-  constructor() {
+  constructor(unifiedStorageManager) {
+    this.unifiedStorage = unifiedStorageManager;
     this.customFields = {};
     this.currentEditingField = null;
     this.loadFromLocalStorage();
@@ -598,7 +599,7 @@ export class CustomFieldsManager {
    * Save to localStorage
    */
   saveToLocalStorage() {
-    localStorage.setItem('jobAutoFillerCustomFields', JSON.stringify(this.customFields));
+    this.unifiedStorage.setCustomFields(this.customFields);
   }
 
   /**
@@ -606,10 +607,7 @@ export class CustomFieldsManager {
    */
   loadFromLocalStorage() {
     try {
-      const savedCustomFields = localStorage.getItem('jobAutoFillerCustomFields');
-      if (savedCustomFields) {
-        this.customFields = JSON.parse(savedCustomFields);
-      }
+      this.customFields = this.unifiedStorage.getCustomFields();
     } catch (error) {
       console.error('Error loading custom fields from localStorage:', error);
     }

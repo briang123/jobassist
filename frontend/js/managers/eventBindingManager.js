@@ -46,6 +46,12 @@ export class EventBindingManager {
     if (profileSelector) {
       profileSelector.addEventListener('change', (e) => this.app.switchProfile(e.target.value));
     }
+
+    // Example data button
+    const loadExampleDataBtn = document.getElementById('loadExampleData');
+    if (loadExampleDataBtn) {
+      loadExampleDataBtn.addEventListener('click', () => this.app.loadExampleData());
+    }
   }
 
   bindSkillsAndEducation() {
@@ -149,27 +155,32 @@ export class EventBindingManager {
   bindProfileFields() {
     const profileTitleInput = document.getElementById('profileTitle');
     if (profileTitleInput) {
+      // Update on every keystroke
+      profileTitleInput.addEventListener('input', () => {
+        if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
+          const newTitle = profileTitleInput.value.trim();
+          const oldKey = this.app.currentProfile;
+          if (newTitle && newTitle !== oldKey && !this.app.profiles[newTitle]) {
+            this.app.managers.profile.renameProfileKey(oldKey, newTitle);
+            this.app.updateProfileDisplay();
+            this.app.updateDataPreview();
+            this.app.populateExportProfileSelector();
+            this.app.populateProfileSelector(); // Update dropdown
+          }
+        }
+      });
+      // Also update on blur in case user pastes or leaves field
       profileTitleInput.addEventListener('blur', () => {
         if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
           const newTitle = profileTitleInput.value.trim();
           const oldKey = this.app.currentProfile;
-          if (newTitle && newTitle !== oldKey) {
-            this.app.profiles[newTitle] = {
-              ...this.app.profiles[oldKey],
-              name: newTitle,
-              profileTitle: newTitle, // Ensure profileTitle is set
-            };
-            delete this.app.profiles[oldKey];
-            this.app.currentProfile = newTitle;
-          } else {
-            this.app.profiles[oldKey].name = newTitle;
-            this.app.profiles[oldKey].profileTitle = newTitle; // Ensure profileTitle is set
+          if (newTitle && newTitle !== oldKey && !this.app.profiles[newTitle]) {
+            this.app.managers.profile.renameProfileKey(oldKey, newTitle);
+            this.app.updateProfileDisplay();
+            this.app.updateDataPreview();
+            this.app.populateExportProfileSelector();
+            this.app.populateProfileSelector(); // Update dropdown
           }
-          this.app.saveProfileData();
-          this.app.populateProfileSelector();
-          this.app.updateProfileDisplay();
-          this.app.updateDataPreview();
-          this.app.populateExportProfileSelector();
         }
       });
     }

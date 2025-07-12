@@ -1,12 +1,12 @@
 import { UNEMPLOYMENT_FIELD_CATEGORIES, UNEMPLOYMENT_FIELD_IDS_FLAT } from '../utils/constants.js';
-import { getFieldValue, getFieldOrEmpty, populateFieldsFromObject } from '../utils/utils.js';
 
 /**
  * UnemploymentQuestionsManager - Handles all unemployment benefits questions functionality
  * Provides organized data collection, validation, and field management for unemployment benefit claims
  */
 export class UnemploymentQuestionsManager {
-  constructor() {
+  constructor(unifiedStorageManager) {
+    this.unifiedStorage = unifiedStorageManager;
     this.data = {};
     this.categories = UNEMPLOYMENT_FIELD_CATEGORIES;
     this.allFieldIds = UNEMPLOYMENT_FIELD_IDS_FLAT;
@@ -282,5 +282,24 @@ export class UnemploymentQuestionsManager {
       summary: this.getExportSummary(),
       validation: this.validateData(),
     };
+  }
+
+  /**
+   * Save unemployment data to unified storage
+   */
+  saveToLocalStorage() {
+    if (this.unifiedStorage) {
+      this.unifiedStorage.setUnemploymentData(this.data);
+    }
+  }
+
+  /**
+   * Load unemployment data from unified storage
+   */
+  loadFromLocalStorage() {
+    if (this.unifiedStorage) {
+      this.data = this.unifiedStorage.getUnemploymentData();
+      this.populateFields(this.data);
+    }
   }
 }

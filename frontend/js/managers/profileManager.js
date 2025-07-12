@@ -3,7 +3,8 @@
 import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
 export class ProfileManager {
-  constructor() {
+  constructor(unifiedStorageManager) {
+    this.unifiedStorage = unifiedStorageManager;
     this.profiles = {};
     this.currentProfile = null;
     this.loadFromLocalStorage();
@@ -31,6 +32,7 @@ export class ProfileManager {
 
     this.profiles[profileName] = {
       name: profileName,
+      active: true, // Set as active when created
       personal: personalForNewProfile,
       experience: [...(experience || [])],
       education: [...(education || [])],
@@ -39,6 +41,14 @@ export class ProfileManager {
       createdAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
     };
+
+    // Clear all other active flags
+    Object.values(this.profiles).forEach((profile) => {
+      profile.active = false;
+    });
+
+    // Set new profile as active
+    this.profiles[profileName].active = true;
     this.currentProfile = profileName;
     this.saveToLocalStorage();
   }
@@ -51,9 +61,18 @@ export class ProfileManager {
     this.profiles[newName] = {
       ...currentProfileData,
       name: newName,
+      active: true, // Set as active when duplicated
       createdAt: getCurrentIsoTimestamp(),
       lastModified: getCurrentIsoTimestamp(),
     };
+
+    // Clear all other active flags
+    Object.values(this.profiles).forEach((profile) => {
+      profile.active = false;
+    });
+
+    // Set new profile as active
+    this.profiles[newName].active = true;
     this.currentProfile = newName;
     this.saveToLocalStorage();
   }
@@ -65,12 +84,22 @@ export class ProfileManager {
     const remainingProfiles = Object.keys(this.profiles);
     if (remainingProfiles.length > 0) {
       this.currentProfile = remainingProfiles[0];
+      // Set first remaining profile as active
+      this.profiles[this.currentProfile].active = true;
     }
     this.saveToLocalStorage();
   }
 
   switchProfile(profileName) {
     if (!profileName || !this.profiles[profileName]) throw new Error('Profile not found');
+
+    // Clear all active flags
+    Object.values(this.profiles).forEach((profile) => {
+      profile.active = false;
+    });
+
+    // Set selected profile as active
+    this.profiles[profileName].active = true;
     this.currentProfile = profileName;
     this.saveToLocalStorage();
   }
@@ -82,7 +111,7 @@ export class ProfileManager {
 
     this.profiles[this.currentProfile] = {
       ...this.profiles[this.currentProfile],
-      name: this.currentProfile,
+      // Do NOT overwrite name with the key; preserve the name property
       personal: personalCopy,
       professionalSummary: professionalSummary || '',
       experience: experience || [],
@@ -182,22 +211,40 @@ export class ProfileManager {
   }
 
   saveToLocalStorage() {
-    localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(this.profiles));
-    localStorage.setItem('jobAutoFillerCurrentProfile', this.currentProfile || '');
+    this.unifiedStorage.setProfiles(this.profiles);
   }
 
   loadFromLocalStorage() {
     try {
-      const savedProfiles = localStorage.getItem('jobAutoFillerProfiles');
-      if (savedProfiles) {
-        this.profiles = JSON.parse(savedProfiles);
-      }
-      const savedCurrentProfile = localStorage.getItem('jobAutoFillerCurrentProfile');
-      if (savedCurrentProfile) {
-        this.currentProfile = savedCurrentProfile;
-      }
+      this.profiles = this.unifiedStorage.getProfiles();
+      this.currentProfile = this.unifiedStorage.getActiveProfile();
     } catch (error) {
       console.error('Error loading profiles from localStorage:', error);
     }
+  }
+
+  /**
+   * Rename a profile key and update the name property
+   * @param {string} oldKey - The current key of the profile
+   * @param {string} newKey - The new key/name for the profile
+   */
+  renameProfileKey(oldKey, newKey) {
+    if (!oldKey || !newKey || !(oldKey in this.profiles)) return;
+    if (oldKey === newKey) return;
+    if (this.profiles[newKey]) return; // Prevent overwriting existing
+    const profile = { ...this.profiles[oldKey], name: newKey };
+    // Preserve active status
+    const wasActive = !!profile.active;
+    delete this.profiles[oldKey];
+    this.profiles[newKey] = profile;
+    // Set new profile as active if it was active
+    Object.values(this.profiles).forEach((p) => {
+      p.active = false;
+    });
+    if (wasActive) {
+      this.profiles[newKey].active = true;
+      this.currentProfile = newKey;
+    }
+    this.saveToLocalStorage();
   }
 }

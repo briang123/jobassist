@@ -5,7 +5,8 @@ import { GOVERNMENT_FIELD_CATEGORIES, GOVERNMENT_FIELD_IDS } from '../utils/cons
  * Provides organized data collection, validation, and field management for government job applications
  */
 export class GovernmentQuestionsManager {
-  constructor() {
+  constructor(unifiedStorageManager) {
+    this.unifiedStorage = unifiedStorageManager;
     this.data = {};
     this.categories = GOVERNMENT_FIELD_CATEGORIES;
     this.allFieldIds = GOVERNMENT_FIELD_IDS;
@@ -285,5 +286,24 @@ export class GovernmentQuestionsManager {
     });
 
     return exportData;
+  }
+
+  /**
+   * Save government data to unified storage
+   */
+  saveToLocalStorage() {
+    if (this.unifiedStorage) {
+      this.unifiedStorage.setGovernmentData(this.data);
+    }
+  }
+
+  /**
+   * Load government data from unified storage
+   */
+  loadFromLocalStorage() {
+    if (this.unifiedStorage) {
+      this.data = this.unifiedStorage.getGovernmentData();
+      this.populateFields(this.data);
+    }
   }
 }

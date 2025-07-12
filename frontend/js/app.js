@@ -10,12 +10,14 @@ import {
   DataCollectionManager,
   DataImportExportManager,
   EventBindingManager,
+  ExampleDataManager,
   ExportManager,
   GovernmentQuestionsManager,
   ImportManager,
   initializeBackToTop,
   initializeResponsiveNavigation,
   ManagerRegistry,
+  MigrationManager,
   PersonalInfoManager,
   ProfileManager,
   ProfileOperations,
@@ -24,6 +26,7 @@ import {
   UIUpdateCoordinator,
   UIUpdateManager,
   UnemploymentQuestionsManager,
+  UnifiedStorageManager,
 } from './index.js';
 
 class JobAutoFiller {
@@ -44,12 +47,41 @@ class JobAutoFiller {
     // Create a Proxy for the entire app instance to handle method delegation
     const appInstance = new Proxy(this, this.createAppProxyHandler());
 
+    // Initialize unified storage and migration first
+    this.managers.registerManager('unifiedStorage', new UnifiedStorageManager());
+    this.managers.registerManager(
+      'migration',
+      new MigrationManager(this.managers.getManager('unifiedStorage')),
+    );
+    this.managers.registerManager(
+      'exampleData',
+      new ExampleDataManager(this.managers.getManager('unifiedStorage')),
+    );
+
+    // Perform migration if needed
+    const migrationSuccess = this.managers.getManager('migration').performMigration();
+    if (!migrationSuccess) {
+      console.warn('Migration failed, continuing with existing data');
+    }
+
     // Register managers - pass appInstance to managers that need it
-    this.managers.registerManager('profile', new ProfileManager());
+    this.managers.registerManager(
+      'profile',
+      new ProfileManager(this.managers.getManager('unifiedStorage')),
+    );
     this.managers.registerManager('personal', new PersonalInfoManager());
-    this.managers.registerManager('government', new GovernmentQuestionsManager());
-    this.managers.registerManager('unemployment', new UnemploymentQuestionsManager());
-    this.managers.registerManager('customFields', new CustomFieldsManager());
+    this.managers.registerManager(
+      'government',
+      new GovernmentQuestionsManager(this.managers.getManager('unifiedStorage')),
+    );
+    this.managers.registerManager(
+      'unemployment',
+      new UnemploymentQuestionsManager(this.managers.getManager('unifiedStorage')),
+    );
+    this.managers.registerManager(
+      'customFields',
+      new CustomFieldsManager(this.managers.getManager('unifiedStorage')),
+    );
     this.managers.registerManager('coverLetter', new CoverLetterManager(appInstance));
     this.managers.registerManager('import', new ImportManager(appInstance));
     this.managers.registerManager('export', new ExportManager(appInstance));
@@ -167,6 +199,10 @@ class JobAutoFiller {
           updateProfileUI: 'uiUpdateCoordinator',
           updateDataUI: 'uiUpdateCoordinator',
           updateFormUI: 'uiUpdateCoordinator',
+
+          // Example data methods
+          loadExampleData: 'exampleData',
+          shouldShowExampleButton: 'exampleData',
         };
 
         if (delegatedMethods[prop]) {
@@ -208,13 +244,13 @@ class JobAutoFiller {
 
   // Getters and setters
   get profiles() {
-    return this.managers.profile.profiles;
+    return this.managers.unifiedStorage.getProfiles();
   }
   get currentProfile() {
-    return this.managers.profile.currentProfile;
+    return this.managers.unifiedStorage.getActiveProfile();
   }
   set currentProfile(val) {
-    this.managers.profile.currentProfile = val;
+    this.managers.unifiedStorage.setActiveProfile(val);
   }
   get customFields() {
     return this.managers.customFields.getAllCustomFields();
@@ -252,6 +288,7 @@ class JobAutoFiller {
     }
     this.managers.uiUpdate.updateDataPreview();
     this.managers.uiUpdateCoordinator.updateDataUI();
+    this.managers.uiUpdate.updateExampleDataButton();
 
     // Add initial form entries
     addInitialExperience(this);

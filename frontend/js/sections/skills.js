@@ -128,8 +128,6 @@ export function addSkillCategory(app, categoryName = '', skillsList = '') {
         // Save just the skills data to localStorage for the current profile
         if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
           app.profiles[app.currentProfile].skills = { ...app.data.skills };
-          localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(app.profiles));
-          localStorage.setItem('jobAutoFillerData', JSON.stringify({ ...app.data }));
         }
       }
     });
@@ -256,8 +254,6 @@ export function autoCleanAllSkills(app) {
         // Save to localStorage
         if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
           app.profiles[app.currentProfile].skills = { ...app.data.skills };
-          localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(app.profiles));
-          localStorage.setItem('jobAutoFillerData', JSON.stringify({ ...app.data }));
         }
       }
     }

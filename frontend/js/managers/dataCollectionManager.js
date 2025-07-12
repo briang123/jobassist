@@ -1,6 +1,6 @@
-import { getFieldValue } from '../utils/utils.js';
 import { collectExperienceData } from '../sections/experience.js';
 import { collectSkillsData } from '../sections/skills.js';
+import { getFieldValue } from '../utils/utils.js';
 
 export class DataCollectionManager {
   constructor(app) {
@@ -99,33 +99,34 @@ export class DataCollectionManager {
         }
       });
     }
-    localStorage.setItem('jobAutoFillerData', JSON.stringify(this.app.data));
-    localStorage.setItem('jobAutoFillerProfiles', JSON.stringify(this.app.profiles));
-    localStorage.setItem('jobAutoFillerCurrentProfile', this.app.currentProfile || '');
+
+    // Use unified storage for all data
+    this.app.managers.unifiedStorage.setGovernmentData(this.app.data.government);
+    this.app.managers.unifiedStorage.setUnemploymentData(this.app.data.unemployment);
     this.app.managers.customFields.saveToLocalStorage();
     this.app.managers.coverLetter.saveToLocalStorage();
   }
 
   loadFromLocalStorage() {
     try {
-      const savedData = localStorage.getItem('jobAutoFillerData');
-      if (savedData) {
-        this.app.data = JSON.parse(savedData);
-        // Remove flat fields from unemployment and government after loading
-        if (this.app.data.unemployment) {
-          Object.keys(this.app.data.unemployment).forEach((key) => {
-            if (typeof this.app.data.unemployment[key] !== 'object') {
-              delete this.app.data.unemployment[key];
-            }
-          });
-        }
-        if (this.app.data.government) {
-          Object.keys(this.app.data.government).forEach((key) => {
-            if (typeof this.app.data.government[key] !== 'object') {
-              delete this.app.data.government[key];
-            }
-          });
-        }
+      // Load government and unemployment data from unified storage
+      this.app.data.government = this.app.managers.unifiedStorage.getGovernmentData();
+      this.app.data.unemployment = this.app.managers.unifiedStorage.getUnemploymentData();
+
+      // Remove flat fields from unemployment and government after loading
+      if (this.app.data.unemployment) {
+        Object.keys(this.app.data.unemployment).forEach((key) => {
+          if (typeof this.app.data.unemployment[key] !== 'object') {
+            delete this.app.data.unemployment[key];
+          }
+        });
+      }
+      if (this.app.data.government) {
+        Object.keys(this.app.data.government).forEach((key) => {
+          if (typeof this.app.data.government[key] !== 'object') {
+            delete this.app.data.government[key];
+          }
+        });
       }
 
       // Note: Profiles are handled by ProfileManager, not loaded here
