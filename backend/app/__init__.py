@@ -7,12 +7,15 @@ import os
 from dotenv import load_dotenv
 from .config import DevelopmentConfig, ProductionConfig
 
-# Load environment variables from .env file
-load_dotenv()
+# Load environment variables from appropriate .env file
+env = os.getenv("FLASK_ENV", "development")
+if env == "production":
+    load_dotenv('.env.production')
+else:
+    load_dotenv('.env.development')
 
 def create_app():
     app = Flask(__name__, static_folder=None)
-    env = os.getenv("FLASK_ENV", "development")
     if env == "production":
         app.config.from_object(ProductionConfig)
     else:

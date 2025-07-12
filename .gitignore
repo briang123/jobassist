@@ -66,7 +66,9 @@ dmypy.json
 
 # Local env files
 .env
-.env.*
+.env.production
+.env.local
+.env.*.local
 
 # MacOS
 .DS_Store

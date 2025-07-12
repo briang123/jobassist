@@ -1,12 +1,12 @@
 import os
 
 class Config:
-    # Use environment variable for SECRET_KEY, with a fallback for development only
-    SECRET_KEY = os.getenv('SECRET_KEY', 'dev-secret-key-change-in-production')
+    # Use environment variable for SECRET_KEY
+    SECRET_KEY = os.getenv('SECRET_KEY')
     
-    # Security warning for development
-    if SECRET_KEY == 'dev-secret-key-change-in-production':
-        print("⚠️  WARNING: Using development secret key. Set SECRET_KEY environment variable for production.")
+    # Security validation - ensure SECRET_KEY is set
+    if not SECRET_KEY:
+        raise ValueError("SECRET_KEY environment variable must be set")
     
     # Add any config that is common to all environments here
 
@@ -19,8 +19,8 @@ class ProductionConfig(Config):
     DEBUG = False
     TESTING = False
     
-    # Security validation for production
-    if Config.SECRET_KEY == 'dev-secret-key-change-in-production':
-        raise ValueError("SECRET_KEY must be set in production environment")
+    # Additional production security checks
+    if Config.SECRET_KEY and len(Config.SECRET_KEY) < 32:
+        raise ValueError("Production SECRET_KEY must be at least 32 characters long")
     
     # Add any production-specific config here
