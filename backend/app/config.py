@@ -1,12 +1,16 @@
 import os
 
 class Config:
-    # Use environment variable for SECRET_KEY
+    # Use environment variable for SECRET_KEY with fallback for development
     SECRET_KEY = os.getenv('SECRET_KEY')
     
     # Security validation - ensure SECRET_KEY is set
     if not SECRET_KEY:
-        raise ValueError("SECRET_KEY environment variable must be set")
+        # For development, provide a default key if not set
+        if os.getenv('FLASK_ENV', 'development') == 'development':
+            SECRET_KEY = 'dev-secret-key-change-in-production'
+        else:
+            raise ValueError("SECRET_KEY environment variable must be set")
     
     # Add any config that is common to all environments here
 
