@@ -23,6 +23,7 @@ import {
   ProfileOperations,
   ServerDataManager,
   showToast,
+  ThemeManager,
   UIUpdateCoordinator,
   UIUpdateManager,
   UnemploymentQuestionsManager,
@@ -93,6 +94,7 @@ class JobAutoFiller {
     this.managers.registerManager('serverData', new ServerDataManager(appInstance));
     this.managers.registerManager('customPlaceholder', new CustomPlaceholderManager(appInstance));
     this.managers.registerManager('profileOperations', new ProfileOperations(appInstance));
+    this.managers.registerManager('theme', new ThemeManager());
 
     this.lastJsonTree = null;
     this.isInitializing = true;
@@ -203,6 +205,12 @@ class JobAutoFiller {
           // Example data methods
           loadExampleData: 'exampleData',
           shouldShowExampleButton: 'exampleData',
+
+          // Theme methods
+          setTheme: 'theme',
+          toggleTheme: 'theme',
+          getCurrentTheme: 'theme',
+          getCurrentEffectiveTheme: 'theme',
         };
 
         if (delegatedMethods[prop]) {

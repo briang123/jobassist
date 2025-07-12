@@ -13,6 +13,7 @@ export class EventBindingManager {
     this.bindImportExport();
     this.bindProfileFields();
     this.bindExperienceManagement();
+    this.bindThemeToggle();
     this.setupAutoSave();
     this.setupUrlNavigation();
   }
@@ -203,6 +204,23 @@ export class EventBindingManager {
     if (addExperienceBtn) {
       addExperienceBtn.addEventListener('click', () => {
         this.app.addExperienceEntry();
+      });
+    }
+  }
+
+  bindThemeToggle() {
+    const themeToggle = document.getElementById('themeToggle');
+    const themeToggleDesktop = document.getElementById('themeToggleDesktop');
+
+    if (themeToggle) {
+      themeToggle.addEventListener('click', () => {
+        this.app.toggleTheme();
+      });
+    }
+
+    if (themeToggleDesktop) {
+      themeToggleDesktop.addEventListener('click', () => {
+        this.app.toggleTheme();
       });
     }
   }

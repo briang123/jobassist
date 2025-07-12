@@ -53,6 +53,14 @@ A comprehensive web application designed to streamline your job application proc
 - Profile-specific exports for targeted job applications
 - **Note**: Chrome Extension functionality is currently under development
 
+### Theme System
+
+- **Light/Dark Mode**: Automatic system preference detection with manual override
+- **Persistent Settings**: Theme preference saved between sessions
+- **Bootstrap Integration**: Full Bootstrap 5 dark mode support
+- **Accessibility**: High contrast ratios and proper focus indicators
+- **Responsive Design**: Theme controls available on both mobile and desktop
+
 ## 📋 Prerequisites
 
 - Python 3.11 or higher

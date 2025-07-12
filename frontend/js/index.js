@@ -13,6 +13,7 @@ export * from './managers/migrationManager.js';
 export * from './managers/profileManager.js';
 export * from './managers/profileOperations.js';
 export * from './managers/serverDataManager.js';
+export * from './managers/themeManager.js';
 export * from './managers/uiUpdateCoordinator.js';
 export * from './managers/uiUpdateManager.js';
 export * from './managers/unifiedStorageManager.js';

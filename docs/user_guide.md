@@ -16,6 +16,7 @@ Welcome to the Job Application Assistant! This guide will help you get started a
 - [Cover Letters](#cover-letters)
 - [Resume Import](#resume-import)
 - [Data Export](#data-export)
+- [Theme System](#theme-system)
 - [Chrome Extension Integration](#chrome-extension-integration)
 - [Tips and Best Practices](#tips-and-best-practices)
 
@@ -516,6 +517,97 @@ The Export tab provides multiple ways to download your data:
 2. **Job Applications**: Use resume exports for applications
 3. **Backup**: Keep JSON exports as backups
 4. **Sharing**: Share specific profiles with others
+
+## 🌙 Theme System
+
+### Light and Dark Mode
+
+The Job Application Assistant supports both light and dark themes to provide a comfortable viewing experience in any environment.
+
+#### Automatic Theme Detection
+
+- **System Preference**: The application automatically detects your operating system's theme preference
+- **Default Behavior**: If you haven't set a manual preference, the app follows your system setting
+- **Real-time Updates**: Theme changes automatically when you switch your system theme
+
+#### Manual Theme Control
+
+You can manually override the system preference:
+
+1. **Mobile Devices**
+
+   - Look for the theme toggle button in the mobile header (moon/sun icon)
+   - Tap the button to switch between light and dark modes
+
+2. **Desktop**
+
+   - Find the theme toggle button next to the profile selector
+   - Click the button to switch themes
+
+3. **Theme Indicators**
+   - **Moon Icon**: Indicates light mode is available (click to switch to dark)
+   - **Sun Icon**: Indicates dark mode is active (click to switch to light)
+
+#### Theme Features
+
+**Light Mode:**
+
+- Clean, bright interface
+- High contrast for readability
+- Professional appearance
+- Ideal for daytime use
+
+**Dark Mode:**
+
+- Reduced eye strain in low-light environments
+- Modern, sleek appearance
+- Maintains high contrast ratios
+- Battery saving on OLED displays
+
+#### Persistent Settings
+
+- **Automatic Saving**: Your theme preference is saved automatically
+- **Session Persistence**: Theme choice is remembered between browser sessions
+- **Profile Independence**: Theme setting applies to all profiles
+
+#### Accessibility Features
+
+- **High Contrast**: Both themes maintain WCAG AA contrast ratios
+- **Focus Indicators**: Clear focus states for keyboard navigation
+- **Reduced Motion**: Respects user motion preferences
+- **Print Styles**: Proper printing in both themes
+
+#### Supported Components
+
+All interface elements are themed:
+
+- **Navigation**: Sidebar and mobile header
+- **Forms**: Input fields, buttons, and dropdowns
+- **Cards**: All content cards and headers
+- **Modals**: Dialog boxes and overlays
+- **Tables**: Data tables and lists
+- **Alerts**: Notification messages
+- **Scrollbars**: Custom scrollbar styling
+
+#### Troubleshooting Themes
+
+**Theme Not Changing:**
+
+- Check if JavaScript is enabled
+- Try refreshing the page
+- Clear browser cache if needed
+
+**Theme Not Saving:**
+
+- Ensure localStorage is enabled
+- Check browser privacy settings
+- Try a different browser
+
+**Visual Issues:**
+
+- Update to the latest browser version
+- Check for browser extensions that might interfere
+- Disable browser themes that might conflict
 
 ## 🔌 Chrome Extension Integration
 

@@ -231,6 +231,97 @@ const response = await fetch('/api/export-resume-pdf', {
 - **Semantic Icons**: Meaningful icons for each section
 - **Interactive Icons**: Icons with hover and click states
 
+## 🌙 Theme System
+
+### Light/Dark Mode Support
+
+The application includes a comprehensive theme system that supports both light and dark modes:
+
+#### Theme Features
+
+- **System Preference Detection**: Automatically detects user's system color scheme preference
+- **User Override**: Users can manually toggle between light and dark modes
+- **Persistent Settings**: Theme preference is saved in localStorage
+- **Bootstrap Integration**: Full Bootstrap 5 dark mode support
+- **Accessibility**: High contrast ratios maintained in both themes
+
+#### Theme Manager (`js/managers/themeManager.js`)
+
+The `ThemeManager` class handles all theme-related functionality:
+
+```javascript
+class ThemeManager {
+  constructor() {
+    this.currentTheme = 'auto'; // 'auto', 'light', 'dark'
+    this.themeKey = 'jobassist-theme';
+  }
+
+  // Get effective theme (resolves 'auto' to system preference)
+  getEffectiveTheme() {
+    if (this.currentTheme === 'auto') {
+      return this.getSystemPreference();
+    }
+    return this.currentTheme;
+  }
+
+  // Toggle between light and dark themes
+  toggleTheme() {
+    const effectiveTheme = this.getEffectiveTheme();
+    const newTheme = effectiveTheme === 'light' ? 'dark' : 'light';
+    this.setTheme(newTheme);
+  }
+}
+```
+
+#### Theme Controls
+
+- **Mobile Header**: Theme toggle button in mobile navigation
+- **Desktop Header**: Theme toggle button next to profile selector
+- **Icon States**: Moon icon for light mode, sun icon for dark mode
+- **Tooltips**: Clear indication of current theme and toggle action
+
+#### CSS Implementation
+
+Theme styles are implemented using CSS custom properties:
+
+```css
+.theme-dark {
+  --bs-body-bg: #1a1a1a;
+  --bs-body-color: #e9ecef;
+  --bs-card-bg: #2d2d2d;
+  --bs-form-bg: #2d2d2d;
+  /* ... additional variables */
+}
+```
+
+#### Supported Components
+
+All UI components are themed including:
+
+- **Navigation**: Sidebar and mobile header
+- **Cards**: All card components and headers
+- **Forms**: Input fields, selects, and buttons
+- **Modals**: Dialog boxes and overlays
+- **Tables**: Data tables and lists
+- **Alerts**: Notification messages
+- **Dropdowns**: Menu components
+- **Scrollbars**: Custom scrollbar styling
+
+#### Theme Switching
+
+Users can switch themes in three ways:
+
+1. **System Preference**: Automatically follows OS theme setting
+2. **Manual Toggle**: Click theme toggle button to switch
+3. **Persistent Choice**: Theme preference saved between sessions
+
+#### Accessibility Features
+
+- **High Contrast**: Maintains WCAG AA contrast ratios
+- **Focus Indicators**: Clear focus states in both themes
+- **Reduced Motion**: Respects user motion preferences
+- **Print Styles**: Proper printing in both themes
+
 ## 🔧 Development
 
 ### Local Development
