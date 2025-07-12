@@ -4,8 +4,11 @@ from .routes.api import api_bp
 from .routes.static_files import static_bp
 from .error_handlers import register_error_handlers
 import os
+from dotenv import load_dotenv
 from .config import DevelopmentConfig, ProductionConfig
 
+# Load environment variables from .env file
+load_dotenv()
 
 def create_app():
     app = Flask(__name__, static_folder=None)
