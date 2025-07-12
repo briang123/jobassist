@@ -129,11 +129,39 @@
   function getJsonData() {
     return new Promise((resolve) => {
       if (typeof chrome === 'undefined' || !chrome.storage || !chrome.storage.local) {
-        resolve(null);
+        // Fallback to localStorage
+        const localJobData = localStorage.getItem('importedJobAppData');
+        const localJsonData = localStorage.getItem('devInspectorJsonData');
+
+        if (localJobData) {
+          try {
+            resolve(JSON.parse(localJobData));
+          } catch (e) {
+            console.warn('Failed to parse local job app data:', e);
+            resolve(null);
+          }
+        } else if (localJsonData) {
+          try {
+            resolve(JSON.parse(localJsonData));
+          } catch (e) {
+            console.warn('Failed to parse local JSON data:', e);
+            resolve(null);
+          }
+        } else {
+          resolve(null);
+        }
         return;
       }
-      chrome.storage.local.get(['devInspectorJsonData'], (result) => {
-        resolve(result && result.devInspectorJsonData ? result.devInspectorJsonData : null);
+
+      chrome.storage.local.get(['devInspectorJsonData', 'importedJobAppData'], (result) => {
+        // Prioritize job app data if available, otherwise use regular JSON data
+        if (result && result.importedJobAppData) {
+          resolve(result.importedJobAppData);
+        } else if (result && result.devInspectorJsonData) {
+          resolve(result.devInspectorJsonData);
+        } else {
+          resolve(null);
+        }
       });
     });
   }
@@ -272,6 +300,9 @@
     // Initialize state
     updateLogWatermark();
     ensureAllLoggedElementsHighlighted();
+
+    // Check if we're on the job application site and auto-detect data
+    detectAndImportJobAppData();
 
     // Expose for debug
     window.__devInspector = {
@@ -419,6 +450,44 @@
 
     const closeBtn = panel.querySelector('#close-dev');
     closeBtn.addEventListener('click', dispose);
+
+    // Add localStorage import/export functionality
+    const importLocalStorageBtn = panel.querySelector('#import-localstorage-btn');
+    if (importLocalStorageBtn) {
+      importLocalStorageBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        importWebsiteLocalStorage();
+      });
+    }
+
+    const exportLocalStorageBtn = panel.querySelector('#export-localstorage-btn');
+    if (exportLocalStorageBtn) {
+      exportLocalStorageBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        exportToWebsiteLocalStorage();
+      });
+    }
+
+    // Add job app data import/export functionality
+    const importJobAppBtn = panel.querySelector('#import-jobapp-btn');
+    if (importJobAppBtn) {
+      importJobAppBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        detectAndImportJobAppData();
+      });
+    }
+
+    const exportJobAppBtn = panel.querySelector('#export-jobapp-btn');
+    if (exportJobAppBtn) {
+      exportJobAppBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        exportJobAppDataToWebsite();
+      });
+    }
   }
 
   // Global function to update JSON preview - accessible from anywhere
@@ -428,37 +497,85 @@
 
     // Try chrome storage first, then fallback to localStorage
     if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
-      chrome.storage.local.get(['devInspectorJsonData'], (result) => {
-        if (result && result.devInspectorJsonData) {
-          let pretty;
-          try {
-            pretty = JSON.stringify(result.devInspectorJsonData, null, 2);
-          } catch {
-            pretty = 'It appears that you uploaded invalid JSON';
-          }
-          jsonPreview.value = pretty;
+      chrome.storage.local.get(['devInspectorJsonData', 'importedJobAppData'], (result) => {
+        // Prioritize job app data if available, otherwise use regular JSON data
+        let dataToShow = null;
+        let dataSource = '';
+
+        if (result && result.importedJobAppData) {
+          dataToShow = result.importedJobAppData;
+          dataSource = 'Job Application Data';
+        } else if (result && result.devInspectorJsonData) {
+          dataToShow = result.devInspectorJsonData;
+          dataSource = 'Uploaded JSON Data';
         } else {
           // Fallback to localStorage
-          const localData = localStorage.getItem('devInspectorJsonData');
-          if (localData) {
+          const localJobData = localStorage.getItem('importedJobAppData');
+          const localJsonData = localStorage.getItem('devInspectorJsonData');
+
+          if (localJobData) {
             try {
-              const parsed = JSON.parse(localData);
-              jsonPreview.value = JSON.stringify(parsed, null, 2);
-            } catch {
-              jsonPreview.value = '';
+              dataToShow = JSON.parse(localJobData);
+              dataSource = 'Job Application Data (localStorage)';
+            } catch (e) {
+              console.warn('Failed to parse local job app data:', e);
             }
-          } else {
-            jsonPreview.value = '';
+          } else if (localJsonData) {
+            try {
+              dataToShow = JSON.parse(localJsonData);
+              dataSource = 'Uploaded JSON Data (localStorage)';
+            } catch (e) {
+              console.warn('Failed to parse local JSON data:', e);
+            }
           }
+        }
+
+        if (dataToShow) {
+          let pretty;
+          try {
+            pretty = JSON.stringify(dataToShow, null, 2);
+            jsonPreview.value = pretty;
+            // Show data source in a subtle way
+            if (dataSource) {
+              showNotification(`📊 Loaded: ${dataSource}`, 'info');
+            }
+          } catch {
+            jsonPreview.value = 'It appears that you uploaded invalid JSON';
+          }
+        } else {
+          jsonPreview.value = '';
         }
       });
     } else {
       // Use localStorage only
-      const localData = localStorage.getItem('devInspectorJsonData');
-      if (localData) {
+      const localJobData = localStorage.getItem('importedJobAppData');
+      const localJsonData = localStorage.getItem('devInspectorJsonData');
+
+      let dataToShow = null;
+      let dataSource = '';
+
+      if (localJobData) {
         try {
-          const parsed = JSON.parse(localData);
-          jsonPreview.value = JSON.stringify(parsed, null, 2);
+          dataToShow = JSON.parse(localJobData);
+          dataSource = 'Job Application Data';
+        } catch (e) {
+          console.warn('Failed to parse local job app data:', e);
+        }
+      } else if (localJsonData) {
+        try {
+          dataToShow = JSON.parse(localJsonData);
+          dataSource = 'Uploaded JSON Data';
+        } catch (e) {
+          console.warn('Failed to parse local JSON data:', e);
+        }
+      }
+
+      if (dataToShow) {
+        try {
+          jsonPreview.value = JSON.stringify(dataToShow, null, 2);
+          if (dataSource) {
+            showNotification(`📊 Loaded: ${dataSource}`, 'info');
+          }
         } catch {
           jsonPreview.value = '';
         }
@@ -934,7 +1051,7 @@
           const parent = el.parentElement;
           if (parent) {
             const siblings = Array.from(parent.children).filter(
-              (child) => child.nodeName === el.nodeName
+              (child) => child.nodeName === el.nodeName,
             );
             const index = siblings.indexOf(el);
             if (index !== -1) {
@@ -980,7 +1097,7 @@
         const parent = el.parentElement;
         if (parent) {
           const siblings = Array.from(parent.children).filter(
-            (child) => child.nodeName === el.nodeName
+            (child) => child.nodeName === el.nodeName,
           );
           const index = siblings.indexOf(el);
           if (index !== -1) {
@@ -1009,12 +1126,14 @@
     panel.className = 'bat-panel';
     panel.innerHTML = `
     <div class="panel-header">
-      <strong class="panel-header-title">Bookmarklet Autofill Toolkit</strong>
+      <strong class="panel-header-title">Job Application Assistant</strong>
       <button id="scan-page-btn" aria-label="Auto-scan page for fields" title="Auto-scan page for fields" class="btn btn-header"><i class="fa-solid fa-crosshairs"></i></button>
       <button id="autofill-btn" aria-label="Auto-fill mapped fields" title="Auto-fill mapped fields" class="btn btn-header"><i class="fa-solid fa-wand-magic-sparkles"></i></button>
       <button id="clear-log" aria-label="Clear all log entries" title="Clear all log entries" class="btn btn-header"><i class="fa-solid fa-trash"></i></button>
       <button id="export-log" aria-label="Export log entries" title="Export log entries to JSON file" class="btn btn-header"><i class="fa-solid fa-file-arrow-down"></i></button>
       <button id="import-log" aria-label="Import log entries" title="Import log entries from JSON file" class="btn btn-header"><i class="fa-solid fa-file-arrow-up"></i></button>
+      <button id="import-jobapp-btn" aria-label="Import Job App Data" title="Import job application data from this site" class="btn btn-header"><i class="fa-solid fa-briefcase"></i></button>
+      <button id="export-jobapp-btn" aria-label="Export Job App Data" title="Export job application data back to this site" class="btn btn-header"><i class="fa-solid fa-upload"></i></button>
       <button id="close-dev" aria-label="Close Dev Inspector" title="Close Dev Inspector" class="btn btn-header"><i class="fa-solid fa-xmark"></i></button>
     </div>
     <div id="bat-callout" class="bat-callout"></div>
@@ -1082,8 +1201,29 @@
   function setCalloutMessage() {
     const callout = document.getElementById('bat-callout');
     if (!callout) return;
-    callout.textContent =
-      'Click on a form field (like a text box) or its label to add it to the log.';
+
+    // Check if we're on the job application site
+    const isJobAppSite =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname.includes('jobassist') ||
+      window.location.hostname.includes('job-app') ||
+      window.location.pathname.includes('jobassist') ||
+      window.location.pathname.includes('job-app');
+
+    if (isJobAppSite) {
+      callout.innerHTML = `
+        <div style="color: #4CAF50; font-weight: bold; margin-bottom: 8px;">
+          🎯 Job Application Site Detected!
+        </div>
+        <div style="font-size: 12px; color: #666;">
+          Click on form fields to add them to the log. Use the briefcase button to import your job application data.
+        </div>
+      `;
+    } else {
+      callout.textContent =
+        'Click on a form field (like a text box) or its label to add it to the log.';
+    }
   }
 
   function injectInspectorStyles() {
@@ -1200,7 +1340,7 @@
   function autoScanPage() {
     suppressNotifications = true;
     const seenKeys = new Set(
-      Array.from(document.querySelectorAll('.log-entry .log-key')).map((entry) => entry.value)
+      Array.from(document.querySelectorAll('.log-entry .log-key')).map((entry) => entry.value),
     );
     let addedCount = 0;
 
@@ -1490,7 +1630,7 @@
           } else {
             // Label-based: find first label-like element whose text matches
             const labelLike = document.querySelectorAll(
-              'label, span, div, p, h1, h2, h3, h4, h5, h6'
+              'label, span, div, p, h1, h2, h3, h4, h5, h6',
             );
             for (const el of labelLike) {
               if (el.textContent && el.textContent.trim().replace(/[*?:]/g, '') === key) {
@@ -1750,7 +1890,7 @@
         } else {
           // Label-based: use robust normalization and direct text
           const labelLike = document.querySelectorAll(
-            'label, span, div, p, h1, h2, h3, h4, h5, h6'
+            'label, span, div, p, h1, h2, h3, h4, h5, h6',
           );
           const normalizedKey = normalize(key);
           labelLike.forEach((el) => {
@@ -1841,7 +1981,7 @@
     // Restricting to <label> would cause autofill to fail for these cases.
     // If you change this, you risk breaking autofill for non-<label> forms!
     const labelLikes = Array.from(
-      document.querySelectorAll('label, span, div, p, h1, h2, h3, h4, h5, h6')
+      document.querySelectorAll('label, span, div, p, h1, h2, h3, h4, h5, h6'),
     );
 
     // Multi-check: Try exact match first, then includes (substring) match
@@ -1855,7 +1995,7 @@
     if (labelLike) {
       // a. Descendant input/select/combobox
       const inputInside = labelLike.querySelector(
-        'input, select, textarea, [role="combobox"], [role="listbox"]'
+        'input, select, textarea, [role="combobox"], [role="listbox"]',
       );
       if (inputInside) return inputInside;
 
@@ -1933,7 +2073,7 @@
           '| aria-label:',
           element.getAttribute('aria-label'),
           '| value:',
-          element.value
+          element.value,
         );
       } else {
         console.log(
@@ -1943,7 +2083,7 @@
           value,
           '| Path:',
           path,
-          '| No element found'
+          '| No element found',
         );
       }
 
@@ -2241,11 +2381,11 @@
       str.replace(/\*/g, '').replace(/:/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
     // Get all side panel label-like selectors
     const sidePanelLabels = Array.from(document.querySelectorAll('.log-entry .log-key')).map((el) =>
-      normalize(el.value)
+      normalize(el.value),
     );
     // Get all main page label-like elements
     const mainPageLabels = Array.from(
-      document.querySelectorAll('label, span, div, p, h1, h2, h3, h4, h5, h6')
+      document.querySelectorAll('label, span, div, p, h1, h2, h3, h4, h5, h6'),
     ).map((el) => ({
       el,
       text: normalize(el.textContent || ''),
@@ -2267,7 +2407,7 @@
     selector,
     container = document.body,
     shouldExist = true,
-    timeout = 3000
+    timeout = 3000,
   ) {
     return new Promise((resolve, reject) => {
       let timer;
@@ -2308,8 +2448,8 @@
             new Error(
               `waitForElementState: Timed out after ${timeout}ms for selector "${selector}" to ${
                 shouldExist ? 'exist' : 'not exist'
-              }`
-            )
+              }`,
+            ),
           );
         }
       }, timeout);
@@ -2425,7 +2565,7 @@
         if (!normalizedOptionText) continue;
 
         const optionIsInCategory = GOV_SYNONYMS[valueCanonicalKey].some((s) =>
-          normalizedOptionText.includes(s)
+          normalizedOptionText.includes(s),
         );
 
         if (optionIsInCategory) {
@@ -2460,6 +2600,252 @@
     )
       return true;
     return false;
+  }
+
+  // Global function to import website localStorage into extension storage
+  function importWebsiteLocalStorage() {
+    const websiteData = {};
+    const importedKeys = [];
+
+    // Get all localStorage keys from the current website
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      const value = localStorage.getItem(key);
+      websiteData[key] = value;
+      importedKeys.push(key);
+    }
+
+    // Save to extension's chrome storage
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.set(
+        {
+          importedWebsiteData: websiteData,
+          importTimestamp: new Date().toISOString(),
+          sourceUrl: window.location.href,
+        },
+        () => {
+          showNotification(
+            `Imported ${importedKeys.length} localStorage keys from ${window.location.hostname}`,
+            'success',
+          );
+          console.log('Imported keys:', importedKeys);
+        },
+      );
+    } else {
+      // Fallback to localStorage
+      localStorage.setItem('importedWebsiteData', JSON.stringify(websiteData));
+      localStorage.setItem('importTimestamp', new Date().toISOString());
+      localStorage.setItem('sourceUrl', window.location.href);
+      showNotification(
+        `Imported ${importedKeys.length} localStorage keys (saved to localStorage)`,
+        'success',
+      );
+    }
+  }
+
+  // Global function to export extension storage back to website localStorage
+  function exportToWebsiteLocalStorage() {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get(['importedWebsiteData'], (result) => {
+        if (result && result.importedWebsiteData) {
+          const data = result.importedWebsiteData;
+          let importedCount = 0;
+
+          Object.entries(data).forEach(([key, value]) => {
+            try {
+              localStorage.setItem(key, value);
+              importedCount++;
+            } catch (e) {
+              console.warn(`Failed to set localStorage key "${key}":`, e);
+            }
+          });
+
+          showNotification(
+            `Exported ${importedCount} keys back to website localStorage`,
+            'success',
+          );
+        } else {
+          showNotification('No imported data found in extension storage', 'warning');
+        }
+      });
+    } else {
+      const importedData = localStorage.getItem('importedWebsiteData');
+      if (importedData) {
+        try {
+          const data = JSON.parse(importedData);
+          let importedCount = 0;
+
+          Object.entries(data).forEach(([key, value]) => {
+            try {
+              localStorage.setItem(key, value);
+              importedCount++;
+            } catch (e) {
+              console.warn(`Failed to set localStorage key "${key}":`, e);
+            }
+          });
+
+          showNotification(
+            `Exported ${importedCount} keys back to website localStorage`,
+            'success',
+          );
+        } catch (e) {
+          showNotification('Failed to parse imported data', 'error');
+        }
+      } else {
+        showNotification('No imported data found', 'warning');
+      }
+    }
+  }
+
+  // Global function to detect if we're on the job application site and import data
+  function detectAndImportJobAppData() {
+    // Check if we're on the job application site
+    const isJobAppSite =
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1' ||
+      window.location.hostname.includes('jobassist') ||
+      window.location.hostname.includes('job-app') ||
+      window.location.pathname.includes('jobassist') ||
+      window.location.pathname.includes('job-app');
+
+    if (!isJobAppSite) {
+      return; // Not on the job app site, do nothing
+    }
+
+    // Show site detection notification
+    showNotification('🎯 Job application site detected! Checking for data...', 'info');
+
+    // Check if jobAppData exists in localStorage
+    const jobAppData = localStorage.getItem('jobAppData');
+    if (!jobAppData) {
+      showNotification(
+        'No job application data found on this page. Use the briefcase button to import when data is available.',
+        'info',
+      );
+      return;
+    }
+
+    // Check if we've already imported this data
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get(['importedJobAppData', 'importTimestamp'], (result) => {
+        if (result.importedJobAppData && result.importTimestamp) {
+          // Data already imported - ask user if they want to re-import
+          const shouldReimport = confirm(
+            'Job application data has already been imported from this site.\n\n' +
+              'Import timestamp: ' +
+              new Date(result.importTimestamp).toLocaleString() +
+              '\n\n' +
+              'Would you like to re-import the data? (This will overwrite the existing import.)',
+          );
+
+          if (shouldReimport) {
+            importJobAppData(jobAppData);
+          } else {
+            showNotification('Import cancelled. Existing data preserved.', 'info');
+          }
+        } else {
+          // No previous import - proceed with import
+          importJobAppData(jobAppData);
+        }
+      });
+    } else {
+      // Fallback to localStorage check
+      const existingImport = localStorage.getItem('importedJobAppData');
+      const importTimestamp = localStorage.getItem('jobAppImportTimestamp');
+
+      if (existingImport && importTimestamp) {
+        const shouldReimport = confirm(
+          'Job application data has already been imported from this site.\n\n' +
+            'Import timestamp: ' +
+            new Date(importTimestamp).toLocaleString() +
+            '\n\n' +
+            'Would you like to re-import the data? (This will overwrite the existing import.)',
+        );
+
+        if (shouldReimport) {
+          importJobAppData(jobAppData);
+        } else {
+          showNotification('Import cancelled. Existing data preserved.', 'info');
+        }
+      } else {
+        // No previous import - proceed with import
+        importJobAppData(jobAppData);
+      }
+    }
+  }
+
+  // Helper function to actually import the job app data
+  function importJobAppData(jobAppData) {
+    try {
+      const parsedData = JSON.parse(jobAppData);
+
+      if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+        chrome.storage.local.set(
+          {
+            importedJobAppData: parsedData,
+            jobAppImportTimestamp: new Date().toISOString(),
+            jobAppSourceUrl: window.location.href,
+          },
+          () => {
+            showNotification('✅ Job application data imported successfully!', 'success');
+            console.log('Imported job app data:', parsedData);
+
+            // Update JSON preview if it exists
+            const jsonPreview = document.querySelector('#json-preview');
+            if (jsonPreview) {
+              jsonPreview.value = JSON.stringify(parsedData, null, 2);
+              showNotification('Job app data loaded into JSON preview.', 'success');
+            }
+          },
+        );
+      } else {
+        // Fallback to localStorage
+        localStorage.setItem('importedJobAppData', jobAppData);
+        localStorage.setItem('jobAppImportTimestamp', new Date().toISOString());
+        localStorage.setItem('jobAppSourceUrl', window.location.href);
+        showNotification('✅ Job application data imported (saved to localStorage)', 'success');
+
+        // Update JSON preview if it exists
+        const jsonPreview = document.querySelector('#json-preview');
+        if (jsonPreview) {
+          jsonPreview.value = JSON.stringify(parsedData, null, 2);
+          showNotification('Job app data loaded into JSON preview.', 'success');
+        }
+      }
+    } catch (error) {
+      showNotification('❌ Failed to parse job application data: ' + error.message, 'error');
+      console.error('Failed to parse jobAppData:', error);
+    }
+  }
+
+  // Global function to export job app data back to the website
+  function exportJobAppDataToWebsite() {
+    if (typeof chrome !== 'undefined' && chrome.storage && chrome.storage.local) {
+      chrome.storage.local.get(['importedJobAppData'], (result) => {
+        if (result && result.importedJobAppData) {
+          try {
+            localStorage.setItem('jobAppData', JSON.stringify(result.importedJobAppData));
+            showNotification('✅ Job application data exported back to website', 'success');
+          } catch (error) {
+            showNotification('❌ Failed to export job app data: ' + error.message, 'error');
+          }
+        } else {
+          showNotification('No job application data found in extension storage', 'warning');
+        }
+      });
+    } else {
+      const importedData = localStorage.getItem('importedJobAppData');
+      if (importedData) {
+        try {
+          localStorage.setItem('jobAppData', importedData);
+          showNotification('✅ Job application data exported back to website', 'success');
+        } catch (error) {
+          showNotification('❌ Failed to export job app data: ' + error.message, 'error');
+        }
+      } else {
+        showNotification('No job application data found', 'warning');
+      }
+    }
   }
 })();
 

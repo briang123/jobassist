@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
-  "name": "Bookmarklet Autofill Toolkit",
+  "name": "Job Application Assistant",
   "version": "1.0",
-  "description": "Advanced inspector for mapping, autofill, and bookmarklet generation using your own JSON data.",
+  "description": "Advanced inspector for mapping, autofill, and job application data import/export using your own JSON data.",
   "permissions": ["scripting", "activeTab", "storage"],
   "action": {
-    "default_title": "Toggle Dev Inspector"
+    "default_title": "Job Application Assistant"
   },
   "background": {
     "service_worker": "background.js"
