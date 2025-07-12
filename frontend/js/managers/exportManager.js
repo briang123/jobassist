@@ -1,5 +1,5 @@
-import { getCurrentIsoTimestamp, isCheckedById, isCheckedInArray } from '../utils/utils.js';
 import { showToast } from '../utils/ui.js';
+import { getCurrentIsoTimestamp, isCheckedById, isCheckedInArray } from '../utils/utils.js';
 
 export class ExportManager {
   constructor(app) {
@@ -213,7 +213,7 @@ export class ExportManager {
     };
     const dataToExport = this._getSelectedProfilesData(exportOptions);
     const blob = new Blob([JSON.stringify(dataToExport, null, 2)], { type: 'application/json' });
-    this._downloadFile(blob, `job-auto-filler-data-${new Date().toISOString().slice(0, 10)}.json`);
+    this._downloadFile(blob, `job-app-data-${new Date().toISOString().slice(0, 10)}.json`);
     showToast('Data exported successfully!', 'success');
   }
 
