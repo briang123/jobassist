@@ -209,15 +209,7 @@ export class EventBindingManager {
   }
 
   bindThemeToggle() {
-    const themeToggle = document.getElementById('themeToggle');
     const themeToggleDesktop = document.getElementById('themeToggleDesktop');
-
-    if (themeToggle) {
-      themeToggle.addEventListener('click', () => {
-        this.app.toggleTheme();
-      });
-    }
-
     if (themeToggleDesktop) {
       themeToggleDesktop.addEventListener('click', () => {
         this.app.toggleTheme();

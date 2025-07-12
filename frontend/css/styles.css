@@ -1346,18 +1346,29 @@ main {
 }
 
 .theme-dark .placeholder-autocomplete {
-  background-color: var(--bs-card-bg);
-  border-color: var(--bs-border-color);
+  background-color: #23272b;
+  color: #f8f9fa;
+  border-color: #495057;
 }
 
 .theme-dark .placeholder-autocomplete .autocomplete-item {
-  color: var(--bs-body-color);
+  background-color: #23272b;
+  color: #f8f9fa;
 }
 
-.theme-dark .placeholder-autocomplete .autocomplete-item:hover,
-.theme-dark .placeholder-autocomplete .autocomplete-item.selected {
-  background-color: var(--bs-btn-hover-bg);
-  color: var(--bs-body-color);
+.theme-dark .placeholder-autocomplete .autocomplete-item.selected,
+.theme-dark .placeholder-autocomplete .autocomplete-item:hover {
+  background-color: #343a40;
+  color: #f8f9fa;
+}
+
+.theme-dark .placeholder-autocomplete .text-muted,
+.theme-dark .placeholder-autocomplete .autocomplete-item .text-muted {
+  color: #adb5bd !important;
+}
+
+.theme-dark .placeholder-autocomplete .placeholder-name {
+  color: #f8f9fa !important;
 }
 
 .theme-dark .preview-content {
@@ -1447,4 +1458,43 @@ main {
     background-color: white !important;
     color: black !important;
   }
+}
+
+.theme-dark .card-header,
+.theme-dark .card-title,
+.theme-dark .card h4,
+.theme-dark .card h5,
+.theme-dark .sidebar .nav-link,
+.theme-dark .sidebar .nav-link.active {
+  color: #f8f9fa !important;
+}
+
+.theme-dark .table th,
+.theme-dark .templatesTable th,
+.theme-dark #coverLettersTable th {
+  color: #f8f9fa !important;
+  background-color: #23272b !important;
+  border-color: #495057 !important;
+}
+
+.theme-dark .card,
+.theme-dark .card-header,
+.theme-dark .card-body,
+.theme-dark .alert,
+.theme-dark .table,
+.theme-dark .modal-content {
+  border-radius: 12px !important;
+  overflow: visible !important;
+  background-clip: padding-box !important;
+  border-color: #495057 !important;
+}
+
+.theme-dark .card {
+  border-radius: 12px !important;
+  overflow: visible !important;
+  background-clip: padding-box !important;
+  border-color: #495057 !important;
+}
+.theme-dark .card-header {
+  border-radius: 12px 12px 0 0 !important;
 }

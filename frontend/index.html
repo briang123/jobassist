@@ -23,25 +23,15 @@
           <i class="fas fa-briefcase text-primary"></i>
           Job Application Assistant
         </span>
-        <div class="d-flex align-items-center">
-          <button
-            class="btn btn-outline-secondary btn-sm me-2"
-            id="themeToggle"
-            type="button"
-            title="Toggle theme"
-          >
-            <i class="fas fa-moon"></i>
-          </button>
-          <button
-            class="navbar-toggler"
-            type="button"
-            aria-controls="mobileSidebar"
-            aria-expanded="false"
-            aria-label="Toggle navigation"
-          >
-            <span class="navbar-toggler-icon"></span>
-          </button>
-        </div>
+        <button
+          class="navbar-toggler"
+          type="button"
+          aria-controls="mobileSidebar"
+          aria-expanded="false"
+          aria-label="Toggle navigation"
+        >
+          <span class="navbar-toggler-icon"></span>
+        </button>
       </div>
     </nav>
 
@@ -129,20 +119,20 @@
               <h1 class="h4 d-md-none mb-0">Job Application Assistant</h1>
             </div>
             <div class="btn-toolbar w-100 w-md-auto">
-              <div class="w-100 mb-2 mb-md-0 me-md-2">
+              <div class="w-100 mb-2 mb-md-0 me-md-2 d-flex align-items-center">
+                <span
+                  id="themeToggleDesktop"
+                  class="theme-toggle-icon me-2"
+                  title="Toggle theme"
+                  style="cursor: pointer"
+                >
+                  <i class="fas fa-moon"></i>
+                </span>
                 <select class="form-select" id="profileSelector">
                   <option value="" disabled selected>No profiles created yet</option>
                 </select>
               </div>
               <div class="d-flex gap-2 w-100 w-md-auto">
-                <button
-                  class="btn btn-outline-secondary btn-sm"
-                  id="themeToggleDesktop"
-                  type="button"
-                  title="Toggle theme"
-                >
-                  <i class="fas fa-moon"></i>
-                </button>
                 <!-- Profile management buttons moved to profiles tab -->
               </div>
             </div>

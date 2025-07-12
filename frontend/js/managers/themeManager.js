@@ -99,22 +99,22 @@ export class ThemeManager {
   }
 
   /**
-   * Update the theme toggle button appearance
+   * Update the theme toggle icon appearance
    */
   updateThemeToggleButton() {
-    const toggleBtn = document.getElementById('themeToggle');
-    if (!toggleBtn) return;
+    const toggleIcon = document.getElementById('themeToggleDesktop');
+    if (!toggleIcon) return;
 
     const effectiveTheme = this.getEffectiveTheme();
-    const icon = toggleBtn.querySelector('i');
+    const icon = toggleIcon.querySelector('i');
 
     if (icon) {
       if (effectiveTheme === 'dark') {
         icon.className = 'fas fa-sun';
-        toggleBtn.title = 'Switch to light mode';
+        toggleIcon.title = 'Switch to light mode';
       } else {
         icon.className = 'fas fa-moon';
-        toggleBtn.title = 'Switch to dark mode';
+        toggleIcon.title = 'Switch to dark mode';
       }
     }
   }
