@@ -184,7 +184,6 @@ export function renderExperienceEntries(appInstance) {
   container.innerHTML = '';
 
   if (appInstance.data.experience && appInstance.data.experience.length > 0) {
-    // Experience entries are already in the correct order (arrays maintain order)
     appInstance.data.experience.forEach((exp) => {
       addExperienceEntry(appInstance);
       const lastEntry = container.lastElementChild;
@@ -238,20 +237,14 @@ export function collectExperienceData(app) {
     const description = entry.querySelector('.job-description')?.value || '';
 
     if (jobTitle || company) {
-      const experienceEntry = {
+      app.data.experience.push({
         jobTitle,
         company,
         startDate,
         endDate: current ? 'Present' : endDate,
         current,
         description,
-      };
-      app.data.experience.push(experienceEntry);
-
-      // Debug log to verify order is being set
-      console.log(
-        `Experience entry "${jobTitle}" at ${company} added to position: ${app.data.experience.length - 1}`,
-      );
+      });
     }
   });
 }

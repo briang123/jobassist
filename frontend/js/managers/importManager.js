@@ -1,8 +1,9 @@
-import { renderEducationEntries } from '../sections/education.js';
-import { renderExperienceEntries } from '../sections/experience.js';
-import { autoCleanAllSkills, renderSkillsEntries } from '../sections/skills.js';
-import { showToast } from '../utils/ui.js';
 import { getCurrentIsoTimestamp, getProfileTitleFromExtractedData } from '../utils/utils.js';
+import { PERSONAL_FIELD_IDS } from '../utils/constants.js';
+import { showToast } from '../utils/ui.js';
+import { renderExperienceEntries } from '../sections/experience.js';
+import { renderEducationEntries } from '../sections/education.js';
+import { renderSkillsEntries, autoCleanAllSkills } from '../sections/skills.js';
 
 // Defensive helpers
 function ensureObject(val) {
@@ -329,24 +330,7 @@ export class ImportManager {
 
       case 'skills':
         if (this.extractedResumeData.skills) {
-          // Convert legacy skills structure to simple structure
-          const newSkills = {};
-          Object.entries(this.extractedResumeData.skills).forEach(([category, skillData]) => {
-            if (skillData && typeof skillData === 'object' && skillData.skills !== undefined) {
-              // Legacy structure with order - convert to simple structure
-              newSkills[category] = Array.isArray(skillData.skills)
-                ? skillData.skills
-                : skillData.skills;
-            } else if (Array.isArray(skillData)) {
-              // Already in simple structure
-              newSkills[category] = skillData;
-            } else {
-              // Already in simple structure
-              newSkills[category] = skillData;
-            }
-          });
-
-          this.app.data.skills = newSkills;
+          this.app.data.skills = { ...this.extractedResumeData.skills };
           renderSkillsEntries(this.app);
 
           // Auto-clean all skills categories after import
@@ -460,26 +444,9 @@ export class ImportManager {
       }
     }
     if (extractedData.skills) {
-      // Convert legacy skills structure to simple structure
-      const newSkills = {};
-      Object.entries(extractedData.skills).forEach(([category, skillData]) => {
-        if (skillData && typeof skillData === 'object' && skillData.skills !== undefined) {
-          // Legacy structure with order - convert to simple structure
-          newSkills[category] = Array.isArray(skillData.skills)
-            ? skillData.skills
-            : skillData.skills;
-        } else if (Array.isArray(skillData)) {
-          // Already in simple structure
-          newSkills[category] = skillData;
-        } else {
-          // Already in simple structure
-          newSkills[category] = skillData;
-        }
-      });
-
-      this.app.data.skills = newSkills;
+      this.app.data.skills = { ...extractedData.skills };
       if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-        this.app.profiles[this.app.currentProfile].skills = newSkills;
+        this.app.profiles[this.app.currentProfile].skills = { ...extractedData.skills };
       }
     }
     if (extractedData.professionalSummary) {
@@ -553,25 +520,8 @@ export class ImportManager {
 
     // Update Skills (replace if data exists)
     if (extractedData.skills && Object.keys(extractedData.skills).length > 0) {
-      // Convert legacy skills structure to simple structure
-      const newSkills = {};
-      Object.entries(extractedData.skills).forEach(([category, skillData]) => {
-        if (skillData && typeof skillData === 'object' && skillData.skills !== undefined) {
-          // Legacy structure with order - convert to simple structure
-          newSkills[category] = Array.isArray(skillData.skills)
-            ? skillData.skills
-            : skillData.skills;
-        } else if (Array.isArray(skillData)) {
-          // Already in simple structure
-          newSkills[category] = skillData;
-        } else {
-          // Already in simple structure
-          newSkills[category] = skillData;
-        }
-      });
-
-      this.app.data.skills = newSkills;
-      profile.skills = newSkills;
+      this.app.data.skills = { ...extractedData.skills };
+      profile.skills = { ...extractedData.skills };
       hasChanges = true;
     }
 

@@ -1,6 +1,6 @@
-import { collectEducationData } from '../sections/education.js';
 import { collectExperienceData } from '../sections/experience.js';
 import { collectSkillsData } from '../sections/skills.js';
+import { getFieldValue } from '../utils/utils.js';
 
 export class DataCollectionManager {
   constructor(app) {
@@ -35,9 +35,6 @@ export class DataCollectionManager {
 
     if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
       this.app.profiles[this.app.currentProfile].personal = { ...this.app.data.personal };
-      this.app.profiles[this.app.currentProfile].experience = [...this.app.data.experience];
-      this.app.profiles[this.app.currentProfile].education = [...this.app.data.education];
-      this.app.profiles[this.app.currentProfile].skills = [...this.app.data.skills];
     }
   }
 
@@ -47,8 +44,24 @@ export class DataCollectionManager {
   }
 
   collectEducationData() {
-    // Call the imported function from education.js
-    collectEducationData(this.app);
+    this.app.data.education = [];
+    const educationEntries = document.querySelectorAll('.education-entry');
+
+    educationEntries.forEach((entry) => {
+      const degree = getFieldValue('.degree', entry);
+      const school = getFieldValue('.school', entry);
+      const graduationDate = getFieldValue('.graduation-date', entry);
+      const gpa = getFieldValue('.gpa', entry);
+
+      if (degree || school) {
+        this.app.data.education.push({
+          degree,
+          school,
+          graduationDate,
+          gpa,
+        });
+      }
+    });
   }
 
   collectSkillsData() {

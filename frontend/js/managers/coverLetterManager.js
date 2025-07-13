@@ -415,29 +415,10 @@ export class CoverLetterManager {
     }
 
     // Dynamic skills summaries
-    if (profileData.skills && typeof profileData.skills === 'object') {
-      let allSkills = [];
-
-      // Handle skills object - JavaScript objects maintain insertion order
-      if (Object.keys(profileData.skills).length > 0) {
-        // Extract skills from each category in the order they appear
-        Object.entries(profileData.skills).forEach(([category, skillData]) => {
-          if (Array.isArray(skillData)) {
-            // Array of skills
-            allSkills.push(...skillData);
-          } else if (typeof skillData === 'string') {
-            // String of skills
-            allSkills.push(...skillData.split(',').map((s) => s.trim()));
-          } else if (skillData && typeof skillData === 'object' && skillData.skills !== undefined) {
-            // Legacy structure with order - convert to simple format
-            if (Array.isArray(skillData.skills)) {
-              allSkills.push(...skillData.skills);
-            } else if (typeof skillData.skills === 'string') {
-              allSkills.push(...skillData.skills.split(',').map((s) => s.trim()));
-            }
-          }
-        });
-      }
+    if (profileData.skills && Array.isArray(profileData.skills)) {
+      const allSkills = profileData.skills.flatMap((category) =>
+        category.skills ? category.skills.split(',').map((s) => s.trim()) : [],
+      );
 
       replacements['[skills.all]'] = allSkills.join(', ');
       replacements['[skills.count]'] = allSkills.length.toString();
@@ -594,30 +575,11 @@ export class CoverLetterManager {
   }
 
   findMatchingSkills(skills, jobKeywords) {
-    if (!skills || typeof skills !== 'object') return [];
+    if (!skills || !Array.isArray(skills)) return [];
 
-    let allSkills = [];
-
-    // Handle skills object - JavaScript objects maintain insertion order
-    if (Object.keys(skills).length > 0) {
-      // Extract skills from each category in the order they appear
-      Object.entries(skills).forEach(([category, skillData]) => {
-        if (Array.isArray(skillData)) {
-          // Array of skills
-          allSkills.push(...skillData.map((s) => s.toLowerCase()));
-        } else if (typeof skillData === 'string') {
-          // String of skills
-          allSkills.push(...skillData.split(',').map((s) => s.trim().toLowerCase()));
-        } else if (skillData && typeof skillData === 'object' && skillData.skills !== undefined) {
-          // Legacy structure with order - convert to simple format
-          if (Array.isArray(skillData.skills)) {
-            allSkills.push(...skillData.skills.map((s) => s.toLowerCase()));
-          } else if (typeof skillData.skills === 'string') {
-            allSkills.push(...skillData.skills.split(',').map((s) => s.trim().toLowerCase()));
-          }
-        }
-      });
-    }
+    const allSkills = skills.flatMap((category) =>
+      category.skills ? category.skills.split(',').map((s) => s.trim().toLowerCase()) : [],
+    );
 
     return allSkills.filter((skill) =>
       jobKeywords.some((keyword) => skill.includes(keyword) || keyword.includes(skill)),

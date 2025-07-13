@@ -27,19 +27,7 @@ export class ExportManager {
   _formatSkills(skillsObj) {
     const skills = {};
     Object.entries(skillsObj || {}).forEach(([category, value]) => {
-      if (Array.isArray(value)) {
-        // Array of skills
-        skills[category] = value.join('\n');
-      } else if (typeof value === 'string') {
-        // String of skills
-        skills[category] = value;
-      } else if (value && typeof value === 'object' && value.skills !== undefined) {
-        // Legacy structure with order - convert to simple format
-        skills[category] = Array.isArray(value.skills) ? value.skills.join('\n') : value.skills;
-      } else {
-        // Fallback
-        skills[category] = value;
-      }
+      skills[category] = Array.isArray(value) ? value.join('\n') : value;
     });
     return skills;
   }

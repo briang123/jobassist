@@ -13,31 +13,12 @@ export class ProfileManager {
   // Helper method to deep copy skills data to ensure arrays are properly copied
   deepCopySkills(skills) {
     if (!skills) return {};
-
-    // Handle new array format: [{category, skills}, ...]
-    if (Array.isArray(skills)) {
-      return skills.map((entry) => ({
-        category: entry.category,
-        skills: Array.isArray(entry.skills) ? [...entry.skills] : entry.skills,
-      }));
-    }
-
-    // Handle legacy object format: {category: skills, ...}
     const copied = {};
     Object.keys(skills).forEach((key) => {
-      const skillData = skills[key];
-      if (Array.isArray(skillData)) {
-        // Array of skills
-        copied[key] = [...skillData];
-      } else if (typeof skillData === 'string') {
-        // String of skills
-        copied[key] = skillData;
-      } else if (skillData && typeof skillData === 'object' && skillData.skills !== undefined) {
-        // Legacy structure with order - convert to simple structure
-        copied[key] = Array.isArray(skillData.skills) ? [...skillData.skills] : skillData.skills;
+      if (Array.isArray(skills[key])) {
+        copied[key] = [...skills[key]];
       } else {
-        // Fallback
-        copied[key] = skillData;
+        copied[key] = skills[key];
       }
     });
     return copied;
@@ -147,7 +128,7 @@ export class ProfileManager {
         personal: {},
         experience: [],
         education: [],
-        skills: [],
+        skills: {},
         professionalSummary: '',
       };
     }
@@ -203,9 +184,7 @@ export class ProfileManager {
         experienceCount.textContent = (profile.experience || []).length;
       }
       if (skillsCount) {
-        skillsCount.textContent = Array.isArray(profile.skills)
-          ? profile.skills.length
-          : Object.keys(profile.skills || {}).length;
+        skillsCount.textContent = Object.keys(profile.skills || {}).length;
       }
       if (resumeCount) {
         resumeCount.textContent = (profile.resumeFiles || []).length;
@@ -239,41 +218,6 @@ export class ProfileManager {
     try {
       this.profiles = this.unifiedStorage.getProfiles();
       this.currentProfile = this.unifiedStorage.getActiveProfile();
-      // Migrate skills in all profiles to array format if needed
-      let migrated = false;
-      Object.values(this.profiles).forEach((profile) => {
-        if (profile.skills && !Array.isArray(profile.skills)) {
-          // If it's an object with numeric keys and values are {category, skills}, convert to array using those values
-          const values = Object.values(profile.skills);
-          if (
-            values.length > 0 &&
-            values.every((v) => v && typeof v === 'object' && v.category && v.skills)
-          ) {
-            profile.skills = values;
-            migrated = true;
-          } else {
-            // Otherwise, treat as legacy object and convert
-            const newSkills = [];
-            Object.entries(profile.skills).forEach(([key, value]) => {
-              let category = key;
-              let skills = value;
-              if (!isNaN(Number(key)) && value && typeof value === 'object' && value.category) {
-                category = value.category;
-                skills = value.skills;
-              }
-              newSkills.push({ category, skills });
-            });
-            profile.skills = newSkills;
-            migrated = true;
-          }
-        }
-      });
-      if (migrated) {
-        this.saveToLocalStorage();
-        console.log(
-          'Migrated legacy skills object to array format in profiles and saved to localStorage.',
-        );
-      }
     } catch (error) {
       console.error('Error loading profiles from localStorage:', error);
     }

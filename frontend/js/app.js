@@ -36,7 +36,7 @@ class JobAutoFiller {
       personal: {},
       experience: [],
       education: [],
-      skills: [],
+      skills: {},
       government: {},
       unemployment: {},
       custom: {},
@@ -343,7 +343,7 @@ class JobAutoFiller {
     delete this.data.personal.profileTitle; // Remove profile title from personal data
     this.data.experience = profileData.experience || [];
     this.data.education = profileData.education || [];
-    this.data.skills = profileData.skills || [];
+    this.data.skills = profileData.skills || {};
     this.data.professionalSummary = profileData.professionalSummary || '';
 
     // Note: Government and unemployment data are shared across profiles
@@ -419,7 +419,7 @@ class JobAutoFiller {
     this.data.personal = {};
     this.data.experience = [];
     this.data.education = [];
-    this.data.skills = [];
+    this.data.skills = {};
     this.data.professionalSummary = '';
     this.managers.uiUpdateCoordinator.updateFormUI();
     this.managers.export.updateExportPreview();
