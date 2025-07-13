@@ -1,0 +1,38 @@
+---
+alwaysApply: true
+---
+
+# Git Workflow - Wait for User Approval
+
+**ALWAYS wait for explicit user approval before committing any changes to git.**
+
+## Required Workflow:
+
+1. Present changes first – Show the user exactly what changes you plan to make
+2. Wait for approval – Do not proceed until the user explicitly approves
+3. Only then implement – Make the changes only after approval
+4. Never auto-commit – Do not use `git add`, `git commit`, or any git commands without explicit user permission
+
+## What NOT to do:
+
+- ❌ Never commit changes automatically
+- ❌ Never use git commands without user approval
+- ❌ Never assume changes are approved
+- ❌ Never proceed with implementation without showing changes first
+
+## What TO do:
+
+- ✅ Always show proposed changes to the user first
+- ✅ Wait for explicit user approval before implementing
+- ✅ Only commit after user has approved the changes
+- ✅ Ask for permission before any git operations
+
+## Example workflow:
+
+1. "I found the issue. Here are the changes I propose to make..."
+2. "Would you like me to implement these changes?"
+3. Wait for user response
+4. Only proceed if user approves
+5. Ask for permission before committing: "Should I commit these changes?"
+
+This rule applies to ALL git operations and code changes in this workspace.
