@@ -2,6 +2,7 @@
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
 import { dragAndDropManager } from '../utils/dragAndDrop.js';
+import { getFieldValue } from '../utils/utils.js';
 
 export function addInitialEducation(app) {
   const container = document.getElementById('educationContainer');
@@ -176,10 +177,10 @@ export function collectEducationData(app) {
   app.data.education = [];
   const educationEntries = document.querySelectorAll('.education-entry');
   educationEntries.forEach((entry) => {
-    const degree = entry.querySelector('.degree')?.value || '';
-    const school = entry.querySelector('.school')?.value || '';
-    const graduationDate = entry.querySelector('.graduation-date')?.value || '';
-    const gpa = entry.querySelector('.gpa')?.value || '';
+    const degree = getFieldValue('.degree', entry);
+    const school = getFieldValue('.school', entry);
+    const graduationDate = getFieldValue('.graduation-date', entry);
+    const gpa = getFieldValue('.gpa', entry);
     if (degree || school) {
       app.data.education.push({
         degree,

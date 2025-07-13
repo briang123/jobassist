@@ -41,7 +41,7 @@ export function renderSkillsEntries(app) {
   container.innerHTML = '';
 
   // Add default skill categories if none exist
-  if (Object.keys(app.data.skills).length === 0) {
+  if (!app.data.skills || app.data.skills.length === 0) {
     addSkillCategory(
       app,
       'Technical Skills',
@@ -52,17 +52,15 @@ export function renderSkillsEntries(app) {
       'Soft Skills',
       '• Leadership & Team Management: Proven leader fostering collaborative environments\n• Communication: Effective client liaison and technical discussions\n• Problem Solving: Complex technical issue resolution',
     );
+  } else {
+    // Render each skill category from the array format
+    app.data.skills.forEach((skillEntry) => {
+      const skillsList = Array.isArray(skillEntry.skills)
+        ? skillEntry.skills.join('\n')
+        : skillEntry.skills;
+      addSkillCategory(app, skillEntry.category, skillsList);
+    });
   }
-
-  // Render each skill category
-  Object.entries(app.data.skills).forEach(([categoryName, skillsList], index) => {
-    addSkillCategory(
-      app,
-      categoryName,
-      Array.isArray(skillsList) ? skillsList.join('\n') : skillsList,
-      index,
-    );
-  });
 
   // Initialize drag and drop for skills
   setTimeout(() => {
@@ -143,13 +141,35 @@ export function addSkillCategory(app, categoryName = '', skillsList = '', index 
           .map((line) => line.trim())
           .filter((line) => line);
         if (lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))) {
-          app.data.skills[categoryName] = lines;
+          // Find existing entry or create new one
+          const existingIndex = app.data.skills.findIndex(
+            (entry) => entry.category === categoryName,
+          );
+          if (existingIndex >= 0) {
+            app.data.skills[existingIndex].skills = lines;
+          } else {
+            app.data.skills.push({
+              category: categoryName,
+              skills: lines,
+            });
+          }
         } else {
-          app.data.skills[categoryName] = textarea.value.trim();
+          // Find existing entry or create new one
+          const existingIndex = app.data.skills.findIndex(
+            (entry) => entry.category === categoryName,
+          );
+          if (existingIndex >= 0) {
+            app.data.skills[existingIndex].skills = textarea.value.trim();
+          } else {
+            app.data.skills.push({
+              category: categoryName,
+              skills: textarea.value.trim(),
+            });
+          }
         }
         // Save just the skills data to localStorage for the current profile
         if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
-          app.profiles[app.currentProfile].skills = { ...app.data.skills };
+          app.profiles[app.currentProfile].skills = [...app.data.skills];
         }
       }
     });
@@ -238,7 +258,7 @@ export function updateSkillMoveButtons(app) {
 }
 
 export function collectSkillsData(app) {
-  app.data.skills = {};
+  app.data.skills = [];
   const skillCategories = document.querySelectorAll('.skill-category');
 
   skillCategories.forEach((category) => {
@@ -253,9 +273,15 @@ export function collectSkillsData(app) {
         .filter((line) => line);
       // If every line starts with a bullet, store as array; otherwise, store as a single string
       if (lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))) {
-        app.data.skills[categoryName] = lines;
+        app.data.skills.push({
+          category: categoryName,
+          skills: lines,
+        });
       } else {
-        app.data.skills[categoryName] = skillsList.trim();
+        app.data.skills.push({
+          category: categoryName,
+          skills: skillsList.trim(),
+        });
       }
     }
   });
@@ -281,14 +307,36 @@ export function autoCleanAllSkills(app) {
           .filter((line) => line);
 
         if (lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))) {
-          app.data.skills[categoryName] = lines;
+          // Find existing entry or create new one
+          const existingIndex = app.data.skills.findIndex(
+            (entry) => entry.category === categoryName,
+          );
+          if (existingIndex >= 0) {
+            app.data.skills[existingIndex].skills = lines;
+          } else {
+            app.data.skills.push({
+              category: categoryName,
+              skills: lines,
+            });
+          }
         } else {
-          app.data.skills[categoryName] = textarea.value.trim();
+          // Find existing entry or create new one
+          const existingIndex = app.data.skills.findIndex(
+            (entry) => entry.category === categoryName,
+          );
+          if (existingIndex >= 0) {
+            app.data.skills[existingIndex].skills = textarea.value.trim();
+          } else {
+            app.data.skills.push({
+              category: categoryName,
+              skills: textarea.value.trim(),
+            });
+          }
         }
 
         // Save to localStorage
         if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
-          app.profiles[app.currentProfile].skills = { ...app.data.skills };
+          app.profiles[app.currentProfile].skills = [...app.data.skills];
         }
       }
     }

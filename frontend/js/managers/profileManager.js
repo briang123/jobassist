@@ -12,7 +12,17 @@ export class ProfileManager {
 
   // Helper method to deep copy skills data to ensure arrays are properly copied
   deepCopySkills(skills) {
-    if (!skills) return {};
+    if (!skills) return [];
+
+    // Handle new array format
+    if (Array.isArray(skills)) {
+      return skills.map((entry) => ({
+        category: entry.category,
+        skills: Array.isArray(entry.skills) ? [...entry.skills] : entry.skills,
+      }));
+    }
+
+    // Handle old object format for backward compatibility
     const copied = {};
     Object.keys(skills).forEach((key) => {
       if (Array.isArray(skills[key])) {
@@ -128,7 +138,7 @@ export class ProfileManager {
         personal: {},
         experience: [],
         education: [],
-        skills: {},
+        skills: [],
         professionalSummary: '',
       };
     }
@@ -184,7 +194,9 @@ export class ProfileManager {
         experienceCount.textContent = (profile.experience || []).length;
       }
       if (skillsCount) {
-        skillsCount.textContent = Object.keys(profile.skills || {}).length;
+        skillsCount.textContent = Array.isArray(profile.skills)
+          ? profile.skills.length
+          : Object.keys(profile.skills || {}).length;
       }
       if (resumeCount) {
         resumeCount.textContent = (profile.resumeFiles || []).length;
