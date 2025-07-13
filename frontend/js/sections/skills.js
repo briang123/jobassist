@@ -13,27 +13,40 @@ function cleanSkillsForTextarea(skills) {
   // If the skills contain commas, preserve them as comma-separated format
   if (skills.includes(',')) {
     // Split by commas, clean each skill, and rejoin with commas
-    const skillList = skills
-      .split(',')
-      .map((skill) => skill.trim())
-      .filter((skill) => skill);
-    return skillList.join(', ');
+    return skills;
   }
 
   // Otherwise, handle as bullet-pointed format
-  const lines = skills.split(/\r?\n/);
-  const cleaned = [];
-  for (let line of lines) {
-    if (/^([•●\*-])/.test(line) || cleaned.length === 0) {
-      cleaned.push(line.trim());
-    } else {
-      cleaned[cleaned.length - 1] += ' ' + line.trim();
-    }
-  }
-  return cleaned.join('\n');
+  const skillList = skills
+    .split(/\r?\n/)
+    .map((line) => line.trim())
+    .filter((line) => line.length > 0);
+  return skillList.join('\n');
 }
 
+// Migration: Convert legacy object-based skills data to array format
+export function migrateSkillsDataIfNeeded(app) {
+  if (!Array.isArray(app.data.skills)) {
+    const migrated = [];
+    if (app.data.skills && typeof app.data.skills === 'object') {
+      Object.entries(app.data.skills).forEach(([category, skills]) => {
+        migrated.push({ category, skills });
+      });
+    }
+    app.data.skills = migrated;
+    console.log('Migrated legacy skills object to array format:', app.data.skills);
+    // Immediately save the migrated format to localStorage
+    if (typeof app.saveToLocalStorage === 'function') {
+      app.saveToLocalStorage();
+      console.log('Saved migrated skills array format to localStorage.');
+    }
+  }
+}
+
+// Call this at the top of renderSkillsEntries and collectSkillsData
+
 export function renderSkillsEntries(app) {
+  migrateSkillsDataIfNeeded(app);
   const container = document.getElementById('skillsContainer');
   if (!container) return;
 
@@ -41,7 +54,7 @@ export function renderSkillsEntries(app) {
   container.innerHTML = '';
 
   // Add default skill categories if none exist
-  if (Object.keys(app.data.skills).length === 0) {
+  if (!Array.isArray(app.data.skills) || app.data.skills.length === 0) {
     addSkillCategory(
       app,
       'Technical Skills',
@@ -52,23 +65,22 @@ export function renderSkillsEntries(app) {
       'Soft Skills',
       '• Leadership & Team Management: Proven leader fostering collaborative environments\n• Communication: Effective client liaison and technical discussions\n• Problem Solving: Complex technical issue resolution',
     );
+  } else {
+    // Render each skill category in array order
+    app.data.skills.forEach((entry) => {
+      const skillsData = Array.isArray(entry.skills) ? entry.skills.join('\n') : entry.skills;
+      addSkillCategory(
+        app,
+        entry.category, // Use the actual category name, not the index
+        skillsData,
+      );
+    });
   }
-
-  // Render each skill category
-  Object.entries(app.data.skills).forEach(([categoryName, skillsList], index) => {
-    addSkillCategory(
-      app,
-      categoryName,
-      Array.isArray(skillsList) ? skillsList.join('\n') : skillsList,
-      index,
-    );
-  });
 
   // Initialize drag and drop for skills
   setTimeout(() => {
     dragAndDropManager.initializeContainer('#skillsContainer', '.skill-category', {
       onReorder: (draggedElement, dropTarget) => {
-        // Collect and save data after reorder
         setTimeout(() => {
           app.collectData();
           app.saveToLocalStorage();
@@ -142,14 +154,21 @@ export function addSkillCategory(app, categoryName = '', skillsList = '', index 
           .split(/\r?\n/)
           .map((line) => line.trim())
           .filter((line) => line);
-        if (lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))) {
-          app.data.skills[categoryName] = lines;
-        } else {
-          app.data.skills[categoryName] = textarea.value.trim();
+        const skillsData =
+          lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))
+            ? lines
+            : textarea.value.trim();
+        // Update the skills array in app.data.skills
+        const entry = app.data.skills.find((e) => e.category === categoryName);
+        if (entry) {
+          entry.skills = skillsData;
         }
         // Save just the skills data to localStorage for the current profile
         if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
-          app.profiles[app.currentProfile].skills = { ...app.data.skills };
+          app.profiles[app.currentProfile].skills = app.data.skills.map((e) => ({
+            category: e.category,
+            skills: e.skills,
+          }));
         }
       }
     });
@@ -171,7 +190,6 @@ export function addSkillCategory(app, categoryName = '', skillsList = '', index 
   setTimeout(() => {
     dragAndDropManager.refreshContainer('#skillsContainer', '.skill-category', {
       onReorder: (draggedElement, dropTarget) => {
-        // Collect and save data after reorder
         setTimeout(() => {
           app.collectData();
           app.saveToLocalStorage();
@@ -186,7 +204,6 @@ export function removeSkillCategory(app, button) {
   if (category) {
     category.remove();
     updateSkillMoveButtons(app);
-    // Defer data collection and saving to avoid blocking the UI
     setTimeout(() => {
       app.collectData();
       app.saveToLocalStorage();
@@ -200,7 +217,6 @@ export function moveSkillCategoryUp(app, button) {
   if (previousCategory) {
     category.parentNode.insertBefore(category, previousCategory);
     updateSkillMoveButtons(app);
-    // Defer data collection and saving to avoid blocking the UI
     setTimeout(() => {
       app.collectData();
       app.saveToLocalStorage();
@@ -214,7 +230,6 @@ export function moveSkillCategoryDown(app, button) {
   if (nextCategory) {
     category.parentNode.insertBefore(nextCategory, category);
     updateSkillMoveButtons(app);
-    // Defer data collection and saving to avoid blocking the UI
     setTimeout(() => {
       app.collectData();
       app.saveToLocalStorage();
@@ -238,57 +253,63 @@ export function updateSkillMoveButtons(app) {
 }
 
 export function collectSkillsData(app) {
-  app.data.skills = {};
+  migrateSkillsDataIfNeeded(app);
+  // Build skills as an array of objects in DOM order
+  app.data.skills = [];
   const skillCategories = document.querySelectorAll('.skill-category');
 
-  skillCategories.forEach((category) => {
-    const categoryName = category.querySelector('.skill-category-name')?.value || '';
-    const skillsList = category.querySelector('.skills-list')?.value || '';
+  skillCategories.forEach((categoryDiv) => {
+    const categoryName = categoryDiv.querySelector('.skill-category-name')?.value || '';
+    const skillsList = categoryDiv.querySelector('.skills-list')?.value || '';
 
     if (categoryName && skillsList) {
-      // Only split into lines if the line starts with a bullet
       const lines = skillsList
         .split(/\r?\n/)
         .map((line) => line.trim())
         .filter((line) => line);
-      // If every line starts with a bullet, store as array; otherwise, store as a single string
-      if (lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))) {
-        app.data.skills[categoryName] = lines;
-      } else {
-        app.data.skills[categoryName] = skillsList.trim();
-      }
+      const skillsData =
+        lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))
+          ? lines
+          : skillsList.trim();
+      app.data.skills.push({ category: categoryName, skills: skillsData });
+      console.log(
+        `Skills category "${categoryName}" added to position: ${app.data.skills.length - 1}`,
+      );
     }
   });
+  // Debug log to show the final skills array before saving
+  console.log('Saving to localStorage:', app.data.skills);
 }
 
 export function autoCleanAllSkills(app) {
   const skillCategories = document.querySelectorAll('.skill-category');
 
-  skillCategories.forEach((category) => {
-    const textarea = category.querySelector('.skills-list');
-    const categoryNameInput = category.querySelector('.skill-category-name');
+  skillCategories.forEach((categoryDiv) => {
+    const textarea = categoryDiv.querySelector('.skills-list');
+    const categoryNameInput = categoryDiv.querySelector('.skill-category-name');
 
     if (textarea && categoryNameInput) {
       const categoryName = categoryNameInput.value.trim();
       if (categoryName) {
-        // Clean the skills using the same logic as the clean skills button
         textarea.value = cleanSkillsForTextarea(textarea.value);
-
-        // Update the data structure
         const lines = textarea.value
           .split(/\r?\n/)
           .map((line) => line.trim())
           .filter((line) => line);
-
-        if (lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))) {
-          app.data.skills[categoryName] = lines;
-        } else {
-          app.data.skills[categoryName] = textarea.value.trim();
+        const skillsData =
+          lines.length > 0 && lines.every((line) => /^([•●\*-])/.test(line))
+            ? lines
+            : textarea.value.trim();
+        // Update the skills array in app.data.skills
+        const entry = app.data.skills.find((e) => e.category === categoryName);
+        if (entry) {
+          entry.skills = skillsData;
         }
-
-        // Save to localStorage
         if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
-          app.profiles[app.currentProfile].skills = { ...app.data.skills };
+          app.profiles[app.currentProfile].skills = app.data.skills.map((e) => ({
+            category: e.category,
+            skills: e.skills,
+          }));
         }
       }
     }

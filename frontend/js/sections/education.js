@@ -2,6 +2,7 @@
 // All functions accept 'app' (JobAutoFiller instance) as the first argument
 
 import { dragAndDropManager } from '../utils/dragAndDrop.js';
+import { getFieldValue } from '../utils/utils.js';
 
 export function addInitialEducation(app) {
   const container = document.getElementById('educationContainer');
@@ -144,6 +145,7 @@ export function renderEducationEntries(app) {
   container.innerHTML = '';
 
   if (app.data.education && app.data.education.length > 0) {
+    // Education entries are already in the correct order (arrays maintain order)
     app.data.education.forEach((edu) => {
       addEducationEntry(app);
       const lastEntry = container.lastElementChild;
@@ -176,17 +178,23 @@ export function collectEducationData(app) {
   app.data.education = [];
   const educationEntries = document.querySelectorAll('.education-entry');
   educationEntries.forEach((entry) => {
-    const degree = entry.querySelector('.degree')?.value || '';
-    const school = entry.querySelector('.school')?.value || '';
-    const graduationDate = entry.querySelector('.graduation-date')?.value || '';
-    const gpa = entry.querySelector('.gpa')?.value || '';
+    const degree = getFieldValue('.degree', entry);
+    const school = getFieldValue('.school', entry);
+    const graduationDate = getFieldValue('.graduation-date', entry);
+    const gpa = getFieldValue('.gpa', entry);
     if (degree || school) {
-      app.data.education.push({
+      const educationEntry = {
         degree,
         school,
         graduationDate,
         gpa,
-      });
+      };
+      app.data.education.push(educationEntry);
+
+      // Debug log to verify order is being set
+      console.log(
+        `Education entry "${degree}" at ${school} added to position: ${app.data.education.length - 1}`,
+      );
     }
   });
 }
