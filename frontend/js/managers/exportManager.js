@@ -23,12 +23,29 @@ export class ExportManager {
 
   /**
    * Utility: Format skills as newline-separated strings
+   * Handles both old format (object) and new format (array of objects)
    */
   _formatSkills(skillsObj) {
     const skills = {};
-    Object.entries(skillsObj || {}).forEach(([category, value]) => {
-      skills[category] = Array.isArray(value) ? value.join('\n') : value;
-    });
+
+    // Handle new format: array of objects with category and skills properties
+    if (Array.isArray(skillsObj)) {
+      skillsObj.forEach((categoryObj) => {
+        if (categoryObj.category && categoryObj.skills) {
+          const skillsValue = Array.isArray(categoryObj.skills)
+            ? categoryObj.skills.join('\n')
+            : categoryObj.skills;
+          skills[categoryObj.category] = skillsValue;
+        }
+      });
+    }
+    // Handle old format: object with category keys
+    else if (typeof skillsObj === 'object' && skillsObj !== null) {
+      Object.entries(skillsObj).forEach(([category, value]) => {
+        skills[category] = Array.isArray(value) ? value.join('\n') : value;
+      });
+    }
+
     return skills;
   }
 
@@ -419,10 +436,20 @@ export class ExportManager {
       // 4. Skills
       const skillsChecked = isCheckedInArray(checkboxes, 'exportSkills');
       if (skillsChecked) {
-        if (profile && profile.skills && Object.keys(profile.skills).length > 0) {
-          preview += `<h6><i class="fas fa-cogs"></i> Skills (${Object.keys(profile.skills).length} categories)</h6>`;
-          Object.entries(profile.skills).forEach(([category, skills]) => {
-            preview += `<p><strong>${category}:</strong> ${skills}</p>`;
+        if (
+          profile &&
+          profile.skills &&
+          Array.isArray(profile.skills) &&
+          profile.skills.length > 0
+        ) {
+          preview += `<h6><i class="fas fa-cogs"></i> Skills (${profile.skills.length} categories)</h6>`;
+          profile.skills.forEach((categoryObj) => {
+            if (categoryObj.category && categoryObj.skills) {
+              const skillsValue = Array.isArray(categoryObj.skills)
+                ? categoryObj.skills.join(', ')
+                : categoryObj.skills;
+              preview += `<p><strong>${categoryObj.category}:</strong> ${skillsValue}</p>`;
+            }
           });
         } else {
           preview +=

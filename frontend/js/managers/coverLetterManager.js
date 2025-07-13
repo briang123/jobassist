@@ -371,6 +371,30 @@ export class CoverLetterManager {
     return replacements;
   }
 
+  /**
+   * Helper function to extract skills from a category
+   * @param {Object} category - The skill category object
+   * @returns {Array} Array of individual skills
+   */
+  extractSkillsFromCategory(category) {
+    if (!category || !category.skills) return [];
+
+    // If skills is an array, return it directly
+    if (Array.isArray(category.skills)) {
+      return category.skills.map((skill) => skill.trim()).filter((skill) => skill);
+    }
+
+    // If skills is a string, split by commas
+    if (typeof category.skills === 'string') {
+      return category.skills
+        .split(',')
+        .map((skill) => skill.trim())
+        .filter((skill) => skill);
+    }
+
+    return [];
+  }
+
   getAdvancedDynamicReplacements(profileData) {
     const replacements = {};
 
@@ -417,7 +441,7 @@ export class CoverLetterManager {
     // Dynamic skills summaries
     if (profileData.skills && Array.isArray(profileData.skills)) {
       const allSkills = profileData.skills.flatMap((category) =>
-        category.skills ? category.skills.split(',').map((s) => s.trim()) : [],
+        this.extractSkillsFromCategory(category),
       );
 
       replacements['[skills.all]'] = allSkills.join(', ');
@@ -578,7 +602,7 @@ export class CoverLetterManager {
     if (!skills || !Array.isArray(skills)) return [];
 
     const allSkills = skills.flatMap((category) =>
-      category.skills ? category.skills.split(',').map((s) => s.trim().toLowerCase()) : [],
+      this.extractSkillsFromCategory(category).map((skill) => skill.toLowerCase()),
     );
 
     return allSkills.filter((skill) =>
