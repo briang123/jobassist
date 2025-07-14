@@ -13,20 +13,14 @@ export function addExperienceEntry(appInstance) {
   const entryDiv = document.createElement('div');
   entryDiv.className = 'experience-entry card mb-3';
   entryDiv.innerHTML = `
-    <div class="card-body">
-      <div class="d-flex justify-content-between align-items-start mb-3">
-        <h6 class="card-title mb-0">Work Experience</h6>
-        <div class="btn-group">
-          <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move Up">
-            <i class="fas fa-arrow-up"></i>
-          </button>
-          <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move Down">
-            <i class="fas fa-arrow-down"></i>
-          </button>
-          <button type="button" class="btn btn-sm btn-outline-danger remove-experience" title="Remove">
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
+    <div class="card-body position-relative p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2" style="min-height: 32px;">
+        <button class="btn btn-drag-handle drag-handle" type="button" title="Drag to reorder" style="order:0; border: none; background: none; color: #bbb; font-size: 1.3em; padding: 0 2px 0 0; line-height: 1;">
+          <i class="fas fa-grip-vertical"></i>
+        </button>
+        <button type="button" class="remove-experience" title="Remove" style="order:2; border: none; background: none; color: #bbb; font-size: 1.3em; padding: 0 0 0 2px; line-height: 1;">
+          <span aria-hidden="true">&times;</span>
+        </button>
       </div>
       <div class="row">
         <div class="col-md-6">
@@ -66,16 +60,13 @@ export function addExperienceEntry(appInstance) {
     </div>
   `;
 
+  // Remove custom mousedown/mouseup logic
+  // entryDiv.addEventListener('mousedown', ...)
+  // entryDiv.addEventListener('mouseup', ...)
+
   container.appendChild(entryDiv);
-  updateMoveButtons(appInstance);
 
   // Attach event listeners for the new entry
-  entryDiv
-    .querySelector('.move-up')
-    .addEventListener('click', () => moveExperienceUp(appInstance, entryDiv));
-  entryDiv
-    .querySelector('.move-down')
-    .addEventListener('click', () => moveExperienceDown(appInstance, entryDiv));
   entryDiv
     .querySelector('.remove-experience')
     .addEventListener('click', () => removeExperienceEntry(appInstance, entryDiv));
@@ -90,12 +81,17 @@ export function addExperienceEntry(appInstance) {
   // Refresh drag and drop after adding new entry
   setTimeout(() => {
     dragAndDropManager.refreshContainer('#experienceContainer', '.experience-entry', {
+      handleSelector: '.experience-entry', // entire card is the handle
       onReorder: (draggedElement, dropTarget) => {
         // Collect and save data after reorder
         setTimeout(() => {
           appInstance.collectData();
           appInstance.saveToLocalStorage();
         }, 100);
+      },
+      canDrag: (el, e) => {
+        // Only allow drag if not on input, textarea, or the delete button
+        return e.target.closest('input, textarea, .remove-experience') === null;
       },
     });
   }, 100);
@@ -107,58 +103,12 @@ export function addExperienceEntry(appInstance) {
 export function removeExperienceEntry(appInstance, entryDiv) {
   if (entryDiv) {
     entryDiv.remove();
-    updateMoveButtons(appInstance);
     // Defer data collection and saving to avoid blocking the UI
     setTimeout(() => {
       appInstance.collectData();
       appInstance.saveToLocalStorage();
     }, 0);
   }
-}
-
-/**
- * Move an experience entry up.
- */
-export function moveExperienceUp(appInstance, entryDiv) {
-  const previousEntry = entryDiv.previousElementSibling;
-  if (previousEntry) {
-    entryDiv.parentNode.insertBefore(entryDiv, previousEntry);
-    updateMoveButtons(appInstance);
-    // Defer data collection and saving to avoid blocking the UI
-    setTimeout(() => {
-      appInstance.collectData();
-      appInstance.saveToLocalStorage();
-    }, 0);
-  }
-}
-
-/**
- * Move an experience entry down.
- */
-export function moveExperienceDown(appInstance, entryDiv) {
-  const nextEntry = entryDiv.nextElementSibling;
-  if (nextEntry) {
-    entryDiv.parentNode.insertBefore(nextEntry, entryDiv);
-    updateMoveButtons(appInstance);
-    // Defer data collection and saving to avoid blocking the UI
-    setTimeout(() => {
-      appInstance.collectData();
-      appInstance.saveToLocalStorage();
-    }, 0);
-  }
-}
-
-/**
- * Enable/disable move buttons based on position.
- */
-export function updateMoveButtons(appInstance) {
-  const entries = document.querySelectorAll('.experience-entry');
-  entries.forEach((entry, index) => {
-    const upButton = entry.querySelector('.move-up');
-    const downButton = entry.querySelector('.move-down');
-    if (upButton) upButton.disabled = index === 0;
-    if (downButton) downButton.disabled = index === entries.length - 1;
-  });
 }
 
 /**
@@ -201,8 +151,6 @@ export function renderExperienceEntries(appInstance) {
   } else {
     addExperienceEntry(appInstance);
   }
-
-  updateMoveButtons(appInstance);
 
   // Initialize drag and drop for experience entries
   setTimeout(() => {

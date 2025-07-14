@@ -17,20 +17,14 @@ export function addEducationEntry(app) {
   const entryDiv = document.createElement('div');
   entryDiv.className = 'education-entry card mb-3';
   entryDiv.innerHTML = `
-    <div class="card-body">
-      <div class="d-flex justify-content-between align-items-start mb-3">
-        <h6 class="card-title mb-0">Education</h6>
-        <div class="btn-group">
-          <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move Up">
-            <i class="fas fa-arrow-up"></i>
-          </button>
-          <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move Down">
-            <i class="fas fa-arrow-down"></i>
-          </button>
-          <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeEducationEntry(this)" title="Remove">
-            <i class="fas fa-times"></i>
-          </button>
-        </div>
+    <div class="card-body position-relative p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2" style="min-height: 32px;">
+        <button class="btn btn-drag-handle drag-handle" type="button" title="Drag to reorder" style="order:0; border: none; background: none; color: #bbb; font-size: 1.3em; padding: 0 2px 0 0; line-height: 1;">
+          <i class="fas fa-grip-vertical"></i>
+        </button>
+        <button type="button" class="remove-education" title="Remove" style="order:2; border: none; background: none; color: #bbb; font-size: 1.3em; padding: 0 0 0 2px; line-height: 1;">
+          <span aria-hidden="true">&times;</span>
+        </button>
       </div>
       <div class="row">
         <div class="col-md-6">
@@ -56,28 +50,25 @@ export function addEducationEntry(app) {
   `;
   container.appendChild(entryDiv);
 
-  // Add event listeners for move buttons
-  const moveUpBtn = entryDiv.querySelector('.move-up');
-  const moveDownBtn = entryDiv.querySelector('.move-down');
-
-  if (moveUpBtn) {
-    moveUpBtn.addEventListener('click', () => moveEducationUp(app, entryDiv));
-  }
-  if (moveDownBtn) {
-    moveDownBtn.addEventListener('click', () => moveEducationDown(app, entryDiv));
-  }
-
-  updateEducationMoveButtons(app);
+  // Attach event listener for the new entry's remove button
+  entryDiv
+    .querySelector('.remove-education')
+    .addEventListener('click', () => removeEducationEntry(app, entryDiv));
 
   // Refresh drag and drop after adding new entry
   setTimeout(() => {
     dragAndDropManager.refreshContainer('#educationContainer', '.education-entry', {
+      handleSelector: '.education-entry', // entire card is the handle
       onReorder: (draggedElement, dropTarget) => {
         // Collect and save data after reorder
         setTimeout(() => {
           app.collectData();
           app.saveToLocalStorage();
         }, 100);
+      },
+      canDrag: (el, e) => {
+        // Only allow drag if not on input, textarea, or the delete button
+        return e.target.closest('input, textarea, .remove-education') === null;
       },
     });
   }, 100);
@@ -87,55 +78,9 @@ export function removeEducationEntry(app, button) {
   const entry = button.closest('.education-entry');
   if (entry) {
     entry.remove();
-    updateEducationMoveButtons(app);
     app.collectData();
     app.saveToLocalStorage();
   }
-}
-
-/**
- * Move an education entry up.
- */
-export function moveEducationUp(app, entryDiv) {
-  const previousEntry = entryDiv.previousElementSibling;
-  if (previousEntry) {
-    entryDiv.parentNode.insertBefore(entryDiv, previousEntry);
-    updateEducationMoveButtons(app);
-    // Defer data collection and saving to avoid blocking the UI
-    setTimeout(() => {
-      app.collectData();
-      app.saveToLocalStorage();
-    }, 0);
-  }
-}
-
-/**
- * Move an education entry down.
- */
-export function moveEducationDown(app, entryDiv) {
-  const nextEntry = entryDiv.nextElementSibling;
-  if (nextEntry) {
-    entryDiv.parentNode.insertBefore(nextEntry, entryDiv);
-    updateEducationMoveButtons(app);
-    // Defer data collection and saving to avoid blocking the UI
-    setTimeout(() => {
-      app.collectData();
-      app.saveToLocalStorage();
-    }, 0);
-  }
-}
-
-/**
- * Enable/disable move buttons based on position.
- */
-export function updateEducationMoveButtons(app) {
-  const entries = document.querySelectorAll('.education-entry');
-  entries.forEach((entry, index) => {
-    const upButton = entry.querySelector('.move-up');
-    const downButton = entry.querySelector('.move-down');
-    if (upButton) upButton.disabled = index === 0;
-    if (downButton) downButton.disabled = index === entries.length - 1;
-  });
 }
 
 export function renderEducationEntries(app) {
@@ -156,8 +101,6 @@ export function renderEducationEntries(app) {
   } else {
     addEducationEntry(app);
   }
-
-  updateEducationMoveButtons(app);
 
   // Initialize drag and drop for education entries
   setTimeout(() => {

@@ -230,6 +230,15 @@ export class ProfileManager {
     try {
       this.profiles = this.unifiedStorage.getProfiles();
       this.currentProfile = this.unifiedStorage.getActiveProfile();
+
+      // If no current profile is set but profiles exist, select the first one
+      if (!this.currentProfile && Object.keys(this.profiles).length > 0) {
+        const firstProfileKey = Object.keys(this.profiles)[0];
+        this.currentProfile = firstProfileKey;
+        this.profiles[firstProfileKey].active = true;
+        this.unifiedStorage.setActiveProfile(firstProfileKey);
+        this.saveToLocalStorage();
+      }
     } catch (error) {
       console.error('Error loading profiles from localStorage:', error);
     }

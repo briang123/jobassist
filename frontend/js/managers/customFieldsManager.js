@@ -272,21 +272,12 @@ export class CustomFieldsManager {
       const modifiedDate = new Date(field.lastModified).toLocaleDateString();
 
       row.innerHTML = `
+        <td style="text-align:center;">
+          <button class="btn btn-drag-handle drag-handle" type="button" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></button>
+        </td>
         <td>
-          <div class="d-flex align-items-center">
-            <div class="me-2">
-              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveCustomFieldUpUI('${entry.id}')" title="Move Up">
-                <i class="fas fa-arrow-up"></i>
-              </button>
-              <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveCustomFieldDownUI('${entry.id}')" title="Move Down">
-                <i class="fas fa-arrow-down"></i>
-              </button>
-            </div>
-            <div>
-              <strong>${field.name}</strong>
-              ${field.description ? `<br><small class="text-muted">${field.description}</small>` : ''}
-            </div>
-          </div>
+          <strong>${field.name}</strong>
+          ${field.description ? `<br><small class=\"text-muted\">${field.description}</small>` : ''}
         </td>
         <td>
           <span class="text-muted">${previewText || '<em>No value</em>'}</span>
@@ -318,11 +309,16 @@ export class CustomFieldsManager {
     // Initialize drag and drop for custom fields
     setTimeout(() => {
       dragAndDropManager.initializeContainer('#customFieldsTableBody', '.custom-field-row', {
+        handleSelector: '.custom-field-row', // entire row is the handle
         onReorder: (draggedElement, dropTarget) => {
           // Update order based on new position
           this.updateOrderFromDOM();
           this.saveToLocalStorage();
           showToast('Custom fields reordered!', 'success');
+        },
+        canDrag: (el, e) => {
+          // Only allow drag if not on input, textarea, or the delete button
+          return e.target.closest('input, textarea, .btn-outline-danger') === null;
         },
       });
     }, 100);

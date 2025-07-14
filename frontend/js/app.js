@@ -17,7 +17,6 @@ import {
   initializeBackToTop,
   initializeResponsiveNavigation,
   ManagerRegistry,
-  MigrationManager,
   PersonalInfoManager,
   ProfileManager,
   ProfileOperations,
@@ -48,22 +47,12 @@ class JobAutoFiller {
     // Create a Proxy for the entire app instance to handle method delegation
     const appInstance = new Proxy(this, this.createAppProxyHandler());
 
-    // Initialize unified storage and migration first
+    // Initialize unified storage first
     this.managers.registerManager('unifiedStorage', new UnifiedStorageManager());
-    this.managers.registerManager(
-      'migration',
-      new MigrationManager(this.managers.getManager('unifiedStorage')),
-    );
     this.managers.registerManager(
       'exampleData',
       new ExampleDataManager(this.managers.getManager('unifiedStorage')),
     );
-
-    // Perform migration if needed
-    const migrationSuccess = this.managers.getManager('migration').performMigration();
-    if (!migrationSuccess) {
-      console.warn('Migration failed, continuing with existing data');
-    }
 
     // Register managers - pass appInstance to managers that need it
     this.managers.registerManager(
@@ -333,7 +322,17 @@ class JobAutoFiller {
     this.data.skills = [];
     this.data.professionalSummary = '';
 
-    if (!this.currentProfile || !this.profiles[this.currentProfile]) return;
+    if (!this.currentProfile || !this.profiles[this.currentProfile]) {
+      // If no profile is selected, try to select the first available profile
+      const profileKeys = Object.keys(this.profiles);
+      if (profileKeys.length > 0) {
+        this.currentProfile = profileKeys[0];
+        this.profiles[this.currentProfile].active = true;
+        this.managers.unifiedStorage.setActiveProfile(this.currentProfile);
+      } else {
+        return; // No profiles exist
+      }
+    }
 
     // Load profile data from the profile manager
     const profileData = this.managers.profile.loadProfileData();
@@ -345,6 +344,9 @@ class JobAutoFiller {
     this.data.education = profileData.education || [];
     this.data.skills = profileData.skills || [];
     this.data.professionalSummary = profileData.professionalSummary || '';
+
+    // Note: Government and unemployment data are shared across profiles
+    // and are not profile-specific, so they remain unchanged
 
     // Note: Government and unemployment data are shared across profiles
     // and are not profile-specific, so they remain unchanged

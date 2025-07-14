@@ -40,19 +40,7 @@ export function renderSkillsEntries(app) {
   // Clear existing content
   container.innerHTML = '';
 
-  // Add default skill categories if none exist
-  if (!app.data.skills || app.data.skills.length === 0) {
-    addSkillCategory(
-      app,
-      'Technical Skills',
-      '• Frontend & Mobile Development: React, React Native, JavaScript, TypeScript\n• Backend Technologies: Node.js, ASP.NET, SQL Server\n• Development Tools: Git, VS Code, Docker',
-    );
-    addSkillCategory(
-      app,
-      'Soft Skills',
-      '• Leadership & Team Management: Proven leader fostering collaborative environments\n• Communication: Effective client liaison and technical discussions\n• Problem Solving: Complex technical issue resolution',
-    );
-  } else {
+  if (app.data.skills && app.data.skills.length > 0) {
     // Render each skill category from the array format
     app.data.skills.forEach((skillEntry) => {
       const skillsList = Array.isArray(skillEntry.skills)
@@ -80,51 +68,90 @@ export function addSkillCategory(app, categoryName = '', skillsList = '', index 
   const container = document.getElementById('skillsContainer');
   if (!container) return;
 
-  // Clear the input
-  const categoryInput = document.getElementById('newSkillCategoryName');
-  if (categoryInput) {
-    categoryInput.value = '';
+  // Get category name from input field if not provided
+  if (!categoryName) {
+    const categoryInput = document.getElementById('newSkillCategoryName');
+    if (categoryInput) {
+      categoryName = categoryInput.value.trim();
+      // Clear the input after getting the value
+      categoryInput.value = '';
+    }
   }
 
   const categoryDiv = document.createElement('div');
   categoryDiv.className = 'skill-category card mb-3';
   categoryDiv.innerHTML = `
-            <div class="card-body">
-                <div class="d-flex justify-content-between align-items-start mb-3">
-                    <h6 class="card-title mb-0">Skills Category</h6>
-                    <div class="btn-group">
-                        <button type="button" class="btn btn-sm btn-outline-secondary skill-move-up" onclick="app.moveSkillCategoryUp(this)" title="Move Up">
-                            <i class="fas fa-arrow-up"></i>
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary skill-move-down" onclick="app.moveSkillCategoryDown(this)" title="Move Down">
-                            <i class="fas fa-arrow-down"></i>
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-danger" onclick="app.removeSkillCategory(this)" title="Remove">
-                            <i class="fas fa-times"></i>
-                        </button>
-                    </div>
-                </div>
-                <div class="mb-3">
-                    <label class="form-label">Category Name</label>
-                    <input type="text" class="form-control skill-category-name" value="${categoryName}" placeholder="e.g., Programming Languages">
-                </div>
-                <div>
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label mb-0">Skills (one bullet per line, use • or - at the start of each line)</label>
-                        <div>
-                            <button type="button" class="btn btn-sm btn-outline-secondary copy-skills-btn" title="Copy to clipboard">
-                                <i class="fas fa-clipboard"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-outline-success clean-skills-btn" title="Clean Skills Data">🧹 Clean Skills</button>
-                        </div>
-                    </div>
-                    <textarea class="form-control skills-list" rows="3" placeholder="e.g., • JavaScript, • Python, • React, • Node.js">${skillsList}</textarea>
-                </div>
-            </div>
-        `;
+    <div class="card-body position-relative p-3">
+      <div class="d-flex justify-content-between align-items-center mb-2" style="min-height: 32px;">
+        <button class="btn btn-drag-handle drag-handle" type="button" title="Drag to reorder" style="order:0; border: none; background: none; color: #bbb; font-size: 1.3em; padding: 0 2px 0 0; line-height: 1;">
+          <i class="fas fa-grip-vertical"></i>
+        </button>
+        <button type="button" class="remove-skill-category" title="Remove" style="order:2; border: none; background: none; color: #bbb; font-size: 1.3em; padding: 0 0 0 2px; line-height: 1;">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+      <div class="mb-3">
+        <label class="form-label">Category Name</label>
+        <input type="text" class="form-control skill-category-name" value="${categoryName}" placeholder="e.g., Programming Languages">
+      </div>
+      <div>
+        <div class="d-flex justify-content-between align-items-center mb-1">
+          <label class="form-label mb-0">Skills (one bullet per line, use • or - at the start of each line)</label>
+          <div>
+            <button type="button" class="btn btn-sm btn-outline-secondary copy-skills-btn" title="Copy to clipboard">
+              <i class="fas fa-clipboard"></i>
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-success clean-skills-btn" title="Clean Skills Data">🧹 Clean Skills</button>
+          </div>
+        </div>
+        <textarea class="form-control skills-list" rows="3" placeholder="e.g., • JavaScript, • Python, • React, • Node.js">${skillsList}</textarea>
+      </div>
+    </div>
+  `;
 
   container.appendChild(categoryDiv);
   updateSkillMoveButtons(app);
+
+  // Add event listener for category name changes
+  const categoryNameInput = categoryDiv.querySelector('.skill-category-name');
+  if (categoryNameInput) {
+    categoryNameInput.addEventListener('input', () => {
+      setTimeout(() => {
+        app.collectData();
+        app.saveToLocalStorage();
+        if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
+          app.profiles[app.currentProfile].skills = [...app.data.skills];
+          app.managers.unifiedStorage.setProfiles(app.profiles);
+        }
+      }, 0);
+    });
+  }
+
+  // Add event listener for skills list changes
+  const skillsListTextarea = categoryDiv.querySelector('.skills-list');
+  if (skillsListTextarea) {
+    skillsListTextarea.addEventListener('input', () => {
+      setTimeout(() => {
+        app.collectData();
+        app.saveToLocalStorage();
+        if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
+          app.profiles[app.currentProfile].skills = [...app.data.skills];
+          app.managers.unifiedStorage.setProfiles(app.profiles);
+        }
+      }, 0);
+    });
+  }
+
+  // Collect and save data after adding new category
+  setTimeout(() => {
+    app.collectData();
+    app.saveToLocalStorage();
+    // Also save to profile specifically
+    if (app.currentProfile && app.profiles && app.profiles[app.currentProfile]) {
+      app.profiles[app.currentProfile].skills = [...app.data.skills];
+      app.managers.unifiedStorage.setProfiles(app.profiles);
+    }
+  }, 0);
 
   // Add event listener for the Clean Skills button
   const cleanBtn = categoryDiv.querySelector('.clean-skills-btn');
@@ -187,15 +214,25 @@ export function addSkillCategory(app, categoryName = '', skillsList = '', index 
     });
   }
 
-  // Refresh drag and drop after adding new category
+  // Add event listener for remove button
+  categoryDiv
+    .querySelector('.remove-skill-category')
+    .addEventListener('click', () => removeSkillCategory(app, categoryDiv));
+
+  // Update drag and drop logic for skills
   setTimeout(() => {
     dragAndDropManager.refreshContainer('#skillsContainer', '.skill-category', {
+      handleSelector: '.skill-category', // entire card is the handle
       onReorder: (draggedElement, dropTarget) => {
         // Collect and save data after reorder
         setTimeout(() => {
           app.collectData();
           app.saveToLocalStorage();
         }, 100);
+      },
+      canDrag: (el, e) => {
+        // Only allow drag if not on input, textarea, or the delete button
+        return e.target.closest('input, textarea, .remove-skill-category') === null;
       },
     });
   }, 100);

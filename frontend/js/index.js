@@ -9,7 +9,6 @@ export * from './managers/exampleDataManager.js';
 export * from './managers/exportManager.js';
 export * from './managers/importManager.js';
 export * from './managers/managerRegistry.js';
-export * from './managers/migrationManager.js';
 export * from './managers/profileManager.js';
 export * from './managers/profileOperations.js';
 export * from './managers/serverDataManager.js';

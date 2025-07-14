@@ -174,21 +174,32 @@ export class DragAndDropManager {
     const container = document.querySelector(containerSelector);
     if (!container) return;
 
-    const draggableItems = container.querySelectorAll('.draggable-item');
+    const draggableItems = Array.from(container.querySelectorAll('.draggable-item'));
 
-    // Create drop zones between items
-    draggableItems.forEach((item, index) => {
-      if (index === 0) {
-        // Add drop zone before first item
-        const dropZone = this.createDropZone();
-        container.insertBefore(dropZone, item);
-        this.dropZones.set(dropZone, { position: 'before', target: item });
-      }
+    // Remove any existing drop zones
+    this.removeDropZones();
 
-      // Add drop zone after current item
+    // Create drop zones: one before the first, one between each, one after the last
+    if (draggableItems.length === 0) return;
+
+    // Drop zone before the first item
+    const firstDropZone = this.createDropZone();
+    container.insertBefore(firstDropZone, draggableItems[0]);
+    this.dropZones.set(firstDropZone, { position: 'before', target: draggableItems[0] });
+
+    // Drop zones between items
+    for (let i = 0; i < draggableItems.length - 1; i++) {
       const dropZone = this.createDropZone();
-      item.parentNode.insertBefore(dropZone, item.nextSibling);
-      this.dropZones.set(dropZone, { position: 'after', target: item });
+      container.insertBefore(dropZone, draggableItems[i + 1]);
+      this.dropZones.set(dropZone, { position: 'before', target: draggableItems[i + 1] });
+    }
+
+    // Drop zone after the last item
+    const lastDropZone = this.createDropZone();
+    container.appendChild(lastDropZone);
+    this.dropZones.set(lastDropZone, {
+      position: 'after',
+      target: draggableItems[draggableItems.length - 1],
     });
   }
 
@@ -197,11 +208,19 @@ export class DragAndDropManager {
    * @returns {HTMLElement} Drop zone element
    */
   createDropZone() {
-    const dropZone = document.createElement('div');
-    dropZone.className = 'drag-drop-zone';
-    dropZone.style.height = '20px';
-    dropZone.style.margin = '4px 0';
-    return dropZone;
+    // For table rows, create a full-width tr with a single td
+    const dropZoneRow = document.createElement('tr');
+    dropZoneRow.className = 'drag-drop-zone-row';
+    const dropZoneCell = document.createElement('td');
+    dropZoneCell.className = 'drag-drop-zone';
+    dropZoneCell.colSpan = 6; // Adjust if your table has a different number of columns
+    dropZoneCell.style.height = '2px';
+    dropZoneCell.style.background = '#007bff33'; // subtle blue
+    dropZoneCell.style.borderRadius = '1px';
+    dropZoneCell.style.padding = '0';
+    dropZoneCell.style.margin = '0';
+    dropZoneRow.appendChild(dropZoneCell);
+    return dropZoneRow;
   }
 
   /**
@@ -290,8 +309,8 @@ export class DragAndDropManager {
   showDragFeedback(e) {
     if (!this.dragFeedback) return;
 
-    this.dragFeedback.style.left = e.clientX + 10 + 'px';
-    this.dragFeedback.style.top = e.clientY - 30 + 'px';
+    this.dragFeedback.style.left = e.clientX + 2 + 'px';
+    this.dragFeedback.style.top = e.clientY - 6 + 'px';
     this.dragFeedback.classList.add('show');
   }
 
@@ -302,8 +321,8 @@ export class DragAndDropManager {
   updateDragFeedback(e) {
     if (!this.dragFeedback) return;
 
-    this.dragFeedback.style.left = e.clientX + 10 + 'px';
-    this.dragFeedback.style.top = e.clientY - 30 + 'px';
+    this.dragFeedback.style.left = e.clientX + 2 + 'px';
+    this.dragFeedback.style.top = e.clientY - 6 + 'px';
   }
 
   /**

@@ -1527,7 +1527,7 @@ main {
 
 /* Improved drop zones */
 .drag-drop-zone {
-  min-height: 20px;
+  min-height: 5px;
   transition: all 0.2s ease;
   border: 2px dashed transparent;
   border-radius: 8px;
