@@ -21,6 +21,8 @@ export class CoverLetterManager {
     if (changed) {
       this.saveToLocalStorage();
     }
+    // Ensure template options are populated on load
+    this.populateTemplateOptions();
   }
 
   loadFromLocalStorage() {
@@ -1511,6 +1513,7 @@ Sincerely,
     this.saveToLocalStorage();
     this.renderCoverLetterTemplates();
     this.populateTemplateSelector();
+    this.populateTemplateOptions();
 
     // Open the new template in the modal for editing
     setTimeout(() => {
@@ -2015,6 +2018,7 @@ Sincerely,
     this.autoSaveCurrentItem();
     this.renderCoverLetters();
     this.renderCoverLetterTemplates();
+    this.populateTemplateOptions();
     showToast('Changes saved!', 'success');
   }
 
@@ -2032,6 +2036,7 @@ Sincerely,
         createdAt: getCurrentIsoTimestamp(),
         lastModified: getCurrentIsoTimestamp(),
       };
+      this.populateTemplateOptions();
     } else {
       const letter = this.coverLetters[this.currentEditItem.itemId];
       if (!letter) return;
@@ -2069,6 +2074,7 @@ Sincerely,
     this.saveToLocalStorage();
     this.renderCoverLetterTemplates();
     this.populateTemplateSelector();
+    this.populateTemplateOptions();
     showToast(`Template "${templateName}" saved!`, 'success');
   }
 
@@ -2100,6 +2106,7 @@ Sincerely,
         createdAt: getCurrentIsoTimestamp(),
         lastModified: getCurrentIsoTimestamp(),
       };
+      this.populateTemplateOptions();
     } else {
       const letter = this.coverLetters[itemId];
       if (!letter) return;
