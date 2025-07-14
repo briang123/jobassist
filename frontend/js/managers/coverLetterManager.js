@@ -337,7 +337,48 @@ export class CoverLetterManager {
   getGenericPlaceholderReplacements() {
     const replacements = {};
 
-    // Get the current profile data or fall back to shared data
+    // Aggregate all profiles for skills
+    let allProfiles = this.app.profiles || {};
+    let allSkills = [];
+    let categoryMap = {};
+    Object.entries(allProfiles).forEach(([profileName, profile]) => {
+      if (profile.skills && Array.isArray(profile.skills)) {
+        profile.skills.forEach((skillCategory) => {
+          if (skillCategory && skillCategory.category && skillCategory.skills) {
+            // Normalize category and profile name
+            const categoryName = skillCategory.category;
+            const normalizedCategory = categoryName.toLowerCase().replace(/\s+/g, '_');
+            const normalizedProfile = profileName
+              .toLowerCase()
+              .replace(/\s+|\|/g, '_')
+              .replace(/[^a-z0-9_]/g, '');
+            const categoryKey = `skills.${normalizedCategory}.${normalizedProfile}`;
+            // Extract skills
+            const extractedSkills = this.extractSkillsFromCategory(skillCategory);
+            // Add category+profile-specific placeholder
+            if (extractedSkills.length > 0) {
+              const placeholder = `[${categoryKey}]`;
+              replacements[placeholder] = Array.from(new Set(extractedSkills)).join(', ');
+            }
+            // Also aggregate by category (across all profiles)
+            const globalCategoryKey = `skills.${normalizedCategory}`;
+            if (!categoryMap[globalCategoryKey]) categoryMap[globalCategoryKey] = [];
+            categoryMap[globalCategoryKey].push(...extractedSkills);
+            allSkills.push(...extractedSkills);
+          }
+        });
+      }
+    });
+
+    // Add category-specific placeholders (across all profiles)
+    Object.entries(categoryMap).forEach(([categoryKey, skillsArr]) => {
+      if (skillsArr.length > 0) {
+        const placeholder = `[${categoryKey}]`;
+        replacements[placeholder] = Array.from(new Set(skillsArr)).join(', ');
+      }
+    });
+
+    // Get the current profile data or fall back to shared data for other fields
     let profileData = this.app.data;
     if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
       profileData = this.app.profiles[this.app.currentProfile];
@@ -347,16 +388,12 @@ export class CoverLetterManager {
     const findStringValues = (obj, prefix = '') => {
       for (const [key, value] of Object.entries(obj)) {
         const currentPath = prefix ? `${prefix}.${key}` : key;
-
         if (typeof value === 'string' && value.trim()) {
-          // Create placeholder for this field
           const placeholder = `[${currentPath}]`;
           replacements[placeholder] = value;
         } else if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
-          // Recursively process nested objects
           findStringValues(value, currentPath);
         } else if (Array.isArray(value)) {
-          // Handle arrays - join with commas for display
           const stringValues = value.filter((item) => typeof item === 'string' && item.trim());
           if (stringValues.length > 0) {
             const placeholder = `[${currentPath}]`;
@@ -366,10 +403,11 @@ export class CoverLetterManager {
       }
     };
 
-    // Process all data sections
-    findStringValues(profileData);
+    // Process all data sections except skills (handled above)
+    const { skills, ...otherData } = profileData;
+    findStringValues(otherData);
 
-    // Add advanced dynamic content placeholders
+    // Add advanced dynamic content placeholders (from current profile)
     const advancedReplacements = this.getAdvancedDynamicReplacements(profileData);
     Object.assign(replacements, advancedReplacements);
 
@@ -449,12 +487,7 @@ export class CoverLetterManager {
         this.extractSkillsFromCategory(category),
       );
 
-      replacements['[skills.all]'] = allSkills.join(', ');
-      replacements['[skills.count]'] = allSkills.length.toString();
-
       // Top skills (first 5)
-      const topSkills = allSkills.slice(0, 5);
-      replacements['[skills.top]'] = topSkills.join(', ');
     }
 
     // Personal information summaries
@@ -780,6 +813,10 @@ Sincerely,
     if (this.app && this.app.managers.customFields) {
       placeholders.push(...this.app.managers.customFields.getCustomFieldPlaceholders());
     }
+
+    // Debug: Log the placeholders to see what's available
+    console.log('Available placeholders:', placeholders);
+    console.log('Generic replacements:', genericReplacements);
 
     return placeholders.sort();
   }
