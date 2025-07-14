@@ -103,7 +103,7 @@ export class CoverLetterManager {
     // Initialize drag and drop for cover letters
     setTimeout(() => {
       dragAndDropManager.initializeContainer('#coverLettersTableBody', '.cover-letter-row', {
-        handleSelector: '.cover-letter-row', // entire row is the handle
+        handleSelector: '.drag-handle', // only the button is the handle
         onReorder: (draggedElement, dropTarget) => {
           // Update order based on new position
           this.updateCoverLetterOrderFromDOM();
@@ -1117,7 +1117,7 @@ Sincerely,
     // Initialize drag and drop for templates
     setTimeout(() => {
       dragAndDropManager.initializeContainer('#templatesTableBody', '.template-row', {
-        handleSelector: '.template-row', // entire row is the handle
+        handleSelector: '.drag-handle', // only the button is the handle
         onReorder: (draggedElement, dropTarget) => {
           // Update order based on new position
           this.updateTemplateOrderFromDOM();
