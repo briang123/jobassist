@@ -1,6 +1,5 @@
 // CustomFieldsManager module for handling all custom fields management logic
 
-import { dragAndDropManager } from '../utils/dragAndDrop.js';
 import { showToast } from '../utils/ui.js';
 import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
@@ -142,21 +141,15 @@ export class CustomFieldsManager {
    * @returns {Array} Array of field entries with id and data
    */
   getFieldEntriesInOrder() {
-    console.log('getFieldEntriesInOrder called');
-    console.log('Current customFields:', this.customFields);
-
     const container = document.getElementById('customFieldsTableBody');
     if (!container) {
-      console.log('Container not found, using object entries');
       return Object.entries(this.customFields).map(([id, field]) => ({ id, field }));
     }
 
     const fieldRows = container.querySelectorAll('tr[data-field-id]');
-    console.log('Found field rows in DOM:', fieldRows.length);
 
     // If no rows exist in DOM yet, use the object entries directly
     if (fieldRows.length === 0) {
-      console.log('No DOM rows found, using object entries for initial render');
       return Object.entries(this.customFields).map(([id, field]) => ({ id, field }));
     }
 
@@ -164,19 +157,14 @@ export class CustomFieldsManager {
 
     fieldRows.forEach((row) => {
       const fieldId = row.getAttribute('data-field-id');
-      console.log('Processing row with fieldId:', fieldId);
       if (this.customFields[fieldId]) {
         entries.push({
           id: fieldId,
           field: this.customFields[fieldId],
         });
-        console.log('Added field to entries:', fieldId);
-      } else {
-        console.log('Field not found in customFields:', fieldId);
       }
     });
 
-    console.log('Final entries to return:', entries);
     return entries;
   }
 
@@ -235,9 +223,6 @@ export class CustomFieldsManager {
    * Render custom fields table
    */
   renderCustomFields() {
-    console.log('renderCustomFields called');
-    console.log('Current customFields state:', this.customFields);
-
     const tableBody = document.getElementById('customFieldsTableBody');
     if (!tableBody) {
       console.warn('Custom fields table body not found');
@@ -247,18 +232,14 @@ export class CustomFieldsManager {
     tableBody.innerHTML = '';
 
     const fieldEntries = this.getFieldEntriesInOrder();
-    console.log('Custom fields to render:', fieldEntries);
 
     if (fieldEntries.length === 0) {
-      console.log('No custom fields to render, showing empty message');
       tableBody.innerHTML =
         '<tr><td colspan="5" class="text-center text-muted">No custom fields added yet. Click "Add Custom Field" to create one.</td></tr>';
       return;
     }
 
-    console.log(`Rendering ${fieldEntries.length} custom fields`);
     fieldEntries.forEach((entry, index) => {
-      console.log(`Rendering field ${index + 1}:`, entry);
       const row = document.createElement('tr');
       row.className = 'custom-field-row';
       row.setAttribute('data-field-id', entry.id);
@@ -273,7 +254,7 @@ export class CustomFieldsManager {
 
       row.innerHTML = `
         <td style="text-align:center;">
-          <button class="btn btn-drag-handle drag-handle" type="button" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></button>
+          <!-- Drag handle removed -->
         </td>
         <td>
           <strong>${field.name}</strong>
@@ -290,6 +271,12 @@ export class CustomFieldsManager {
         </td>
         <td>
           <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary" onclick="app.moveCustomFieldUpUI('${entry.id}')" title="Move Up">
+              <i class="fas fa-arrow-up"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary" onclick="app.moveCustomFieldDownUI('${entry.id}')" title="Move Down">
+              <i class="fas fa-arrow-down"></i>
+            </button>
             <button type="button" class="btn btn-outline-primary" onclick="app.editItem('${entry.id}')" title="Edit">
               <i class="fas fa-edit"></i>
             </button>
@@ -302,26 +289,23 @@ export class CustomFieldsManager {
           </div>
         </td>
       `;
-
       tableBody.appendChild(row);
     });
 
-    // Initialize drag and drop for custom fields
-    setTimeout(() => {
-      dragAndDropManager.initializeContainer('#customFieldsTableBody', '.custom-field-row', {
-        handleSelector: '.custom-field-row', // entire row is the handle
-        onReorder: (draggedElement, dropTarget) => {
-          // Update order based on new position
-          this.updateOrderFromDOM();
-          this.saveToLocalStorage();
-          showToast('Custom fields reordered!', 'success');
-        },
-        canDrag: (el, e) => {
-          // Only allow drag if not on input, textarea, or the delete button
-          return e.target.closest('input, textarea, .btn-outline-danger') === null;
-        },
-      });
-    }, 100);
+    // Remove drag-and-drop initialization
+    // setTimeout(() => {
+    //   dragAndDropManager.initializeContainer('#customFieldsTableBody', '.custom-field-row', {
+    //     handleSelector: '.custom-field-row',
+    //     onReorder: (draggedElement, dropTarget) => {
+    //       this.updateOrderFromDOM();
+    //       this.saveToLocalStorage();
+    //       showToast('Custom fields reordered!', 'success');
+    //     },
+    //     canDrag: (el, e) => {
+    //       return e.target.closest('input, textarea, .btn-outline-danger') === null;
+    //     },
+    //   });
+    // }, 100);
   }
 
   /**
@@ -666,30 +650,9 @@ export class CustomFieldsManager {
    */
   loadFromLocalStorage() {
     try {
-      console.log('Loading custom fields from localStorage...');
-      console.log('UnifiedStorage instance:', this.unifiedStorage);
-
-      // Check localStorage directly
-      const rawData = localStorage.getItem('jobAppData');
-      console.log('Raw jobAppData from localStorage:', rawData);
-      if (rawData) {
-        const parsedData = JSON.parse(rawData);
-        console.log('Parsed jobAppData:', parsedData);
-        console.log('Custom fields in parsed data:', parsedData.custom);
-      }
-
       const loadedFields = this.unifiedStorage.getCustomFields();
-      console.log('Raw loaded fields from unifiedStorage:', loadedFields);
 
       this.customFields = loadedFields;
-      console.log('Final customFields after loading:', this.customFields);
-      console.log('Number of custom fields loaded:', Object.keys(this.customFields).length);
-
-      // Check if we have any fields with actual data
-      const fieldsWithData = Object.entries(this.customFields).filter(([id, field]) => {
-        return field && typeof field === 'object' && field.name;
-      });
-      console.log('Fields with valid data:', fieldsWithData.length);
     } catch (error) {
       console.error('Error loading custom fields from localStorage:', error);
     }

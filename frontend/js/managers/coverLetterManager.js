@@ -1,5 +1,4 @@
 import { PlaceholderAutocomplete } from '../utils/autocomplete.js';
-import { dragAndDropManager } from '../utils/dragAndDrop.js';
 import { showToast } from '../utils/ui.js';
 import { getCurrentIsoTimestamp } from '../utils/utils.js';
 
@@ -64,7 +63,7 @@ export class CoverLetterManager {
 
       row.innerHTML = `
         <td style="text-align:center;">
-          <button class="btn btn-drag-handle drag-handle" type="button" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></button>
+          <!-- Drag handle removed -->
         </td>
         <td>
           <div class="d-flex align-items-center">
@@ -84,6 +83,12 @@ export class CoverLetterManager {
         </td>
         <td>
           <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveCoverLetterUp('${letterId}')" title="Move Up">
+              <i class="fas fa-arrow-up"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveCoverLetterDown('${letterId}')" title="Move Down">
+              <i class="fas fa-arrow-down"></i>
+            </button>
             <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.editItem('coverletter', '${letterId}')" title="Edit">
               <i class="fas fa-edit"></i>
             </button>
@@ -102,22 +107,20 @@ export class CoverLetterManager {
       container.appendChild(row);
     });
 
-    // Initialize drag and drop for cover letters
-    setTimeout(() => {
-      dragAndDropManager.initializeContainer('#coverLettersTableBody', '.cover-letter-row', {
-        handleSelector: '.drag-handle', // only the button is the handle
-        onReorder: (draggedElement, dropTarget) => {
-          // Update order based on new position
-          this.updateCoverLetterOrderFromDOM();
-          this.saveToLocalStorage();
-          showToast('Cover letters reordered!', 'success');
-        },
-        canDrag: (el, e) => {
-          // Only allow drag if not on input, textarea, or the delete button
-          return e.target.closest('input, textarea, .btn-outline-danger') === null;
-        },
-      });
-    }, 100);
+    // Remove drag-and-drop initialization
+    // setTimeout(() => {
+    //   dragAndDropManager.initializeContainer('#coverLettersTableBody', '.cover-letter-row', {
+    //     handleSelector: '.drag-handle',
+    //     onReorder: (draggedElement, dropTarget) => {
+    //       this.updateCoverLetterOrderFromDOM();
+    //       this.saveToLocalStorage();
+    //       showToast('Cover letters reordered!', 'success');
+    //     },
+    //     canDrag: (el, e) => {
+    //       return e.target.closest('input, textarea, .btn-outline-danger') === null;
+    //     },
+    //   });
+    // }, 100);
   }
 
   /**
@@ -1077,7 +1080,7 @@ Sincerely,
 
       row.innerHTML = `
         <td style="text-align:center;">
-          <button class="btn btn-drag-handle drag-handle" type="button" title="Drag to reorder"><i class="fas fa-grip-vertical"></i></button>
+          <!-- Drag handle removed -->
         </td>
         <td>
           <div class="d-flex align-items-center">
@@ -1098,6 +1101,12 @@ Sincerely,
         </td>
         <td>
           <div class="btn-group btn-group-sm">
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveTemplateUp('${templateId}')" title="Move Up">
+              <i class="fas fa-arrow-up"></i>
+            </button>
+            <button type="button" class="btn btn-outline-secondary btn-sm" onclick="app.moveTemplateDown('${templateId}')" title="Move Down">
+              <i class="fas fa-arrow-down"></i>
+            </button>
             <button type="button" class="btn btn-outline-primary btn-sm" onclick="app.editItem('template', '${templateId}')" title="Edit">
               <i class="fas fa-edit"></i>
             </button>
@@ -1116,22 +1125,20 @@ Sincerely,
       container.appendChild(row);
     });
 
-    // Initialize drag and drop for templates
-    setTimeout(() => {
-      dragAndDropManager.initializeContainer('#templatesTableBody', '.template-row', {
-        handleSelector: '.drag-handle', // only the button is the handle
-        onReorder: (draggedElement, dropTarget) => {
-          // Update order based on new position
-          this.updateTemplateOrderFromDOM();
-          this.saveToLocalStorage();
-          showToast('Templates reordered!', 'success');
-        },
-        canDrag: (el, e) => {
-          // Only allow drag if not on input, textarea, or the delete button
-          return e.target.closest('input, textarea, .btn-outline-danger') === null;
-        },
-      });
-    }, 100);
+    // Remove drag-and-drop initialization
+    // setTimeout(() => {
+    //   dragAndDropManager.initializeContainer('#templatesTableBody', '.template-row', {
+    //     handleSelector: '.drag-handle',
+    //     onReorder: (draggedElement, dropTarget) => {
+    //       this.updateTemplateOrderFromDOM();
+    //       this.saveToLocalStorage();
+    //       showToast('Templates reordered!', 'success');
+    //     },
+    //     canDrag: (el, e) => {
+    //       return e.target.closest('input, textarea, .btn-outline-danger') === null;
+    //     },
+    //   });
+    // }, 100);
   }
 
   /**
