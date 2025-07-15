@@ -147,7 +147,7 @@ export class EventBindingManager {
 
     const importJSONFile = document.getElementById('importJSON');
     if (importJSONFile) {
-      importJSONFile.addEventListener('change', (e) => this.app.uploadData(e));
+      importJSONFile.addEventListener('change', (e) => this.app.importProfileData(e));
     }
   }
 
