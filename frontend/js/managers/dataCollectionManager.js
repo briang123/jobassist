@@ -70,6 +70,10 @@ export class DataCollectionManager {
     this.app.data.custom = this.app.managers.customFields.collectCustomFieldsData();
   }
 
+  /**
+   * Save all collected data to unified storage. Always writes the current in-memory state to unified storage.
+   * Unified storage is the single source of truth for persistent data.
+   */
   saveToLocalStorage() {
     // Remove flat fields from unemployment and government before saving
     if (this.app.data.unemployment) {
@@ -87,16 +91,9 @@ export class DataCollectionManager {
       });
     }
 
-    // Prevent overwriting government data if already present
-    const currentGov = this.app.managers.unifiedStorage.getGovernmentData();
-    if (!currentGov || Object.keys(currentGov).length === 0) {
-      this.app.managers.unifiedStorage.setGovernmentData(this.app.data.government);
-    }
-    // Prevent overwriting unemployment data if already present
-    const currentUnemp = this.app.managers.unifiedStorage.getUnemploymentData();
-    if (!currentUnemp || Object.keys(currentUnemp).length === 0) {
-      this.app.managers.unifiedStorage.setUnemploymentData(this.app.data.unemployment);
-    }
+    // Always write current in-memory state to unified storage
+    this.app.managers.unifiedStorage.setGovernmentData(this.app.data.government);
+    this.app.managers.unifiedStorage.setUnemploymentData(this.app.data.unemployment);
 
     // Use unified storage for all data
     this.app.managers.customFields.saveToLocalStorage();

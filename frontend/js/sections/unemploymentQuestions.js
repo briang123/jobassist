@@ -294,7 +294,9 @@ export class UnemploymentQuestionsManager {
   }
 
   /**
-   * Load unemployment data from unified storage
+   * Load unemployment data from unified storage and populate the UI fields.
+   * This should be called on tab switch, page load, or any time the UI needs to reflect the latest data.
+   * Unified storage is the single source of truth.
    */
   loadFromLocalStorage() {
     if (this.unifiedStorage) {

@@ -222,6 +222,10 @@ export class DataImportExportManager {
     }
   }
 
+  /**
+   * Finalize the import process by syncing in-memory and manager state from unified storage,
+   * then updating the UI and saving to local storage. Unified storage is the canonical source.
+   */
   finalizeImport() {
     if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
       this.app.loadProfileData();
@@ -234,9 +238,22 @@ export class DataImportExportManager {
     this.app.data.government = this.app.data.government || {};
     this.app.data.unemployment = this.app.data.unemployment || {};
 
-    // Ensure in-memory data is updated from unified storage after import
+    // --- Long-term fix: Always sync in-memory and manager state from unified storage after import ---
     this.app.data.government = this.app.managers.unifiedStorage.getGovernmentData();
     this.app.data.unemployment = this.app.managers.unifiedStorage.getUnemploymentData();
+    if (
+      this.app.managers.government &&
+      typeof this.app.managers.government.loadFromLocalStorage === 'function'
+    ) {
+      this.app.managers.government.loadFromLocalStorage();
+    }
+    if (
+      this.app.managers.unemployment &&
+      typeof this.app.managers.unemployment.loadFromLocalStorage === 'function'
+    ) {
+      this.app.managers.unemployment.loadFromLocalStorage();
+    }
+    // --- End long-term fix ---
 
     this.app.saveToLocalStorage();
     this.app.populateFields();
