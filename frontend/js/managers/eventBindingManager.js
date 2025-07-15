@@ -219,9 +219,10 @@ export class EventBindingManager {
     document.addEventListener('input', (e) => {
       if (e.target.matches('input, textarea, select')) {
         this.app.collectData();
-        this.app.saveToLocalStorage();
+        this.app.saveProfileData();
         this.app.updateDataPreview();
         this.app.updateExportPreview();
+        this.app.updateProfileStats();
       }
     });
   }

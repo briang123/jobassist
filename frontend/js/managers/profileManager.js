@@ -203,7 +203,7 @@ export class ProfileManager {
       }
       if (lastModified) {
         const date = new Date(profile.lastModified);
-        lastModified.textContent = date.toLocaleDateString();
+        lastModified.textContent = date.toLocaleString();
       }
     } else {
       if (experienceCount) experienceCount.textContent = '0';
