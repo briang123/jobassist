@@ -1675,3 +1675,12 @@ main {
     border: 2px solid currentColor;
   }
 }
+
+#exportDataPreview {
+  max-height: 500px !important;
+  border-radius: 12px !important;
+  border: 1px solid #3a4a4a !important;
+  overflow: auto !important;
+  background: #07343b !important;
+  box-sizing: border-box !important;
+}
