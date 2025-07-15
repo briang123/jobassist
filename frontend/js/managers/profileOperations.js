@@ -79,6 +79,7 @@ export class ProfileOperations {
 
     try {
       this.app.managers.profile.deleteProfile();
+      this.app.managers.uiUpdate.populateProfileSelector();
     } catch (e) {
       alert(e.message);
       return;

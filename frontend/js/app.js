@@ -10,7 +10,6 @@ import {
   DataCollectionManager,
   DataImportExportManager,
   EventBindingManager,
-  ExampleDataManager,
   ExportManager,
   GovernmentQuestionsManager,
   ImportManager,
@@ -49,10 +48,6 @@ class JobAutoFiller {
 
     // Initialize unified storage first
     this.managers.registerManager('unifiedStorage', new UnifiedStorageManager());
-    this.managers.registerManager(
-      'exampleData',
-      new ExampleDataManager(this.managers.getManager('unifiedStorage')),
-    );
 
     // Register managers - pass appInstance to managers that need it
     this.managers.registerManager(
@@ -194,11 +189,6 @@ class JobAutoFiller {
           updateProfileUI: 'uiUpdateCoordinator',
           updateDataUI: 'uiUpdateCoordinator',
           updateFormUI: 'uiUpdateCoordinator',
-
-          // Example data methods
-          loadExampleData: 'exampleData',
-          shouldShowExampleButton: 'exampleData',
-
           // Theme methods
           setTheme: 'theme',
           toggleTheme: 'theme',
@@ -289,7 +279,6 @@ class JobAutoFiller {
     }
     this.managers.uiUpdate.updateDataPreview();
     this.managers.uiUpdateCoordinator.updateDataUI();
-    this.managers.uiUpdate.updateExampleDataButton();
 
     // Add initial form entries
     addInitialExperience(this);

@@ -51,12 +51,6 @@ export class EventBindingManager {
     if (profileSelector) {
       profileSelector.addEventListener('change', (e) => this.app.switchProfile(e.target.value));
     }
-
-    // Example data button
-    const loadExampleDataBtn = document.getElementById('loadExampleData');
-    if (loadExampleDataBtn) {
-      loadExampleDataBtn.addEventListener('click', () => this.app.loadExampleData());
-    }
   }
 
   bindSkillsAndEducation() {

@@ -251,7 +251,6 @@ export class DataImportExportManager {
     // --- UI sync: force all relevant UI to update ---
     this.app.updateProfileDisplay();
     this.app.updateProfileStats();
-    this.app.managers.uiUpdate.updateExampleDataButton();
     this.app.updateAllSections();
 
     // (Retain the rest of the function for UI updates, but skip any storage writes)

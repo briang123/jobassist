@@ -5,7 +5,6 @@ export * from './managers/customPlaceholderManager.js';
 export * from './managers/dataCollectionManager.js';
 export * from './managers/dataImportExportManager.js';
 export * from './managers/eventBindingManager.js';
-export * from './managers/exampleDataManager.js';
 export * from './managers/exportManager.js';
 export * from './managers/importManager.js';
 export * from './managers/managerRegistry.js';

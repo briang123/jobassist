@@ -112,14 +112,6 @@ export class UIUpdateManager {
     );
   }
 
-  updateExampleDataButton() {
-    const exampleDataSection = document.getElementById('exampleDataSection');
-    if (exampleDataSection) {
-      const shouldShow = this.app.shouldShowExampleButton();
-      exampleDataSection.style.display = shouldShow ? 'block' : 'none';
-    }
-  }
-
   updateProfileStats() {
     const experienceCount = document.getElementById('profileExperienceCount');
     const skillsCount = document.getElementById('profileSkillsCount');
