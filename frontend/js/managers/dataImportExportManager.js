@@ -56,6 +56,8 @@ export class DataImportExportManager {
       const uniqueName = this.ensureUniqueProfileName(profileName);
       this.app.profiles[uniqueName] = {
         name: uniqueName,
+        personal: profileData.personal || {},
+        education: profileData.education || [],
         experience: profileData.experience || [],
         skills: profileData.skills || {},
         professionalSummary: profileData.professionalSummary || '',
@@ -97,6 +99,8 @@ export class DataImportExportManager {
     const uniqueName = this.ensureUniqueProfileName(profileName);
     this.app.profiles[uniqueName] = {
       name: uniqueName,
+      personal: profileData.personal || {},
+      education: profileData.education || [],
       experience: profileData.experience || [],
       skills: profileData.skills || {},
       professionalSummary: profileData.professionalSummary || '',
@@ -131,6 +135,8 @@ export class DataImportExportManager {
     const uniqueName = this.ensureUniqueProfileName(profileName);
     this.app.profiles[uniqueName] = {
       name: uniqueName,
+      personal: data.personal || {},
+      education: data.education || [],
       experience: data.experience || [],
       skills: data.skills || {},
       professionalSummary: data.professionalSummary || '',
