@@ -1,7 +1,7 @@
 // ProfileOperations module for handling profile CRUD operations
 
-import { showToast } from '../utils/ui.js';
 import { autoCleanAllSkills } from '../sections/skills.js';
+import { showToast } from '../utils/ui.js';
 
 export class ProfileOperations {
   constructor(app) {
@@ -43,23 +43,28 @@ export class ProfileOperations {
       alert('Please select a profile to duplicate');
       return;
     }
-    const newName = prompt(`Enter name for duplicate of "${this.app.currentProfile}":`);
-    if (!newName || !newName.trim()) return;
-
-    const trimmedName = newName.trim();
-    if (this.app.profiles[trimmedName]) {
-      alert('A profile with this name already exists');
-      return;
-    }
+    // Generate a unique name with (2), (3), etc. if needed, always incrementing the highest N
+    const baseName = this.app.currentProfile.replace(/ \(\d+\)$/, '');
+    let maxSuffix = 1;
+    Object.keys(this.app.profiles).forEach((name) => {
+      const match = name.match(
+        new RegExp(`^${baseName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: \\((\\d+)\\))?$`),
+      );
+      if (match) {
+        const num = match[1] ? parseInt(match[1], 10) : 1;
+        if (num > maxSuffix) maxSuffix = num;
+      }
+    });
+    const newName = `${baseName} (${maxSuffix + 1})`;
     try {
-      this.app.managers.profile.duplicateProfile(trimmedName);
+      this.app.managers.profile.duplicateProfile(newName);
     } catch (e) {
       alert(e.message);
       return;
     }
     this.app.loadProfileData();
     this.app.updateAllSections();
-    showToast(`Profile duplicated as "${trimmedName}"!`, 'success');
+    showToast(`Profile duplicated as "${newName}"!`, 'success');
   }
 
   deleteProfile() {

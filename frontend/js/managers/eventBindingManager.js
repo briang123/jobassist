@@ -33,10 +33,14 @@ export class EventBindingManager {
       createProfileBtn.addEventListener('click', () => this.app.createProfile());
     }
 
-    const duplicateProfileBtn = document.getElementById('duplicateProfile');
-    if (duplicateProfileBtn) {
-      duplicateProfileBtn.addEventListener('click', () => this.app.duplicateProfile());
-    }
+    // Support both duplicateProfileMain and duplicateProfileCard
+    const duplicateBtnIds = ['duplicateProfile', 'duplicateProfileMain', 'duplicateProfileCard'];
+    duplicateBtnIds.forEach((id) => {
+      const btn = document.getElementById(id);
+      if (btn) {
+        btn.addEventListener('click', () => this.app.duplicateProfile());
+      }
+    });
 
     const deleteProfileBtn = document.getElementById('deleteProfile');
     if (deleteProfileBtn) {
