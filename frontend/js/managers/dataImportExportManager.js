@@ -51,7 +51,6 @@ export class DataImportExportManager {
   }
 
   handleMultiProfileImport(data) {
-    console.log('handleMultiProfileImport called');
     Object.entries(data.profiles).forEach(([profileName, profileData]) => {
       const uniqueName = this.ensureUniqueProfileName(profileName);
       this.app.profiles[uniqueName] = {
@@ -71,17 +70,9 @@ export class DataImportExportManager {
     this.importAdditionalData(data);
     if (data.government) {
       this.app.managers.unifiedStorage.setGovernmentData(data.government);
-      console.log(
-        'Local storage government data after import:',
-        this.app.managers.unifiedStorage.getGovernmentData(),
-      );
     }
     if (data.unemployment) {
       this.app.managers.unifiedStorage.setUnemploymentData(data.unemployment);
-      console.log(
-        'Local storage unemployment data after import:',
-        this.app.managers.unifiedStorage.getUnemploymentData(),
-      );
     }
     if (!this.app.currentProfile || !this.app.profiles[this.app.currentProfile]) {
       const profileNames = Object.keys(data.profiles);
@@ -93,7 +84,6 @@ export class DataImportExportManager {
   }
 
   handleSingleProfileImport(data) {
-    console.log('handleSingleProfileImport called');
     const profileData = data.profile;
     const profileName = profileData.name || 'Imported Profile';
     const uniqueName = this.ensureUniqueProfileName(profileName);
@@ -115,22 +105,13 @@ export class DataImportExportManager {
     showToast(`Profile "${uniqueName}" imported successfully!`, 'success');
     if (data.government) {
       this.app.managers.unifiedStorage.setGovernmentData(data.government);
-      console.log(
-        'Local storage government data after import:',
-        this.app.managers.unifiedStorage.getGovernmentData(),
-      );
     }
     if (data.unemployment) {
       this.app.managers.unifiedStorage.setUnemploymentData(data.unemployment);
-      console.log(
-        'Local storage unemployment data after import:',
-        this.app.managers.unifiedStorage.getUnemploymentData(),
-      );
     }
   }
 
   handleLegacyFormatImport(data) {
-    console.log('handleLegacyFormatImport called');
     const profileName = data.profileName || data.name || 'Imported Profile';
     const uniqueName = this.ensureUniqueProfileName(profileName);
     this.app.profiles[uniqueName] = {
@@ -151,17 +132,9 @@ export class DataImportExportManager {
     showToast(`Profile "${uniqueName}" imported successfully!`, 'success');
     if (data.government) {
       this.app.managers.unifiedStorage.setGovernmentData(data.government);
-      console.log(
-        'Local storage government data after import:',
-        this.app.managers.unifiedStorage.getGovernmentData(),
-      );
     }
     if (data.unemployment) {
       this.app.managers.unifiedStorage.setUnemploymentData(data.unemployment);
-      console.log(
-        'Local storage unemployment data after import:',
-        this.app.managers.unifiedStorage.getUnemploymentData(),
-      );
     }
   }
 
@@ -233,57 +206,67 @@ export class DataImportExportManager {
    * then updating the UI and saving to local storage. Unified storage is the canonical source.
    */
   finalizeImport() {
-    if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
-      this.app.loadProfileData();
-    }
-
-    this.app.data.personal = this.app.data.personal || {};
-    this.app.data.experience = this.app.data.experience || [];
-    this.app.data.education = this.app.data.education || [];
-    this.app.data.skills = this.app.data.skills || {};
-    this.app.data.government = this.app.data.government || {};
-    this.app.data.unemployment = this.app.data.unemployment || {};
-
-    // --- Long-term fix: Always sync in-memory and manager state from unified storage after import ---
-    this.app.data.government = this.app.managers.unifiedStorage.getGovernmentData();
-    this.app.data.unemployment = this.app.managers.unifiedStorage.getUnemploymentData();
-    if (
-      this.app.managers.government &&
-      typeof this.app.managers.government.loadFromLocalStorage === 'function'
-    ) {
-      this.app.managers.government.loadFromLocalStorage();
-    }
-    if (
-      this.app.managers.unemployment &&
-      typeof this.app.managers.unemployment.loadFromLocalStorage === 'function'
-    ) {
-      this.app.managers.unemployment.loadFromLocalStorage();
-    }
-    // --- End long-term fix ---
-
-    this.app.saveToLocalStorage();
-    this.app.populateFields();
     this.app.populateProfileSelector();
+    // Ensure at least one profile is active and set as currentProfile
+    const profileNames = Object.keys(this.app.profiles);
+    let foundActive = false;
+    let firstProfileName = null;
+    for (const name of profileNames) {
+      if (!firstProfileName) firstProfileName = name;
+      if (this.app.profiles[name].active) {
+        foundActive = true;
+        this.app.currentProfile = name;
+        break;
+      }
+    }
+    if (!foundActive && firstProfileName) {
+      this.app.profiles[firstProfileName].active = true;
+      this.app.currentProfile = firstProfileName;
+    }
+
+    // Ensure ProfileManager is in sync with the app proxy
+    if (this.app.currentProfile) {
+      this.app.managers.profile.currentProfile = this.app.currentProfile;
+    }
+
+    // Ensure the profile object has name and professionalSummary fields
+    if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
+      const activeProfile = this.app.profiles[this.app.currentProfile];
+      if (!activeProfile.name) activeProfile.name = this.app.currentProfile;
+      if (typeof activeProfile.professionalSummary !== 'string')
+        activeProfile.professionalSummary = '';
+      this.app.data.personal = activeProfile.personal || {};
+      this.app.data.education = activeProfile.education || [];
+      this.app.data.experience = activeProfile.experience || [];
+      this.app.data.skills = activeProfile.skills || {};
+      this.app.data.professionalSummary = activeProfile.professionalSummary || '';
+    }
+
+    // Explicitly set the profile selector dropdown value to the active profile
+    const selector = document.getElementById('profileSelector');
+    if (selector && this.app.currentProfile) {
+      selector.value = this.app.currentProfile;
+    }
+
+    // --- UI sync: force all relevant UI to update ---
+    this.app.updateProfileDisplay();
+    this.app.updateProfileStats();
+    this.app.managers.uiUpdate.updateExampleDataButton();
+    this.app.updateAllSections();
+
+    // (Retain the rest of the function for UI updates, but skip any storage writes)
     this.app.loadCustomFields();
     this.app.updateDataPreview();
     this.app.updateExportPreview();
-    this.app.updateProfileStats();
-    this.app.updateProfileDisplay();
 
-    // Debug: Log government data and check for a sample DOM element
-    const govData = this.app.managers.unifiedStorage.getGovernmentData();
-    console.log('Government data passed to populateFields:', govData);
-    console.log('Sample government DOM element (usCitizen):', document.getElementById('usCitizen'));
-    this.app.managers.government.populateFields(govData);
-
-    // Debug: Log unemployment data and check for a sample DOM element
-    const unempData = this.app.managers.unifiedStorage.getUnemploymentData();
-    console.log('Unemployment data passed to populateFields:', unempData);
-    console.log(
-      'Sample unemployment DOM element (activelySearchedWork):',
-      document.getElementById('activelySearchedWork'),
+    // Remove debug logs
+    this.app.managers.government.populateFields(
+      this.app.managers.unifiedStorage.getGovernmentData(),
     );
-    this.app.managers.unemployment.populateFields(unempData);
+
+    this.app.managers.unemployment.populateFields(
+      this.app.managers.unifiedStorage.getUnemploymentData(),
+    );
 
     setTimeout(() => {
       this.app.addCopyButtonsToTextareas();
@@ -371,17 +354,9 @@ export class DataImportExportManager {
     }
     if (data.government) {
       this.app.managers.unifiedStorage.setGovernmentData(data.government);
-      console.log(
-        'Local storage government data after import:',
-        this.app.managers.unifiedStorage.getGovernmentData(),
-      );
     }
     if (data.unemployment) {
       this.app.managers.unifiedStorage.setUnemploymentData(data.unemployment);
-      console.log(
-        'Local storage unemployment data after import:',
-        this.app.managers.unifiedStorage.getUnemploymentData(),
-      );
     }
   }
 
@@ -403,20 +378,10 @@ export class DataImportExportManager {
     if (data.government) {
       this.app.data.government = data.government;
       this.app.managers.unifiedStorage.setGovernmentData(data.government);
-      // Debug: Log government data in local storage immediately after setting
-      console.log(
-        'Local storage government data after import:',
-        this.app.managers.unifiedStorage.getGovernmentData(),
-      );
     }
     if (data.unemployment) {
       this.app.data.unemployment = data.unemployment;
       this.app.managers.unifiedStorage.setUnemploymentData(data.unemployment);
-      // Debug: Log unemployment data in local storage immediately after setting
-      console.log(
-        'Local storage unemployment data after import:',
-        this.app.managers.unifiedStorage.getUnemploymentData(),
-      );
     }
     this.app.managers.customFields.setCustomFieldsData(data.customFields || {});
     this.app.managers.coverLetter.setCoverLetters(data.coverLetters || {});

@@ -117,9 +117,13 @@ export class UnifiedStorageManager {
    * @param {Object} governmentData - Government data
    */
   setGovernmentData(governmentData) {
-    console.log('setGovernmentData called', new Error().stack);
-    this.data.government = governmentData;
-    this.saveJobAppData();
+    // Only log if there is an actual error
+    try {
+      this.data.government = governmentData;
+      this.saveJobAppData();
+    } catch (error) {
+      console.error('Error in setGovernmentData:', error);
+    }
   }
 
   /**
@@ -135,9 +139,13 @@ export class UnifiedStorageManager {
    * @param {Object} unemploymentData - Unemployment data
    */
   setUnemploymentData(unemploymentData) {
-    console.log('setUnemploymentData called', new Error().stack);
-    this.data.unemployment = unemploymentData;
-    this.saveJobAppData();
+    // Only log if there is an actual error
+    try {
+      this.data.unemployment = unemploymentData;
+      this.saveJobAppData();
+    } catch (error) {
+      console.error('Error in setUnemploymentData:', error);
+    }
   }
 
   /**
