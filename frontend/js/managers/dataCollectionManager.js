@@ -87,9 +87,18 @@ export class DataCollectionManager {
       });
     }
 
+    // Prevent overwriting government data if already present
+    const currentGov = this.app.managers.unifiedStorage.getGovernmentData();
+    if (!currentGov || Object.keys(currentGov).length === 0) {
+      this.app.managers.unifiedStorage.setGovernmentData(this.app.data.government);
+    }
+    // Prevent overwriting unemployment data if already present
+    const currentUnemp = this.app.managers.unifiedStorage.getUnemploymentData();
+    if (!currentUnemp || Object.keys(currentUnemp).length === 0) {
+      this.app.managers.unifiedStorage.setUnemploymentData(this.app.data.unemployment);
+    }
+
     // Use unified storage for all data
-    this.app.managers.unifiedStorage.setGovernmentData(this.app.data.government);
-    this.app.managers.unifiedStorage.setUnemploymentData(this.app.data.unemployment);
     this.app.managers.customFields.saveToLocalStorage();
     this.app.managers.coverLetter.saveToLocalStorage();
   }

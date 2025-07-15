@@ -117,6 +117,7 @@ export class UnifiedStorageManager {
    * @param {Object} governmentData - Government data
    */
   setGovernmentData(governmentData) {
+    console.log('setGovernmentData called', new Error().stack);
     this.data.government = governmentData;
     this.saveJobAppData();
   }
@@ -134,6 +135,7 @@ export class UnifiedStorageManager {
    * @param {Object} unemploymentData - Unemployment data
    */
   setUnemploymentData(unemploymentData) {
+    console.log('setUnemploymentData called', new Error().stack);
     this.data.unemployment = unemploymentData;
     this.saveJobAppData();
   }
