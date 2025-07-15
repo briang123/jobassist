@@ -122,6 +122,17 @@ export class ExportManager {
   }
 
   /**
+   * Export all profiles and root-level data as a single JSON file (identical to localStorage)
+   */
+  exportAllData() {
+    this.app.collectData();
+    const dataToExport = this.app.managers.unifiedStorage.getAllData();
+    const blob = new Blob([JSON.stringify(dataToExport, null, 2)], { type: 'application/json' });
+    this._downloadFile(blob, 'jobassistant_all_data_export.json');
+    showToast('All data exported successfully!', 'success');
+  }
+
+  /**
    * Bind export-related event listeners
    */
   bindEvents() {
@@ -156,6 +167,12 @@ export class ExportManager {
     const exportJSONBtn = document.getElementById('exportJSON');
     if (exportJSONBtn) {
       exportJSONBtn.addEventListener('click', () => this.exportData());
+    }
+
+    // Export All Data button
+    const exportAllDataBtn = document.getElementById('exportAllData');
+    if (exportAllDataBtn) {
+      exportAllDataBtn.addEventListener('click', () => this.exportAllData());
     }
 
     // Export checkboxes for preview updates
@@ -396,6 +413,7 @@ export class ExportManager {
     // Render all profiles (profile-specific data only)
     profilesToShow.forEach((profileKey, idx) => {
       const profile = this.app.profiles[profileKey];
+      const skills = this._formatSkills(profile.skills);
       if (profilesToShow.length > 1) {
         preview += `<hr/><h5><i class='fas fa-user-tie'></i> Profile: ${profileKey}</h5>`;
       }
@@ -420,140 +438,117 @@ export class ExportManager {
         preview += '<h6><i class="fas fa-info-circle"></i> Professional Summary</h6>';
         preview += `<p>${summary}</p>`;
       }
-      // 3. Work Experience
+      // 3. Experience
       const experienceChecked = isCheckedInArray(checkboxes, 'exportExperience');
       if (experienceChecked) {
-        if (profile && profile.experience && profile.experience.length > 0) {
-          preview += `<h6><i class="fas fa-briefcase"></i> Work Experience (${profile.experience.length} entries)</h6>`;
+        if (profile.experience && profile.experience.length > 0) {
+          preview += '<h6><i class="fas fa-briefcase"></i> Experience</h6>';
           profile.experience.forEach((exp) => {
-            preview += `<p><strong>${exp.jobTitle}</strong> at ${exp.company} (${exp.startDate} - ${exp.endDate})</p>`;
+            preview += `<p><strong>${exp.title} at ${exp.company}</strong> (${exp.startDate} - ${exp.endDate || 'Present'}))</p>`;
+            preview += `<p>${exp.description}</p>`;
           });
         } else {
           preview +=
-            '<h6><i class="fas fa-briefcase"></i> Work Experience</h6><p class="text-muted">No data available</p>';
+            '<h6><i class="fas fa-briefcase"></i> Experience</h6><p class="text-muted">No data available</p>';
         }
       }
-      // 4. Skills
-      const skillsChecked = isCheckedInArray(checkboxes, 'exportSkills');
-      if (skillsChecked) {
-        if (
-          profile &&
-          profile.skills &&
-          Array.isArray(profile.skills) &&
-          profile.skills.length > 0
-        ) {
-          preview += `<h6><i class="fas fa-cogs"></i> Skills (${profile.skills.length} categories)</h6>`;
-          profile.skills.forEach((categoryObj) => {
-            if (categoryObj.category && categoryObj.skills) {
-              const skillsValue = Array.isArray(categoryObj.skills)
-                ? categoryObj.skills.join(', ')
-                : categoryObj.skills;
-              preview += `<p><strong>${categoryObj.category}:</strong> ${skillsValue}</p>`;
-            }
-          });
-        } else {
-          preview +=
-            '<h6><i class="fas fa-cogs"></i> Skills</h6><p class="text-muted">No data available</p>';
-        }
-      }
-      // 5. Education
+      // 4. Education
       const educationChecked = isCheckedInArray(checkboxes, 'exportEducation');
       if (educationChecked) {
-        if (this.app.data && this.app.data.education && this.app.data.education.length > 0) {
-          preview += `<h6><i class="fas fa-graduation-cap"></i> Education (${this.app.data.education.length} entries)</h6>`;
+        if (this.app.data.education && this.app.data.education.length > 0) {
+          preview += '<h6><i class="fas fa-graduation-cap"></i> Education</h6>';
           this.app.data.education.forEach((edu) => {
-            preview += `<p><strong>${edu.degree}</strong> from ${edu.school} (${edu.graduationDate})</p>`;
+            preview += `<p><strong>${edu.degree} in ${edu.fieldOfStudy}</strong> at ${edu.school}</p>`;
+            preview += `<p>${edu.description}</p>`;
           });
         } else {
           preview +=
             '<h6><i class="fas fa-graduation-cap"></i> Education</h6><p class="text-muted">No data available</p>';
         }
       }
-    });
-    // After all profiles, render person-level data once
-    checkboxes.forEach((checkbox) => {
-      if (checkbox.checked) {
-        const section = checkbox.id.replace('export', '').toLowerCase();
-        switch (section) {
-          case 'government': {
-            // Always show all government fields
-            if (this.app.managers && this.app.managers.government) {
-              const fullGovernment = this.app.managers.government.getAllData();
-              preview += `<h6><i class="fas fa-building"></i> Government Compliance</h6>`;
-              Object.entries(fullGovernment).forEach(([key, value]) => {
-                preview += `<p><strong>${key}:</strong> ${value}</p>`;
-              });
-            } else {
-              preview +=
-                '<h6><i class="fas fa-building"></i> Government Compliance</h6><p class="text-muted">No data available</p>';
-            }
-            break;
-          }
-          case 'unemployment': {
-            // Always show all unemployment fields
-            if (this.app.managers && this.app.managers.unemployment) {
-              const fullUnemployment = this.app.managers.unemployment.getAllData();
-              preview += `<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6>`;
-              Object.entries(fullUnemployment).forEach(([key, value]) => {
-                preview += `<p><strong>${key}:</strong> ${value}</p>`;
-              });
-            } else {
-              preview +=
-                '<h6><i class="fas fa-hand-holding-usd"></i> Unemployment Benefits</h6><p class="text-muted">No data available</p>';
-            }
-            break;
-          }
-          case 'customfields':
-            if (this.app.customFields && Object.keys(this.app.customFields).length > 0) {
-              preview += `<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6>`;
-              Object.entries(this.app.customFields).forEach(([fieldId, field]) => {
-                preview += `<p><strong>${field.name}:</strong> ${field.description}</p>`;
-              });
-            } else {
-              preview +=
-                '<h6><i class="fas fa-pencil-alt"></i> Custom Fields</h6><p class="text-muted">No data available</p>';
-            }
-            break;
-          case 'coverletters':
-            if (
-              this.app.managers &&
-              this.app.managers.coverLetter &&
-              Object.keys(this.app.managers.coverLetter.getAllCoverLetters()).length > 0
-            ) {
-              preview += `<h6><i class="fas fa-envelope"></i> Cover Letters</h6>`;
-              Object.entries(this.app.managers.coverLetter.getAllCoverLetters()).forEach(
-                ([letterId, letter]) => {
-                  preview += `<p><strong>${letter.name}:</strong> ${letter.description}</p>`;
-                },
-              );
-            } else {
-              preview +=
-                '<h6><i class="fas fa-envelope"></i> Cover Letters</h6><p class="text-muted">No data available</p>';
-            }
-            break;
-          case 'templates':
-            if (
-              this.app.managers &&
-              this.app.managers.coverLetter &&
-              Object.keys(this.app.managers.coverLetter.getAllCoverLetterTemplates()).length > 0
-            ) {
-              preview += `<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6>`;
-              Object.entries(this.app.managers.coverLetter.getAllCoverLetterTemplates()).forEach(
-                ([templateId, template]) => {
-                  preview += `<p><strong>${template.name}:</strong> ${template.description}</p>`;
-                },
-              );
-            } else {
-              preview +=
-                '<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';
-            }
-            break;
+      // 5. Skills
+      const skillsChecked = isCheckedInArray(checkboxes, 'exportSkills');
+      if (skillsChecked) {
+        if (Object.keys(skills).length > 0) {
+          preview += '<h6><i class="fas fa-cogs"></i> Skills</h6>';
+          Object.entries(skills).forEach(([category, skillsList]) => {
+            preview += `<p><strong>${category}:</strong> ${skillsList}</p>`;
+          });
+        } else {
+          preview +=
+            '<h6><i class="fas fa-cogs"></i> Skills</h6><p class="text-muted">No data available</p>';
+        }
+      }
+      // 6. Government Data
+      const governmentChecked = isCheckedInArray(checkboxes, 'exportGovernment');
+      if (governmentChecked) {
+        if (Object.keys(this.app.data.government).length > 0) {
+          preview += '<h6><i class="fas fa-gavel"></i> Government Data</h6>';
+          Object.entries(this.app.data.government).forEach(([key, value]) => {
+            preview += `<p><strong>${key}:</strong> ${value}</p>`;
+          });
+        } else {
+          preview +=
+            '<h6><i class="fas fa-gavel"></i> Government Data</h6><p class="text-muted">No data available</p>';
+        }
+      }
+      // 7. Unemployment Data
+      const unemploymentChecked = isCheckedInArray(checkboxes, 'exportUnemployment');
+      if (unemploymentChecked) {
+        if (Object.keys(this.app.data.unemployment).length > 0) {
+          preview += '<h6><i class="fas fa-chart-line"></i> Unemployment Data</h6>';
+          Object.entries(this.app.data.unemployment).forEach(([key, value]) => {
+            preview += `<p><strong>${key}:</strong> ${value}</p>`;
+          });
+        } else {
+          preview +=
+            '<h6><i class="fas fa-chart-line"></i> Unemployment Data</h6><p class="text-muted">No data available</p>';
+        }
+      }
+      // 8. Custom Fields
+      const customFieldsChecked = isCheckedInArray(checkboxes, 'exportCustomFields');
+      if (customFieldsChecked) {
+        if (Object.keys(this.app.customFields).length > 0) {
+          preview += '<h6><i class="fas fa-tags"></i> Custom Fields</h6>';
+          Object.entries(this.app.customFields).forEach(([key, value]) => {
+            preview += `<p><strong>${key}:</strong> ${value}</p>`;
+          });
+        } else {
+          preview +=
+            '<h6><i class="fas fa-tags"></i> Custom Fields</h6><p class="text-muted">No data available</p>';
+        }
+      }
+      // 9. Cover Letters
+      const coverLettersChecked = isCheckedInArray(checkboxes, 'exportCoverLetters');
+      if (coverLettersChecked) {
+        if (Object.keys(this.app.managers.coverLetter.getAllCoverLetters()).length > 0) {
+          preview += '<h6><i class="fas fa-envelope"></i> Cover Letters</h6>';
+          Object.entries(this.app.managers.coverLetter.getAllCoverLetters()).forEach(
+            ([key, value]) => {
+              preview += `<p><strong>${key}:</strong> ${value}</p>`;
+            },
+          );
+        } else {
+          preview +=
+            '<h6><i class="fas fa-envelope"></i> Cover Letters</h6><p class="text-muted">No data available</p>';
+        }
+      }
+      // 10. Cover Letter Templates
+      const templatesChecked = isCheckedInArray(checkboxes, 'exportTemplates');
+      if (templatesChecked) {
+        if (Object.keys(this.app.managers.coverLetter.getAllCoverLetterTemplates()).length > 0) {
+          preview += '<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6>';
+          Object.entries(this.app.managers.coverLetter.getAllCoverLetterTemplates()).forEach(
+            ([key, value]) => {
+              preview += `<p><strong>${key}:</strong> ${value}</p>`;
+            },
+          );
+        } else {
+          preview +=
+            '<h6><i class="fas fa-file-alt"></i> Cover Letter Templates</h6><p class="text-muted">No data available</p>';
         }
       }
     });
-    if (profilesToShow.length === 0) {
-      preview = '<p class="text-muted">No profile selected or available for preview.</p>';
-    }
     previewElement.innerHTML = preview;
   }
 }
