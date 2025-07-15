@@ -92,7 +92,7 @@ export function addSkillCategory(app, categoryName = '', skillsList = '', index 
       </div>
       <div class="mb-3">
         <label class="form-label">Category Name</label>
-        <input type="text" class="form-control skill-category-name" value="${categoryName}" placeholder="e.g., Programming Languages">
+        <input type="text" class="form-control skill-category-name" value="${categoryName}" placeholder="e.g., Technical Skills, Leadership, Industry Knowledge">
       </div>
       <div>
         <div class="d-flex justify-content-between align-items-center mb-1">
@@ -104,7 +104,7 @@ export function addSkillCategory(app, categoryName = '', skillsList = '', index 
             <button type="button" class="btn btn-sm btn-outline-success clean-skills-btn" title="Clean Skills Data">🧹 Clean Skills</button>
           </div>
         </div>
-        <textarea class="form-control skills-list" rows="3" placeholder="e.g., • JavaScript, • Python, • React, • Node.js">${skillsList}</textarea>
+        <textarea class="form-control skills-list" rows="3" placeholder="e.g., • Project Management, • Data Analysis, • Customer Service, • Microsoft Office">${skillsList}</textarea>
       </div>
     </div>
   `;

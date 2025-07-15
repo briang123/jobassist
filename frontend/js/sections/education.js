@@ -29,11 +29,11 @@ export function addEducationEntry(app) {
       <div class="row">
         <div class="col-md-6">
           <label class="form-label">Degree</label>
-          <input type="text" class="form-control degree" placeholder="e.g., Bachelor of Science in Computer Science">
+          <input type="text" class="form-control degree" placeholder="e.g., Bachelor of Science in Business Administration">
         </div>
         <div class="col-md-6">
           <label class="form-label">School/University</label>
-          <input type="text" class="form-control school" placeholder="e.g., University of Technology">
+          <input type="text" class="form-control school" placeholder="e.g., University of Business, State University">
         </div>
       </div>
       <div class="row mt-3">
@@ -43,7 +43,7 @@ export function addEducationEntry(app) {
         </div>
         <div class="col-md-6">
           <label class="form-label">GPA (Optional)</label>
-          <input type="text" class="form-control gpa" placeholder="e.g., 3.8/4.0">
+          <input type="text" class="form-control gpa" placeholder="e.g., 3.8/4.0 or 3.5/4.0">
         </div>
       </div>
     </div>

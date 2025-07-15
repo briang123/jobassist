@@ -25,11 +25,11 @@ export function addExperienceEntry(appInstance) {
       <div class="row">
         <div class="col-md-6">
           <label class="form-label">Job Title</label>
-          <input type="text" class="form-control job-title" placeholder="e.g., Software Engineer">
+          <input type="text" class="form-control job-title" placeholder="e.g., Marketing Manager, Data Analyst, Project Manager">
         </div>
         <div class="col-md-6">
           <label class="form-label">Company</label>
-          <input type="text" class="form-control company" placeholder="e.g., Tech Corp">
+          <input type="text" class="form-control company" placeholder="e.g., ABC Corporation, XYZ Inc.">
         </div>
       </div>
       <div class="row mt-3">
@@ -55,7 +55,7 @@ export function addExperienceEntry(appInstance) {
             <i class="fas fa-clipboard"></i>
           </button>
         </label>
-        <textarea class="form-control job-description" rows="4" placeholder="• Describe your key responsibilities and achievements..."></textarea>
+        <textarea class="form-control job-description" rows="4" placeholder="• Describe your key responsibilities, achievements, and impact..."></textarea>
       </div>
     </div>
   `;
