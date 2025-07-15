@@ -92,6 +92,69 @@
   margin: 0;
 }
 
+/* JSON Data Preview Styling */
+#jsonDataPreview {
+  min-height: 200px;
+  max-height: 400px;
+  overflow-y: auto;
+  background: #f8f9fa;
+  border-radius: 6px;
+  padding: 12px;
+  border: 1px solid #dee2e6;
+  transition: all 0.2s ease;
+}
+
+/* JSON Viewer Theme Support */
+#jsonDataPreview .json-container {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+#jsonDataPreview .json-container .line {
+  margin: 0;
+  padding: 2px 0;
+}
+
+#jsonDataPreview .json-container .caret-icon {
+  color: #6c757d;
+  transition: color 0.2s ease;
+}
+
+#jsonDataPreview .json-container .caret-icon:hover {
+  color: #495057;
+}
+
+#jsonDataPreview .json-container .json-type {
+  color: #6c757d;
+  font-style: italic;
+}
+
+#jsonDataPreview .json-container .json-key {
+  color: #007bff;
+  font-weight: 500;
+}
+
+#jsonDataPreview .json-container .json-value {
+  color: #28a745;
+}
+
+#jsonDataPreview .json-container .json-number {
+  color: #fd7e14;
+}
+
+#jsonDataPreview .json-container .json-boolean {
+  color: #e83e8c;
+}
+
+#jsonDataPreview .json-container .json-null {
+  color: #6f42c1;
+}
+
+#jsonDataPreview .json-container .json-string {
+  color: #dc3545;
+}
+
 #extractedDataPreview .tab-content {
   min-height: 200px !important;
 }
@@ -1375,6 +1438,61 @@ main {
   color: var(--bs-form-color);
 }
 
+/* Dark theme JSON Data Preview - Only for JSON viewer */
+.theme-dark #jsonDataPreview {
+  background-color: #2d3748;
+  border-color: #4a5568;
+  color: #e2e8f0;
+}
+
+.theme-dark #jsonDataPreview .json-container {
+  color: #e2e8f0;
+  background-color: #2d3748 !important;
+}
+
+.theme-dark #jsonDataPreview .json-container .caret-icon {
+  color: #a0aec0;
+}
+
+.theme-dark #jsonDataPreview .json-container .caret-icon:hover {
+  color: #cbd5e0;
+}
+
+.theme-dark #jsonDataPreview .json-container .json-type {
+  color: #a0aec0;
+}
+
+.theme-dark #jsonDataPreview .json-container .json-key {
+  color: #63b3ed;
+}
+
+.theme-dark #jsonDataPreview .json-container .json-value {
+  color: #68d391;
+}
+
+.theme-dark #jsonDataPreview .json-container .json-number {
+  color: #f6ad55;
+}
+
+.theme-dark #jsonDataPreview .json-container .json-boolean {
+  color: #f687b3;
+}
+
+.theme-dark #jsonDataPreview .json-container .json-null {
+  color: #b794f4;
+}
+
+.theme-dark #jsonDataPreview .json-container .json-string {
+  color: #fc8181;
+}
+
+/* Dark theme Export Data Preview */
+.theme-dark #exportDataPreview {
+  background-color: #07343b !important;
+  border-color: #3a4a4a !important;
+  color: #d1ecf1 !important;
+}
+
 .theme-dark #extractedDataPreview {
   background-color: rgba(25, 135, 84, 0.1) !important;
   border-color: var(--bs-success) !important;
@@ -1679,8 +1797,9 @@ main {
 #exportDataPreview {
   max-height: 500px !important;
   border-radius: 12px !important;
-  border: 1px solid #3a4a4a !important;
+  border: 1px solid #bee5eb !important;
   overflow: auto !important;
-  background: #07343b !important;
+  background: #d1ecf1 !important;
   box-sizing: border-box !important;
+  color: #0c5460 !important;
 }
