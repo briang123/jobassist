@@ -317,22 +317,40 @@ const StorageManager = {
 };
 
 // Development mode detection
-function isDevelopmentMode() {
-  const isDev =
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    document.body.dataset.development === 'true';
+async function isDevelopmentMode() {
+  // Check backend for development mode status
+  let backendIsDev = null;
+  try {
+    const response = await fetch('/api/chat/development-key');
+    if (response.ok) {
+      const data = await response.json();
+      if (data.hasOwnProperty('isDev')) {
+        backendIsDev = data.isDev;
+      }
+    }
+  } catch (err) {
+    // If fetch fails, continue with normal logic
+  }
+
+  const clientIsDev =
+    window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+
+  // Use backend decision if available, otherwise fall back to client logic
+  const finalIsDev = backendIsDev !== null ? backendIsDev : clientIsDev;
+
   console.log('Development mode check:', {
     hostname: window.location.hostname,
-    development: document.body.dataset.development,
-    isDev: isDev,
+    clientIsDev: clientIsDev,
+    backendIsDev: backendIsDev,
+    isDev: finalIsDev,
   });
-  return isDev;
+  return finalIsDev;
 }
 
 // Initialize development mode
-function initializeDevelopmentMode() {
-  if (isDevelopmentMode()) {
+async function initializeDevelopmentMode() {
+  const isDev = await isDevelopmentMode();
+  if (isDev) {
     document.body.classList.add('development-mode');
     document.getElementById('dev-mode-indicator').style.display = 'flex';
     // Keep settings button visible in development mode for testing
@@ -344,7 +362,7 @@ function initializeDevelopmentMode() {
 }
 
 // Settings Panel Functions
-function openSettings() {
+async function openSettings() {
   const messagesArea = document.getElementById('chat-messages');
   const settingsPanel = document.getElementById('chat-settings-panel');
   const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
@@ -365,7 +383,7 @@ function openSettings() {
   const devModeInfo = document.getElementById('dev-mode-info');
 
   // Consolidate dev mode info and key status
-  const isDev = isDevelopmentMode();
+  const isDev = await isDevelopmentMode();
   if (isDev) {
     if (devModeInfo) {
       devModeInfo.style.display = 'block';
@@ -411,6 +429,12 @@ function openSettings() {
 
   loadCurrentSettings();
   console.log('Settings panel opened successfully');
+
+  // Update UI to show/hide clear button based on current input
+  updateSettingsPanelUI();
+
+  // Set up settings panel listeners
+  setupSettingsPanelListeners();
 
   // Add Gemini API Status link if not already present
   if (settingsPanel && !document.getElementById('gemini-status-link')) {
@@ -490,22 +514,32 @@ async function loadCurrentSettings() {
   const storageSection = document.getElementById('storage-method-section');
 
   if (devModeAvailable && devKeyData) {
-    // Always set dev mode UI if dev key is available
-    apiKeyInput.value = devKeyData.masked_key;
-    apiKeyInput.type = 'text';
-    apiKeyInput.classList.add('dev-masked');
-    apiKeyInput.disabled = true;
-    apiKeyInput.placeholder = 'API key managed by server';
-    if (storageSection) storageSection.style.display = 'none';
-    if (keyStatus) {
-      keyStatus.textContent = 'Development API key is configured and valid';
-      keyStatus.className = 'key-status success';
+    // Check if user wants to test normal mode (by checking if they have manually set a storage method)
+    const manualStorageMethod = sessionStorage.getItem('gemini_api_key_method');
+    const hasManualKey = sessionStorage.getItem('gemini_api_key');
+
+    if (manualStorageMethod && hasManualKey) {
+      // User has manually set up storage, use normal mode even in dev
+      console.log('Using normal mode for testing despite dev mode being available');
+      // Don't set dev-masked class, let normal mode handle it
+    } else {
+      // Use dev mode UI
+      apiKeyInput.value = devKeyData.masked_key;
+      apiKeyInput.type = 'text';
+      apiKeyInput.classList.add('dev-masked');
+      apiKeyInput.disabled = true;
+      apiKeyInput.placeholder = 'API key managed by server';
+      if (storageSection) storageSection.style.display = 'none';
+      if (keyStatus) {
+        keyStatus.textContent = 'Development API key is configured and valid';
+        keyStatus.className = 'key-status success';
+      }
+      // Clear all gemini_api_key* keys from sessionStorage in dev mode
+      sessionStorage.removeItem('gemini_api_key');
+      sessionStorage.removeItem('gemini_api_key_valid');
+      sessionStorage.removeItem('gemini_api_key_method');
+      sessionStorage.removeItem('gemini_api_key_timestamp');
     }
-    // Clear all gemini_api_key* keys from sessionStorage in dev mode
-    sessionStorage.removeItem('gemini_api_key');
-    sessionStorage.removeItem('gemini_api_key_valid');
-    sessionStorage.removeItem('gemini_api_key_method');
-    sessionStorage.removeItem('gemini_api_key_timestamp');
     // Set model selection
     const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
     if (modelRadio) modelRadio.checked = true;
@@ -625,8 +659,9 @@ function updateUsageInfo() {
   document.getElementById('reset-time').textContent = `Resets daily at ${resetTime}`;
 }
 
-function updateKeyStatus() {
-  if (isDevelopmentMode()) {
+async function updateKeyStatus() {
+  const isDev = await isDevelopmentMode();
+  if (isDev) {
     // In development mode, check if we have a development API key
     if (window.devApiKey) {
       showKeyStatus('success', 'Development API key is configured and valid');
@@ -1174,7 +1209,7 @@ function updateSettingsPanelUI() {
   const usageInfo = document.getElementById('usage-info');
   const storageSection = document.getElementById('storage-method-section');
 
-  // Hide storage method section if API key is masked (dev mode)
+  // Handle development mode vs normal mode
   if (apiKeyInput && apiKeyInput.classList.contains('dev-masked')) {
     if (storageSection) storageSection.style.display = 'none';
     if (devModeInfo) devModeInfo.style.display = 'block';
@@ -1184,7 +1219,11 @@ function updateSettingsPanelUI() {
     }
     if (validateBtn) validateBtn.style.display = 'none';
     if (clearBtn) clearBtn.style.display = 'none';
-    if (clearApiKeyBtn) clearApiKeyBtn.style.display = 'none';
+    // In dev mode, always hide clear button since key is managed by server
+    if (clearApiKeyBtn) {
+      clearApiKeyBtn.style.display = 'none';
+      console.log('Clear button visibility (dev mode): hide - key managed by server');
+    }
   } else {
     if (storageSection) storageSection.style.display = '';
     if (devModeInfo) devModeInfo.style.display = 'none';
@@ -1197,7 +1236,14 @@ function updateSettingsPanelUI() {
     if (validateBtn) validateBtn.style.display = '';
     if (clearBtn) clearBtn.style.display = '';
     if (clearApiKeyBtn) {
-      clearApiKeyBtn.style.display = apiKeyInput && apiKeyInput.value ? '' : 'none';
+      const shouldShow = apiKeyInput && apiKeyInput.value && apiKeyInput.value.trim() !== '';
+      clearApiKeyBtn.style.display = shouldShow ? '' : 'none';
+      console.log(
+        'Clear button visibility (normal mode):',
+        shouldShow ? 'show' : 'hide',
+        'Input value:',
+        apiKeyInput ? apiKeyInput.value : 'no input element',
+      );
     }
   }
   // Always show usage info
@@ -1210,13 +1256,11 @@ function setupSettingsPanelListeners() {
   // Toggle clear (X) button on input
   if (apiKeyInput && clearApiKeyBtn) {
     apiKeyInput.addEventListener('input', function () {
-      const storageMethod = document.querySelector('input[name="storage-method"]:checked').value;
-      clearApiKeyBtn.style.display =
-        apiKeyInput.value && storageMethod !== 'development' ? '' : 'none';
+      updateSettingsPanelUI(); // Call the main UI update function
     });
     clearApiKeyBtn.addEventListener('click', function () {
       apiKeyInput.value = '';
-      clearApiKeyBtn.style.display = 'none';
+      updateSettingsPanelUI(); // Call the main UI update function
       apiKeyInput.focus();
     });
   }
@@ -1269,7 +1313,7 @@ window.sendMessage = sendMessage;
 window.quickAction = quickAction;
 window.toggleApiKeyVisibility = toggleApiKeyVisibility;
 
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', async function () {
   // Initialize development mode
   initializeDevelopmentMode();
 
@@ -1330,7 +1374,8 @@ document.addEventListener('DOMContentLoaded', function () {
   });
 
   // Check if chat should be enabled
-  if (isDevelopmentMode() || StorageManager.isKeyValid()) {
+  const isDev = await isDevelopmentMode();
+  if (isDev || StorageManager.isKeyValid()) {
     enableChat();
   } else {
     disableChat();
