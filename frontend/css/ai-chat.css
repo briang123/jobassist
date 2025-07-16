@@ -1031,7 +1031,8 @@
 
 /* Key Status Styles */
 .key-status {
-  margin-top: 15px;
+  margin-top: 10px;
+  margin-bottom: 10px;
   padding: 10px;
   border-radius: 6px;
   font-size: 14px;
@@ -1488,4 +1489,80 @@ main {
 }
 .theme-dark .storage-options .radio-option .radio-label {
   color: #e2e8f0;
+}
+
+.setting-group label {
+  display: block;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+
+.key-status {
+  margin-top: 10px;
+  margin-bottom: 10px;
+}
+
+.api-key-container {
+  position: relative;
+  width: 100%;
+}
+
+.api-key-container input[type='password'],
+.api-key-container input[type='text'] {
+  width: 100%;
+  padding-right: 70px; /* space for both icons */
+  box-sizing: border-box;
+}
+
+.toggle-api-key-btn {
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  transform: translateY(-50%);
+  z-index: 2;
+  background: none;
+  border: none;
+  padding: 0 6px;
+  cursor: pointer;
+  color: #6c757d;
+  font-size: 18px;
+  display: flex;
+  align-items: center;
+}
+
+.clear-api-key-btn {
+  position: absolute;
+  top: 50%;
+  right: 36px;
+  transform: translateY(-50%);
+  z-index: 2;
+  background: none;
+  border: none;
+  padding: 0 6px;
+  cursor: pointer;
+  color: #6c757d;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+}
+
+.toggle-api-key-btn:focus,
+.clear-api-key-btn:focus {
+  outline: none;
+  color: #007bff;
+}
+
+.toggle-api-key-btn:hover,
+.clear-api-key-btn:hover {
+  color: #007bff;
+}
+
+.theme-dark .toggle-api-key-btn,
+.theme-dark .clear-api-key-btn {
+  color: #a0aec0;
+}
+
+.theme-dark .toggle-api-key-btn:hover,
+.theme-dark .clear-api-key-btn:hover {
+  color: #63b3ed;
 }
