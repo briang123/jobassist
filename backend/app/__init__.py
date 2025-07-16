@@ -2,6 +2,7 @@ from flask import Flask
 from flask_cors import CORS
 from .routes.api import api_bp
 from .routes.static_files import static_bp
+from .routes.ai_chat_routes import ai_chat_bp
 from .error_handlers import register_error_handlers
 import os
 from dotenv import load_dotenv
@@ -27,6 +28,7 @@ def create_app():
     # Register blueprints
     app.register_blueprint(api_bp)
     app.register_blueprint(static_bp)
+    app.register_blueprint(ai_chat_bp)
 
     # Register error handlers
     register_error_handlers(app)
