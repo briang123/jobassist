@@ -267,75 +267,73 @@ async function loadCurrentSettings() {
   const currentMethod = StorageManager.getStorageMethod();
   const currentModel = StorageManager.getModel();
   const apiKeyInput = document.getElementById('api-key-input');
+  const keyStatus = document.getElementById('key-status');
 
-  // Handle development mode with masked API key
-  if (isDevelopmentMode()) {
-    console.log('Development mode detected, fetching API key from backend...');
-    try {
-      // Fetch development API key from backend
-      const response = await fetch('/api/chat/development-key');
-      console.log('Response status:', response.status);
+  // Always check backend for development mode support
+  let devModeAvailable = false;
+  let devKeyData = null;
+  try {
+    const response = await fetch('/api/chat/development-key');
+    if (response.ok) {
       const data = await response.json();
-      console.log('Response data:', data);
-
       if (data.success) {
-        // Store the full key in memory for toggle functionality
-        window.devApiKey = data.full_key;
-        apiKeyInput.value = data.masked_key;
-        apiKeyInput.type = 'text'; // Show masked value as text
-        apiKeyInput.classList.add('dev-masked'); // Style as password field
-        apiKeyInput.disabled = true;
-        apiKeyInput.placeholder = 'API key managed by server';
-        console.log('Development API key loaded:', data.masked_key);
-        console.log('Input field value set to:', apiKeyInput.value);
-
-        // Hide the toggle button in development mode since it's already masked
-        const toggleBtn = document.getElementById('toggle-api-key');
-        if (toggleBtn) {
-          toggleBtn.style.display = 'none';
-          console.log('Toggle button hidden in development mode');
-        } else {
-          console.log('Toggle button not found');
-        }
-      } else {
-        console.error('Failed to get development API key:', data.error);
-        apiKeyInput.value = '';
-        apiKeyInput.disabled = false;
-        apiKeyInput.placeholder = 'Enter your API key';
+        devModeAvailable = true;
+        devKeyData = data;
       }
-    } catch (error) {
-      console.error('Error fetching development API key:', error);
-      apiKeyInput.value = '';
-      apiKeyInput.disabled = false;
-      apiKeyInput.placeholder = 'Enter your API key';
     }
+  } catch (err) {
+    devModeAvailable = false;
+  }
+
+  const devOption = document.getElementById('dev-storage-option');
+  const devRadio = devOption.querySelector('input');
+  const sessionRadio = document.querySelector(
+    'input[name="storage-method"][value="sessionStorage"]',
+  );
+  const memoryRadio = document.querySelector('input[name="storage-method"][value="memory"]');
+
+  if (devModeAvailable) {
+    devOption.style.display = '';
+    devRadio.disabled = false;
+    devRadio.checked = true;
+    sessionRadio.checked = false;
+    memoryRadio.checked = false;
+    window.devApiKey = devKeyData.full_key;
+    apiKeyInput.value = devKeyData.masked_key;
+    apiKeyInput.type = 'text';
+    apiKeyInput.classList.add('dev-masked');
+    apiKeyInput.disabled = true;
+    apiKeyInput.placeholder = 'API key managed by server';
+    const toggleBtn = document.getElementById('toggle-api-key');
+    if (toggleBtn) toggleBtn.style.display = 'none';
+    updateStorageOptionsUI('development');
+    keyStatus.textContent = 'Development API key is configured and valid';
+    keyStatus.className = 'key-status success';
   } else {
+    devOption.style.display = 'none';
+    devRadio.disabled = true;
+    sessionRadio.checked = true;
+    memoryRadio.checked = false;
     apiKeyInput.value = currentKey || '';
     apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked'); // Remove dev style in normal mode
+    apiKeyInput.classList.remove('dev-masked');
     apiKeyInput.disabled = false;
     apiKeyInput.placeholder = 'Enter your API key';
-
-    // Show the toggle button in normal mode
     const toggleBtn = document.getElementById('toggle-api-key');
     if (toggleBtn) {
       toggleBtn.style.display = 'flex';
       toggleBtn.disabled = false;
       toggleBtn.style.opacity = '1';
     }
+    updateStorageOptionsUI('none');
+    keyStatus.textContent = '';
+    keyStatus.className = 'key-status';
   }
-
-  // Set storage method radio
-  const storageRadio = document.querySelector(
-    `input[name="storage-method"][value="${currentMethod}"]`,
-  );
-  if (storageRadio) storageRadio.checked = true;
 
   // Set model selection
   const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
   if (modelRadio) modelRadio.checked = true;
 
-  // Update status display and usage info
   updateKeyStatus();
   updateUsageInfo(currentModel);
 }
@@ -748,6 +746,129 @@ function disableChat() {
   document.getElementById('attach-btn').disabled = true;
 }
 
+// Utility to show/hide storage options and buttons based on mode
+function updateStorageOptionsUI(mode) {
+  const devOption = document.getElementById('dev-storage-option');
+  const devRadio = devOption.querySelector('input');
+  const sessionRadio = document.querySelector(
+    'input[name="storage-method"][value="sessionStorage"]',
+  );
+  const memoryRadio = document.querySelector('input[name="storage-method"][value="memory"]');
+  const sessionOption = sessionRadio.closest('.radio-option');
+  const memoryOption = memoryRadio.closest('.radio-option');
+  const apiKeyInput = document.getElementById('api-key-input');
+  const validateBtn = document.getElementById('validate-key-btn');
+  const clearBtn = document.getElementById('clear-key-btn');
+
+  if (mode === 'development') {
+    devOption.style.display = '';
+    devRadio.checked = true;
+    sessionRadio.checked = false;
+    memoryRadio.checked = false;
+    sessionOption.style.display = '';
+    memoryOption.style.display = '';
+    apiKeyInput.disabled = true;
+    apiKeyInput.type = 'text';
+    apiKeyInput.classList.add('dev-masked');
+    validateBtn.style.display = 'none';
+    clearBtn.style.display = 'none';
+  } else if (mode === 'user') {
+    devOption.style.display = '';
+    devRadio.checked = false;
+    sessionOption.style.display = '';
+    memoryOption.style.display = '';
+    apiKeyInput.disabled = false;
+    apiKeyInput.type = 'password';
+    apiKeyInput.classList.remove('dev-masked');
+    apiKeyInput.value = '';
+    validateBtn.style.display = '';
+    clearBtn.style.display = '';
+  } else {
+    devOption.style.display = 'none';
+    sessionOption.style.display = '';
+    memoryOption.style.display = '';
+    apiKeyInput.disabled = false;
+    apiKeyInput.type = 'password';
+    apiKeyInput.classList.remove('dev-masked');
+    validateBtn.style.display = '';
+    clearBtn.style.display = '';
+  }
+}
+
+// Add event listeners for storage method changes
+function setupStorageMethodListeners() {
+  const devRadio = document.querySelector('input[name="storage-method"][value="development"]');
+  const sessionRadio = document.querySelector(
+    'input[name="storage-method"][value="sessionStorage"]',
+  );
+  const memoryRadio = document.querySelector('input[name="storage-method"][value="memory"]');
+  const apiKeyInput = document.getElementById('api-key-input');
+  const validateBtn = document.getElementById('validate-key-btn');
+  const clearBtn = document.getElementById('clear-key-btn');
+  const toggleBtn = document.getElementById('toggle-api-key');
+
+  if (devRadio) {
+    devRadio.addEventListener('change', function () {
+      if (this.checked) {
+        // Switch to development mode UI
+        fetch('/api/chat/development-key')
+          .then((r) => r.json())
+          .then((data) => {
+            if (data.success) {
+              window.devApiKey = data.full_key;
+              apiKeyInput.value = data.masked_key;
+              apiKeyInput.type = 'text';
+              apiKeyInput.classList.add('dev-masked');
+              apiKeyInput.disabled = true;
+              apiKeyInput.placeholder = 'API key managed by server';
+              if (toggleBtn) toggleBtn.style.display = 'none';
+              validateBtn.style.display = 'none';
+              clearBtn.style.display = 'none';
+            }
+          });
+      }
+    });
+  }
+  if (sessionRadio) {
+    sessionRadio.addEventListener('change', function () {
+      if (this.checked) {
+        // Switch to user mode UI
+        apiKeyInput.value = '';
+        apiKeyInput.type = 'password';
+        apiKeyInput.classList.remove('dev-masked');
+        apiKeyInput.disabled = false;
+        apiKeyInput.placeholder = 'Enter your API key';
+        if (toggleBtn) {
+          toggleBtn.style.display = 'flex';
+          toggleBtn.disabled = false;
+          toggleBtn.style.opacity = '1';
+        }
+        validateBtn.style.display = '';
+        clearBtn.style.display = '';
+      }
+    });
+  }
+  if (memoryRadio) {
+    memoryRadio.addEventListener('change', function () {
+      if (this.checked) {
+        // Switch to user mode UI
+        apiKeyInput.value = '';
+        apiKeyInput.type = 'password';
+        apiKeyInput.classList.remove('dev-masked');
+        apiKeyInput.disabled = false;
+        apiKeyInput.placeholder = 'Enter your API key';
+        if (toggleBtn) {
+          toggleBtn.style.display = 'flex';
+          toggleBtn.disabled = false;
+          toggleBtn.style.opacity = '1';
+        }
+        validateBtn.style.display = '';
+        clearBtn.style.display = '';
+      }
+    });
+  }
+}
+
 // Event listeners
 document.addEventListener('DOMContentLoaded', function () {
   // Initialize development mode
@@ -826,6 +947,7 @@ document.addEventListener('DOMContentLoaded', function () {
     );
     messagesArea.appendChild(welcomeMessage);
   }
+  setupStorageMethodListeners();
 });
 
 // API Key Toggle Functionality
@@ -874,6 +996,15 @@ function toggleApiKeyVisibility() {
       console.log('API key now hidden');
     }
   }
+}
+
+function addSystemErrorMessage(message) {
+  const chatMessages = document.getElementById('chat-messages');
+  if (!chatMessages) return;
+  const errorDiv = document.createElement('div');
+  errorDiv.className = 'chat-system-error';
+  errorDiv.innerHTML = `<span class="error-icon">&#9888;</span> ${message}`;
+  chatMessages.appendChild(errorDiv);
 }
 
 // Export functions for global access

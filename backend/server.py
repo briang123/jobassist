@@ -23,6 +23,20 @@ from reportlab.lib.units import inch
 from io import BytesIO
 import dateutil.parser
 from app import create_app
+from dotenv import load_dotenv
+from pathlib import Path
+
+backend_dir = Path(__file__).parent
+
+load_dotenv(backend_dir / '.env.development', override=False)
+load_dotenv(backend_dir / '.env', override=False)
+
+def mask_api_key(key):
+    if not key or len(key) < 8:
+        return '********'
+    return key[:4] + '****' + key[-4:]
+
+print(' * ENV:', mask_api_key(os.getenv('GEMINI_API_KEY_DEV')))
 
 app = create_app()
 

@@ -2757,7 +2757,15 @@
             <!-- Storage Method Selection -->
             <div class="setting-group">
               <label>Storage Method</label>
-              <div class="storage-options">
+              <div class="storage-options" id="storage-options-group">
+                <!-- Development mode option will be injected here by JS if needed -->
+                <label class="radio-option" id="dev-storage-option" style="display: none">
+                  <input type="radio" name="storage-method" value="development" />
+                  <span class="radio-label">
+                    <strong>Development</strong>
+                    <small>Uses API key from development environment</small>
+                  </span>
+                </label>
                 <label class="radio-option">
                   <input type="radio" name="storage-method" value="sessionStorage" checked />
                   <span class="radio-label">
