@@ -1592,6 +1592,31 @@ function toggleApiKeyVisibility(event) {
 
   console.log('Forced re-render and restored value:', currentValue);
 
+  // Auto-mask after 3 seconds if showing the key
+  if (isPassword) {
+    // Key is now visible, set timer to auto-mask
+    setTimeout(() => {
+      if (apiKeyInput.type === 'text' && apiKeyInput.value.trim()) {
+        // Smooth transition to mask
+        apiKeyInput.style.transition = 'opacity 0.3s ease-out';
+        apiKeyInput.style.opacity = '0.5';
+
+        setTimeout(() => {
+          // Change to password type
+          apiKeyInput.type = 'password';
+          icon.className = 'fas fa-eye';
+          toggleBtn.title = 'Show API key';
+
+          // Restore opacity
+          apiKeyInput.style.opacity = '1';
+          apiKeyInput.style.transition = '';
+
+          console.log('Auto-masked API key after 3 seconds');
+        }, 300);
+      }
+    }, 3000);
+  }
+
   // Set a timeout to prevent rapid toggling
   toggleTimeout = setTimeout(() => {
     toggleTimeout = null;
