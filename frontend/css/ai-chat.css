@@ -729,6 +729,45 @@
   opacity: 0.7;
 }
 
+/* Make regular text input look like password input when toggled */
+.setting-group input[type='text'] {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  background: #fff;
+  color: #333;
+  font-family: monospace;
+  font-size: 14px;
+  transition: border-color 0.3s ease;
+}
+.setting-group input[type='text']:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+.setting-group input[type='text']:disabled {
+  background: #f8f9fa;
+  color: #6c757d;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.theme-dark .setting-group input[type='text'] {
+  background: #4a5568;
+  border-color: #2d3748;
+  color: #e2e8f0;
+}
+.theme-dark .setting-group input[type='text']:focus {
+  border-color: #63b3ed;
+  box-shadow: 0 0 0 0.2rem rgba(99, 179, 237, 0.25);
+}
+.theme-dark .setting-group input[type='text']:disabled {
+  background: #2d3748;
+  color: #a0aec0;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
 /* API Key Container and Toggle Button */
 .api-key-container {
   position: relative;
@@ -794,8 +833,9 @@
   background: none;
 }
 
-/* Adjust password input padding to accommodate toggle button */
-.api-key-container input[type='password'] {
+/* Adjust input padding to accommodate toggle button */
+.api-key-container input[type='password'],
+.api-key-container input[type='text'] {
   padding-right: 40px !important;
 }
 

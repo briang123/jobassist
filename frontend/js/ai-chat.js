@@ -1431,23 +1431,79 @@ function setupSettingsPanelListeners() {
 }
 
 // API Key Toggle Functionality
-function toggleApiKeyVisibility() {
+let toggleTimeout = null;
+
+function toggleApiKeyVisibility(event) {
+  // Prevent event bubbling
+  if (event) {
+    event.preventDefault();
+    event.stopPropagation();
+  }
+
+  // Prevent rapid toggling
+  if (toggleTimeout) {
+    clearTimeout(toggleTimeout);
+  }
+
   const apiKeyInput = document.getElementById('api-key-input');
   const toggleBtn = document.getElementById('toggle-api-key');
   const icon = toggleBtn.querySelector('i');
 
-  // Only toggle if not in dev mode
-  if (apiKeyInput.classList.contains('dev-masked')) return;
+  console.log('toggleApiKeyVisibility called');
+  console.log('apiKeyInput:', apiKeyInput);
+  console.log('toggleBtn:', toggleBtn);
+  console.log('icon:', icon);
 
-  if (apiKeyInput.type === 'password') {
-    apiKeyInput.type = 'text';
+  // Only toggle if not in dev mode
+  if (apiKeyInput.classList.contains('dev-masked')) {
+    console.log('Input is in dev mode, skipping toggle');
+    return;
+  }
+
+  const isPassword = apiKeyInput.type === 'password';
+  console.log('Current input type:', apiKeyInput.type);
+  console.log('Is password:', isPassword);
+
+  // Store current value and cursor position
+  const currentValue = apiKeyInput.value;
+  const cursorPosition = apiKeyInput.selectionStart;
+
+  // Change input type
+  apiKeyInput.type = isPassword ? 'text' : 'password';
+  console.log('New input type:', apiKeyInput.type);
+
+  // Update icon and title
+  if (isPassword) {
     icon.className = 'fas fa-eye-slash';
     toggleBtn.title = 'Hide API key';
+    console.log('Changed to show mode');
   } else {
-    apiKeyInput.type = 'password';
     icon.className = 'fas fa-eye';
     toggleBtn.title = 'Show API key';
+    console.log('Changed to hide mode');
   }
+
+  // Restore the value and cursor position
+  apiKeyInput.value = currentValue;
+  apiKeyInput.setSelectionRange(cursorPosition, cursorPosition);
+
+  // Force a re-render by temporarily removing and re-adding the input
+  const parent = apiKeyInput.parentNode;
+  const nextSibling = apiKeyInput.nextSibling;
+  parent.removeChild(apiKeyInput);
+  parent.insertBefore(apiKeyInput, nextSibling);
+
+  // Restore focus and value
+  apiKeyInput.focus();
+  apiKeyInput.value = currentValue;
+  apiKeyInput.setSelectionRange(cursorPosition, cursorPosition);
+
+  console.log('Forced re-render and restored value:', currentValue);
+
+  // Set a timeout to prevent rapid toggling
+  toggleTimeout = setTimeout(() => {
+    toggleTimeout = null;
+  }, 100);
 }
 
 function addSystemErrorMessage(message) {
@@ -1483,7 +1539,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   const toggleBtn = document.getElementById('toggle-api-key');
   if (toggleBtn) {
     console.log('Toggle button found:', toggleBtn);
-    toggleBtn.addEventListener('click', toggleApiKeyVisibility);
+    // Note: We're using onclick attribute in HTML, so no need for addEventListener
   } else {
     console.log('Toggle button not found');
   }
