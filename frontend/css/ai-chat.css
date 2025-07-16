@@ -16,6 +16,59 @@
   max-height: 100vh;
   /* Layout integration */
   margin-left: auto;
+  /* Draggable functionality */
+  user-select: none;
+  transition:
+    transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    width 0.3s;
+  transform: translateX(0);
+  right: 0;
+  transition:
+    width 0.4s cubic-bezier(0.4, 0, 0.2, 1),
+    min-width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  overflow: hidden;
+  width: 400px; /* fallback, will be set by JS */
+  min-width: 300px;
+  max-width: 800px;
+  right: 0;
+}
+
+.chat-panel.closed {
+  width: 0 !important;
+  min-width: 0 !important;
+  /* Optionally hide content inside */
+}
+
+.chat-panel.closed > * {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.chat-panel.open {
+  /* width will be set by JS */
+}
+
+/* Resize handle for dragging */
+.chat-resize-handle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: transparent;
+  cursor: ew-resize;
+  z-index: 1001;
+  transition: background-color 0.2s ease;
+}
+
+.chat-resize-handle:hover,
+.chat-resize-handle.dragging {
+  background: rgba(0, 123, 255, 0.3);
+}
+
+.theme-dark .chat-resize-handle:hover,
+.theme-dark .chat-resize-handle.dragging {
+  background: rgba(99, 179, 237, 0.3);
 }
 
 /* Dark Theme Support */
@@ -546,15 +599,15 @@
   background: none;
   border: none;
   color: #6c757d;
-  font-size: 24px;
+  font-size: 22px;
   cursor: pointer;
   padding: 0;
-  width: 30px;
-  height: 30px;
+  width: 32px;
+  height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
+  line-height: 32px;
   border-radius: 4px;
 }
 
@@ -686,14 +739,14 @@
   right: 8px;
   top: 50%;
   transform: translateY(-50%);
-  background: #007bff;
-  border: 1px solid #0056b3;
-  color: #fff;
+  background: none;
+  border: none;
+  color: #6c757d;
   cursor: pointer;
-  padding: 4px;
+  padding: 0;
   border-radius: 4px;
-  transition: all 0.3s ease;
-  font-size: 14px;
+  transition: color 0.2s;
+  font-size: 16px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -705,7 +758,7 @@
 
 .toggle-api-key-btn:hover {
   color: #007bff;
-  background-color: rgba(0, 123, 255, 0.1);
+  background: none;
 }
 
 .theme-dark .toggle-api-key-btn {
@@ -715,6 +768,28 @@
 .theme-dark .toggle-api-key-btn:hover {
   color: #63b3ed;
   background-color: rgba(99, 179, 237, 0.1);
+}
+
+.clear-api-key-btn {
+  background: none;
+  border: none;
+  color: #6c757d;
+  cursor: pointer;
+  padding: 0 0 0 4px;
+  border-radius: 4px;
+  transition: color 0.2s;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  z-index: 1;
+}
+.clear-api-key-btn:hover {
+  color: #dc3545;
+  background: none;
 }
 
 /* Adjust password input padding to accommodate toggle button */
@@ -749,42 +824,64 @@
   color: #63b3ed;
 }
 
-.storage-options,
-.model-options {
+.model-options,
+.storage-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.model-options .radio-option,
+.storage-options .radio-option {
+  flex: 1 1 48%;
+  min-width: 240px;
+  max-width: 48%;
+  box-sizing: border-box;
+  height: 100px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: center;
+}
+@media (max-width: 700px) {
+  .model-options .radio-option,
+  .storage-options .radio-option {
+    min-width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+  .model-options,
+  .storage-options {
+    flex-direction: column;
+    gap: 10px;
+  }
 }
 
 .radio-option {
   display: flex;
   align-items: flex-start;
-  gap: 10px;
-  cursor: pointer;
-  padding: 12px;
-  border: 1px solid #dee2e6;
-  border-radius: 6px;
+  gap: 12px;
+  padding: 14px 18px;
+  border: 2px solid #dee2e6;
+  border-radius: 10px;
+  margin-bottom: 10px;
   background: #fff;
-  transition: all 0.3s ease;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
+  position: relative;
 }
-
-.radio-option:hover {
-  background: #f8f9fa;
+.radio-option.selected {
   border-color: #007bff;
+  box-shadow: 0 0 0 2px rgba(0, 123, 255, 0.08);
+  background: #f0f7ff;
 }
-
-.theme-dark .radio-option {
-  background: #4a5568;
-  border-color: #2d3748;
-}
-
-.theme-dark .radio-option:hover {
-  background: #2d3748;
-  border-color: #63b3ed;
-}
-
 .radio-option input[type='radio'] {
-  margin-top: 2px;
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.radio-option .radio-label {
+  flex: 1;
 }
 
 .radio-label {
@@ -1067,26 +1164,122 @@
 /* Responsive Design */
 @media (max-width: 768px) {
   .chat-panel {
-    width: 100%;
-    height: 100vh;
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    width: 100% !important;
+    height: 60vh; /* Take up 60% of screen height */
+    max-height: 60vh;
+    top: auto; /* Override the top: 0 */
+    z-index: 2000;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.15);
+    transform: translateY(100%);
+    transition: transform 0.3s ease;
+  }
+
+  .chat-panel.show {
+    transform: translateY(0);
   }
 
   .chat-panel.collapsed {
-    width: 60px;
+    width: 100% !important;
+    height: 60px;
+    max-height: 60px;
+    transform: translateY(calc(100% - 60px));
+  }
+
+  .chat-panel.collapsed .chat-header {
+    border-radius: 16px 16px 0 0;
+  }
+
+  .chat-panel.collapsed .chat-title {
+    font-size: 14px;
+  }
+
+  .chat-panel.collapsed .chat-controls {
+    gap: 4px;
+  }
+
+  .chat-panel.collapsed .chat-messages,
+  .chat-panel.collapsed .chat-input-area,
+  .chat-panel.collapsed .settings-panel-inline {
+    display: none;
   }
 
   .settings-panel {
-    width: 95vw;
-    max-width: 400px;
+    width: 100%;
+    height: 100%;
+    border-radius: 16px 16px 0 0;
   }
 
   .quick-actions {
-    flex-direction: column;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0 16px 16px;
   }
 
   .quick-action-btn {
-    width: 100%;
-    text-align: center;
+    flex: 1;
+    min-width: 120px;
+    font-size: 12px;
+    padding: 8px 12px;
+  }
+
+  /* Hide resize handle on mobile */
+  .chat-resize-handle {
+    display: none;
+  }
+
+  /* Add a backdrop when chat is open */
+  .chat-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 1999;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+      opacity 0.3s ease,
+      visibility 0.3s ease;
+  }
+
+  .chat-backdrop.show {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  /* Mobile chat reopen button */
+  .chat-reopen-btn {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+    background: #007bff;
+    color: white;
+    border: none;
+    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+    z-index: 1500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    transition: all 0.3s ease;
+  }
+
+  .chat-reopen-btn:hover {
+    background: #0056b3;
+    transform: scale(1.1);
+  }
+
+  .chat-reopen-btn.hidden {
+    display: none;
   }
 }
 
@@ -1231,4 +1424,66 @@
 .theme-dark .model-dropdown option {
   background: var(--badge-bg);
   color: var(--badge-text);
+}
+
+main {
+  transition: margin-right 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.chat-header-btn {
+  background: none;
+  border: none;
+  color: #6c757d;
+  cursor: pointer;
+  padding: 6px;
+  border-radius: 8px;
+  transition: all 0.3s ease;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  line-height: 1;
+  margin-right: 2px;
+}
+
+.chat-header-btn:hover {
+  color: #007bff;
+  background-color: rgba(0, 123, 255, 0.1);
+}
+.theme-dark .chat-header-btn:hover {
+  color: #63b3ed;
+  background-color: rgba(99, 179, 237, 0.1);
+}
+
+.theme-dark .radio-option {
+  background: #232b3a;
+  border-color: #2d3748;
+  color: #e2e8f0;
+}
+.theme-dark .radio-option.selected {
+  border-color: #63b3ed;
+  background: #22304a;
+  box-shadow: 0 0 0 2px rgba(99, 179, 237, 0.12);
+  color: #e2e8f0;
+}
+.theme-dark .radio-option .radio-label {
+  color: #e2e8f0;
+}
+
+/* Storage method radio-option dark mode (reuse model style) */
+.theme-dark .storage-options .radio-option {
+  background: #232b3a;
+  border-color: #2d3748;
+  color: #e2e8f0;
+}
+.theme-dark .storage-options .radio-option.selected {
+  border-color: #63b3ed;
+  background: #22304a;
+  box-shadow: 0 0 0 2px rgba(99, 179, 237, 0.12);
+  color: #e2e8f0;
+}
+.theme-dark .storage-options .radio-option .radio-label {
+  color: #e2e8f0;
 }
