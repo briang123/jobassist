@@ -347,11 +347,13 @@
   padding: 20px;
   border-top: 1px solid #dee2e6;
   background: #fff;
+  margin-top: auto;
 }
 
 .theme-dark .chat-input-area {
   background: #1a202c;
   border-top: 1px solid #4a5568;
+  margin-top: auto;
 }
 
 .chat-input-container {
