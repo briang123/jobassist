@@ -1164,39 +1164,71 @@
   --badge-usage-text: #b0b8c9;
 }
 .model-usage-badge {
-  height: 22px;
-  line-height: 20px;
-  padding: 1px 7px;
-  font-size: 11px;
-  display: inline-flex;
+  display: flex;
   align-items: center;
   gap: 4px;
-  background: var(--badge-bg);
-  border-radius: 6px;
+  background: none;
+  border: none;
+  border-radius: 0;
+  padding: 0;
+  font-size: 11px;
   color: var(--badge-text);
   font-weight: 500;
-  border: 1px solid var(--badge-border);
   margin-right: 0;
   box-shadow: none;
-  box-sizing: border-box;
+  height: auto;
+  line-height: normal;
 }
-.badge-model {
-  background: none;
-  border-radius: 4px;
-  padding: 0 2px;
-  font-size: 11px;
-  font-weight: 600;
-  margin-right: 2px;
+
+/* Model Dropdown Styling */
+.model-dropdown {
+  background: var(--badge-bg);
+  border: 1px solid var(--badge-border);
+  border-radius: 6px;
   color: var(--badge-text);
+  font-size: 11px;
+  font-weight: 500;
+  padding: 1px 20px 1px 7px;
+  height: 22px;
+  line-height: 20px;
+  cursor: pointer;
+  outline: none;
+  box-shadow: none;
+  min-width: 120px;
+  appearance: none;
+  -webkit-appearance: none;
+  -moz-appearance: none;
+  background-image: var(--dropdown-chevron);
+  background-repeat: no-repeat;
+  background-position: right 6px center;
+  background-size: 12px;
 }
-.badge-usage {
-  background: none;
-  border-radius: 4px;
-  padding: 0 2px;
-  font-size: 10px;
-  font-weight: 400;
-  color: var(--badge-usage-text);
+
+:root {
+  --dropdown-chevron: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23666' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
 }
-#dev-mode-indicator + #model-usage-badge {
-  margin-left: 12px;
+
+.theme-dark {
+  --dropdown-chevron: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f5f5f5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6,9 12,15 18,9'%3e%3c/polyline%3e%3c/svg%3e");
+}
+
+.model-dropdown:hover {
+  border-color: var(--badge-text);
+}
+
+.model-dropdown:focus {
+  border-color: var(--badge-text);
+  box-shadow: 0 0 0 1px var(--badge-text);
+}
+
+.model-dropdown option {
+  background: var(--badge-bg);
+  color: var(--badge-text);
+  font-size: 11px;
+  padding: 4px 8px;
+}
+
+.theme-dark .model-dropdown option {
+  background: var(--badge-bg);
+  color: var(--badge-text);
 }

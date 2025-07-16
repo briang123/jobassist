@@ -234,6 +234,22 @@ function openSettings() {
 
   loadCurrentSettings();
   console.log('Settings panel opened successfully');
+
+  // Add Gemini API Status link if not already present
+  if (settingsPanel && !document.getElementById('gemini-status-link')) {
+    const statusLink = document.createElement('div');
+    statusLink.id = 'gemini-status-link';
+    statusLink.style.marginTop = '24px';
+    statusLink.innerHTML = `
+      <hr style="margin: 16px 0;">
+      <div style="font-size: 13px; color: #888;">
+        <b>Having issues?</b><br>
+        Check <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> or <a href="https://status.cloud.google.com/incident/zall" target="_blank" rel="noopener noreferrer">Gemini API Status</a> for service status and usage.<br>
+        <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener noreferrer">Gemini API Rate Limits</a>
+      </div>
+    `;
+    settingsPanel.appendChild(statusLink);
+  }
 }
 
 function closeSettings() {
@@ -383,17 +399,24 @@ function showKeyStatus(type, message) {
   statusDiv.textContent = message;
 }
 
-function updateUsageInfo(model) {
-  const modelInfo = MODEL_INFO[model];
-  if (!modelInfo) return;
+function updateUsageInfo() {
+  document.getElementById('rate-limit').textContent = '1500 requests per day (Free tier)';
 
-  document.getElementById('requests-today').textContent = UsageTracker.getUsage(model);
-  document.getElementById('requests-remaining').textContent = UsageTracker.getRemaining(model);
-  document.getElementById('rate-limit').textContent =
-    `${modelInfo.inputTokens.toLocaleString()} tokens`;
-  document.getElementById('reset-time').textContent = new Date(
-    UsageTracker.getResetTime(),
-  ).toLocaleString();
+  // Calculate reset time in user's timezone
+  const now = new Date();
+  const tomorrow = new Date(now);
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  tomorrow.setHours(0, 0, 0, 0);
+
+  const resetTime = tomorrow.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+    timeZoneName: 'short',
+  });
+
+  document.getElementById('reset-time').textContent = `Resets daily at ${resetTime}`;
 }
 
 function updateKeyStatus() {
@@ -875,13 +898,31 @@ function updateModelUsageBadge() {
   const model = StorageManager.getModel();
   const modelInfo = MODEL_INFO[model];
   if (!badge || !modelInfo) return;
-  const requestsToday = UsageTracker.getUsage(model);
-  const requestsRemaining = UsageTracker.getRemaining(model);
+
+  // Create dropdown HTML with tooltips
+  let optionsHtml = '';
+  Object.keys(MODEL_INFO).forEach((modelKey) => {
+    const info = MODEL_INFO[modelKey];
+    const selected = modelKey === model ? 'selected' : '';
+    optionsHtml += `<option value="${modelKey}" ${selected} title="${info.description}">${info.name}</option>`;
+  });
+
   badge.innerHTML = `
-    <span class="badge-model">${modelInfo.name}</span>
-    <span class="badge-usage">(${requestsToday} / ${requestsRemaining})</span>
+    <select id="model-dropdown" class="model-dropdown" title="${modelInfo.description}">
+      ${optionsHtml}
+    </select>
   `;
   badge.style.display = 'flex';
+
+  // Add event listener for model change
+  const dropdown = badge.querySelector('#model-dropdown');
+  if (dropdown) {
+    dropdown.addEventListener('change', function () {
+      const selectedModel = this.value;
+      StorageManager.setModel(selectedModel);
+      updateModelUsageBadge(); // Refresh the dropdown
+    });
+  }
 }
 
 // Patch into model/usage update flows
