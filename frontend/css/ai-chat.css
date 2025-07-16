@@ -777,7 +777,7 @@
 
 .toggle-api-key-btn {
   position: absolute;
-  right: 8px;
+  right: 36px;
   top: 50%;
   transform: translateY(-50%);
   background: none;
@@ -811,12 +811,59 @@
   background-color: rgba(99, 179, 237, 0.1);
 }
 
-.clear-api-key-btn {
+.copy-api-key-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
   background: none;
   border: none;
   color: #6c757d;
   cursor: pointer;
-  padding: 0 0 0 4px;
+  padding: 0;
+  border-radius: 4px;
+  transition: color 0.2s;
+  font-size: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  z-index: 1;
+}
+.copy-api-key-btn:hover {
+  color: #007bff;
+  background: none;
+}
+
+.theme-dark .copy-api-key-btn {
+  color: #a0aec0;
+}
+
+.theme-dark .copy-api-key-btn:hover {
+  color: #63b3ed;
+  background-color: rgba(99, 179, 237, 0.1);
+}
+
+.copy-api-key-btn.copied {
+  color: #28a745;
+}
+
+.theme-dark .copy-api-key-btn.copied {
+  color: #48bb78;
+}
+
+.clear-api-key-btn {
+  position: absolute;
+  right: 62px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: #6c757d;
+  cursor: pointer;
+  padding: 0;
   border-radius: 4px;
   transition: color 0.2s;
   font-size: 16px;
@@ -833,10 +880,13 @@
   background: none;
 }
 
-/* Adjust input padding to accommodate toggle button */
-.api-key-container input[type='password'],
-.api-key-container input[type='text'] {
+/* Adjust input padding to accommodate buttons */
+.api-key-container input[type='password'] {
   padding-right: 40px !important;
+}
+
+.api-key-container input[type='text'] {
+  padding-right: 88px !important;
 }
 
 /* Ensure toggle button is always visible and clickable */
@@ -1540,69 +1590,4 @@ main {
 .key-status {
   margin-top: 10px;
   margin-bottom: 10px;
-}
-
-.api-key-container {
-  position: relative;
-  width: 100%;
-}
-
-.api-key-container input[type='password'],
-.api-key-container input[type='text'] {
-  width: 100%;
-  padding-right: 70px; /* space for both icons */
-  box-sizing: border-box;
-}
-
-.toggle-api-key-btn {
-  position: absolute;
-  top: 50%;
-  right: 8px;
-  transform: translateY(-50%);
-  z-index: 2;
-  background: none;
-  border: none;
-  padding: 0 6px;
-  cursor: pointer;
-  color: #6c757d;
-  font-size: 18px;
-  display: flex;
-  align-items: center;
-}
-
-.clear-api-key-btn {
-  position: absolute;
-  top: 50%;
-  right: 36px;
-  transform: translateY(-50%);
-  z-index: 2;
-  background: none;
-  border: none;
-  padding: 0 6px;
-  cursor: pointer;
-  color: #6c757d;
-  font-size: 16px;
-  display: flex;
-  align-items: center;
-}
-
-.toggle-api-key-btn:focus,
-.clear-api-key-btn:focus {
-  outline: none;
-  color: #007bff;
-}
-
-.toggle-api-key-btn:hover,
-.clear-api-key-btn:hover {
-  color: #007bff;
-}
-
-.theme-dark .toggle-api-key-btn,
-.theme-dark .clear-api-key-btn {
-  color: #a0aec0;
-}
-
-.theme-dark .toggle-api-key-btn:hover,
-.theme-dark .clear-api-key-btn:hover {
-  color: #63b3ed;
 }

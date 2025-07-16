@@ -1313,6 +1313,7 @@ function updateSettingsPanelUI() {
   const validateBtn = document.getElementById('validate-key-btn');
   const clearBtn = document.getElementById('clear-key-btn');
   const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
+  const copyApiKeyBtn = document.getElementById('copy-api-key-btn');
   const devModeInfo = document.getElementById('dev-mode-info');
   const settingsFields = document.getElementById('settings-fields');
   const usageInfo = document.getElementById('usage-info');
@@ -1356,6 +1357,31 @@ function updateSettingsPanelUI() {
         !!apiKeyInput,
         'Clear button element found:',
         !!clearApiKeyBtn,
+      );
+    }
+
+    // Show copy button if there's a valid API key
+    if (copyApiKeyBtn) {
+      // Check if there's a valid API key in storage, not just the input value
+      const storageMethod = document.querySelector('input[name="storage-method"]:checked');
+      let hasValidKey = false;
+
+      if (storageMethod && storageMethod.value === 'sessionStorage') {
+        hasValidKey =
+          sessionStorage.getItem('gemini_api_key') &&
+          sessionStorage.getItem('gemini_api_key').trim() !== '';
+      } else {
+        hasValidKey =
+          StorageManager.memoryStorage.getKey() &&
+          StorageManager.memoryStorage.getKey().trim() !== '';
+      }
+
+      copyApiKeyBtn.style.display = hasValidKey ? 'flex' : 'none';
+      console.log(
+        'Copy button visibility:',
+        hasValidKey ? 'show' : 'hide',
+        'Storage method:',
+        storageMethod ? storageMethod.value : 'none',
       );
     }
   }
@@ -1430,6 +1456,66 @@ function setupSettingsPanelListeners() {
   });
 }
 
+// API Key Copy Functionality
+function copyApiKey() {
+  const apiKeyInput = document.getElementById('api-key-input');
+  const copyBtn = document.getElementById('copy-api-key-btn');
+  const icon = copyBtn.querySelector('i');
+
+  // Get the actual API key value (not the masked display)
+  let apiKeyValue = apiKeyInput.value;
+
+  // If the input is masked (password type), get the actual value from storage
+  if (apiKeyInput.type === 'password') {
+    const storageMethod = document.querySelector('input[name="storage-method"]:checked');
+    if (storageMethod && storageMethod.value === 'sessionStorage') {
+      apiKeyValue = sessionStorage.getItem('gemini_api_key') || '';
+    } else {
+      apiKeyValue = StorageManager.memoryStorage.getKey() || '';
+    }
+  }
+
+  if (!apiKeyValue.trim()) {
+    return;
+  }
+
+  // Copy to clipboard
+  navigator.clipboard
+    .writeText(apiKeyValue)
+    .then(() => {
+      // Visual feedback
+      const originalText = icon.className;
+      icon.className = 'fas fa-check';
+      copyBtn.classList.add('copied');
+
+      // Reset after 2 seconds
+      setTimeout(() => {
+        icon.className = originalText;
+        copyBtn.classList.remove('copied');
+      }, 2000);
+    })
+    .catch((err) => {
+      console.error('Failed to copy: ', err);
+      // Fallback for older browsers
+      const textArea = document.createElement('textarea');
+      textArea.value = apiKeyValue;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textArea);
+
+      // Visual feedback
+      const originalText = icon.className;
+      icon.className = 'fas fa-check';
+      copyBtn.classList.add('copied');
+
+      setTimeout(() => {
+        icon.className = originalText;
+        copyBtn.classList.remove('copied');
+      }, 2000);
+    });
+}
+
 // API Key Toggle Functionality
 let toggleTimeout = null;
 
@@ -1473,6 +1559,7 @@ function toggleApiKeyVisibility(event) {
   console.log('New input type:', apiKeyInput.type);
 
   // Update icon and title
+  const copyBtn = document.getElementById('copy-api-key-btn');
   if (isPassword) {
     icon.className = 'fas fa-eye-slash';
     toggleBtn.title = 'Hide API key';
@@ -1481,6 +1568,11 @@ function toggleApiKeyVisibility(event) {
     icon.className = 'fas fa-eye';
     toggleBtn.title = 'Show API key';
     console.log('Changed to hide mode');
+  }
+
+  // Show copy button if there's a value, regardless of visibility
+  if (copyBtn) {
+    copyBtn.style.display = currentValue.trim() ? 'flex' : 'none';
   }
 
   // Restore the value and cursor position
