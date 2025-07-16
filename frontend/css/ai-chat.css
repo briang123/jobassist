@@ -52,6 +52,7 @@
   border-bottom: 1px solid #dee2e6;
   background: #fff;
   font-weight: 500;
+  margin-bottom: 10px;
 }
 
 .theme-dark .chat-header {
@@ -83,15 +84,23 @@
 }
 
 .dev-mode-indicator {
-  display: flex;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #d4edda;
-  color: #155724;
-  padding: 4px 8px;
-  border-radius: 12px;
+  background: var(--badge-bg);
+  border-radius: 6px;
+  padding: 1px 7px;
   font-size: 11px;
+  color: var(--badge-text);
   font-weight: 500;
+  border: 1px solid var(--badge-border);
+  margin-right: 0;
+  box-shadow: none;
+  height: auto;
+}
+.dev-mode-indicator i {
+  font-size: 12px;
+  margin-right: 4px;
 }
 
 .theme-dark .dev-mode-indicator {
@@ -1100,4 +1109,94 @@
   color: #a94442;
   font-size: 18px;
   margin-right: 8px;
+}
+
+.chat-header-sub {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+  margin-top: 8px;
+}
+.chat-header-sub > .dev-mode-indicator,
+.chat-header-sub > .model-usage-badge {
+  min-height: 22px;
+  line-height: 20px;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+.dev-mode-indicator,
+.model-usage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--badge-bg);
+  border-radius: 6px;
+  padding: 1px 7px;
+  font-size: 11px;
+  color: var(--badge-text);
+  font-weight: 500;
+  border: 1px solid var(--badge-border);
+  margin-right: 0;
+  box-shadow: none;
+  height: 22px;
+  line-height: 20px;
+}
+.dev-mode-indicator i {
+  font-size: 12px;
+  margin-right: 4px;
+  margin-top: 0;
+  margin-bottom: 0;
+  vertical-align: middle;
+}
+:root {
+  --badge-bg: #f3f4f6;
+  --badge-border: #e0e0e0;
+  --badge-text: #222;
+  --badge-usage-text: #888;
+}
+.theme-dark {
+  --badge-bg: #223046;
+  --badge-border: #3a4a5c;
+  --badge-text: #f5f5f5;
+  --badge-usage-text: #b0b8c9;
+}
+.model-usage-badge {
+  height: 22px;
+  line-height: 20px;
+  padding: 1px 7px;
+  font-size: 11px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: var(--badge-bg);
+  border-radius: 6px;
+  color: var(--badge-text);
+  font-weight: 500;
+  border: 1px solid var(--badge-border);
+  margin-right: 0;
+  box-shadow: none;
+  box-sizing: border-box;
+}
+.badge-model {
+  background: none;
+  border-radius: 4px;
+  padding: 0 2px;
+  font-size: 11px;
+  font-weight: 600;
+  margin-right: 2px;
+  color: var(--badge-text);
+}
+.badge-usage {
+  background: none;
+  border-radius: 4px;
+  padding: 0 2px;
+  font-size: 10px;
+  font-weight: 400;
+  color: var(--badge-usage-text);
+}
+#dev-mode-indicator + #model-usage-badge {
+  margin-left: 12px;
 }
