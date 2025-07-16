@@ -1235,6 +1235,32 @@ function setupStorageMethodListeners() {
         if (keyStatus) {
           showKeyStatus('success', `API key saved using ${storage} storage`);
         }
+      } else {
+        // No API key provided, focus on the input field
+        if (apiKeyInput && !apiKeyInput.classList.contains('dev-masked')) {
+          // Use setTimeout to ensure the UI has updated
+          setTimeout(() => {
+            if (
+              apiKeyInput &&
+              !apiKeyInput.disabled &&
+              !apiKeyInput.classList.contains('dev-masked')
+            ) {
+              // Try multiple focus methods for better compatibility
+              apiKeyInput.focus();
+              apiKeyInput.click(); // Sometimes needed for some browsers
+              apiKeyInput.select(); // Select any existing text
+              console.log('Focus set on API key input');
+            } else {
+              console.log('Could not focus API key input:', {
+                element: !!apiKeyInput,
+                disabled: apiKeyInput ? apiKeyInput.disabled : 'no element',
+                devMasked: apiKeyInput
+                  ? apiKeyInput.classList.contains('dev-masked')
+                  : 'no element',
+              });
+            }
+          }, 100);
+        }
       }
     });
   });
