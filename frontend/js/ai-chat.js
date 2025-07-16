@@ -337,15 +337,6 @@ function initializeDevelopmentMode() {
 
 // Settings Panel Functions
 function openSettings() {
-  const devOption = document.getElementById('dev-storage-option');
-  const method = sessionStorage.getItem('gemini_api_key_method');
-  if (devOption) {
-    if (method === 'sessionStorage' || method === 'memory') {
-      devOption.style.display = '';
-    } else {
-      devOption.style.display = 'none';
-    }
-  }
   const messagesArea = document.getElementById('chat-messages');
   const settingsPanel = document.getElementById('chat-settings-panel');
   const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
@@ -361,7 +352,6 @@ function openSettings() {
   settingsPanel.style.display = 'block';
 
   // Restore storage method selection from sessionStorage
-  const devRadio = document.querySelector('input[name="storage-method"][value="development"]');
   const sessionRadio = document.querySelector(
     'input[name="storage-method"][value="sessionStorage"]',
   );
@@ -372,7 +362,19 @@ function openSettings() {
   document
     .querySelectorAll('.storage-options .radio-option')
     .forEach((o) => o.classList.remove('selected'));
-  if (method === 'memory') {
+  if (sessionRadio) {
+    sessionRadio.checked = true;
+    sessionRadio.closest('.radio-option').classList.add('selected');
+    apiKeyInput.disabled = false;
+    apiKeyInput.type = 'password';
+    apiKeyInput.classList.remove('dev-masked');
+    apiKeyInput.placeholder = 'Enter your API key';
+    const key = sessionStorage.getItem('gemini_api_key');
+    apiKeyInput.value = key || '';
+    if (keyStatus) keyStatus.textContent = '';
+    if (devModeInfo) devModeInfo.style.display = 'none';
+  }
+  if (memoryRadio) {
     memoryRadio.checked = true;
     memoryRadio.closest('.radio-option').classList.add('selected');
     apiKeyInput.disabled = false;
@@ -384,48 +386,7 @@ function openSettings() {
     apiKeyInput.value = key || '';
     if (keyStatus) keyStatus.textContent = '';
     if (devModeInfo) devModeInfo.style.display = 'none';
-    const toggleBtn = document.getElementById('toggle-api-key');
-    if (toggleBtn) {
-      toggleBtn.style.display = 'flex';
-      toggleBtn.disabled = false;
-      toggleBtn.style.opacity = '1';
-    }
   }
-  if (method === 'sessionStorage') {
-    sessionRadio.checked = true;
-    sessionRadio.closest('.radio-option').classList.add('selected');
-    apiKeyInput.disabled = false;
-    apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked');
-    apiKeyInput.placeholder = 'Enter your API key';
-    const key = sessionStorage.getItem('gemini_api_key');
-    apiKeyInput.value = key || '';
-    if (keyStatus) keyStatus.textContent = '';
-    if (devModeInfo) devModeInfo.style.display = 'none';
-    const toggleBtn = document.getElementById('toggle-api-key');
-    if (toggleBtn) {
-      toggleBtn.style.display = 'flex';
-      toggleBtn.disabled = false;
-      toggleBtn.style.opacity = '1';
-    }
-  }
-  // Default to development mode
-  devRadio.checked = true;
-  devRadio.closest('.radio-option').classList.add('selected');
-  fetch('/api/chat/development-key')
-    .then((r) => r.json())
-    .then((data) => {
-      if (data.success) {
-        window.devApiKey = data.full_key;
-        apiKeyInput.value = data.masked_key;
-        apiKeyInput.type = 'text';
-        apiKeyInput.classList.add('dev-masked');
-        apiKeyInput.disabled = true;
-        apiKeyInput.placeholder = 'API key managed by server';
-        if (devModeInfo) devModeInfo.style.display = 'block';
-        if (keyStatus) keyStatus.style.display = 'none';
-      }
-    });
 
   // Consolidate dev mode info and key status
   const isDev = isDevelopmentMode();
@@ -439,10 +400,12 @@ function openSettings() {
       keyStatus.style.display = 'none';
     }
     // Ensure Development storage is selected in UI
-    const devRadio = document.querySelector('input[name="storage-method"][value="development"]');
-    if (devRadio) devRadio.checked = true;
+    const sessionRadio = document.querySelector(
+      'input[name="storage-method"][value="sessionStorage"]',
+    );
+    if (sessionRadio) sessionRadio.checked = true;
     document.querySelectorAll('.storage-options .radio-option').forEach((option) => {
-      if (option.getAttribute('data-storage') === 'development') {
+      if (option.getAttribute('data-storage') === 'sessionStorage') {
         option.classList.add('selected');
       } else {
         option.classList.remove('selected');
@@ -551,40 +514,40 @@ async function loadCurrentSettings() {
     devModeAvailable = false;
   }
 
-  const devOption = document.getElementById('dev-storage-option');
-  const devRadio = devOption.querySelector('input');
+  // Only handle sessionStorage and memory
   const sessionRadio = document.querySelector(
     'input[name="storage-method"][value="sessionStorage"]',
   );
   const memoryRadio = document.querySelector('input[name="storage-method"][value="memory"]');
+  const storageSection = document.getElementById('storage-method-section');
 
-  if (devModeAvailable) {
-    devOption.style.display = '';
-    devRadio.disabled = false;
-    devRadio.checked = true;
-    sessionRadio.checked = false;
-    memoryRadio.checked = false;
-    window.devApiKey = devKeyData.full_key;
+  if (devModeAvailable && devKeyData) {
+    // Always set dev mode UI if dev key is available
     apiKeyInput.value = devKeyData.masked_key;
     apiKeyInput.type = 'text';
     apiKeyInput.classList.add('dev-masked');
     apiKeyInput.disabled = true;
     apiKeyInput.placeholder = 'API key managed by server';
-    const toggleBtn = document.getElementById('toggle-api-key');
-    if (toggleBtn) toggleBtn.style.display = 'none';
-    updateStorageOptionsUI('development');
-    keyStatus.textContent = 'Development API key is configured and valid';
-    keyStatus.className = 'key-status success';
+    if (storageSection) storageSection.style.display = 'none';
+    if (keyStatus) {
+      keyStatus.textContent = 'Development API key is configured and valid';
+      keyStatus.className = 'key-status success';
+    }
+    // Set model selection
+    const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
+    if (modelRadio) modelRadio.checked = true;
+    updateKeyStatus();
+    updateUsageInfo(currentModel);
   } else {
-    devOption.style.display = 'none';
-    devRadio.disabled = true;
-    sessionRadio.checked = true;
-    memoryRadio.checked = false;
+    // If not in dev mode, show storage method options
+    if (sessionRadio) sessionRadio.checked = true;
+    if (memoryRadio) memoryRadio.checked = true;
     apiKeyInput.value = currentKey || '';
     apiKeyInput.type = 'password';
     apiKeyInput.classList.remove('dev-masked');
     apiKeyInput.disabled = false;
     apiKeyInput.placeholder = 'Enter your API key';
+    if (storageSection) storageSection.style.display = '';
     const toggleBtn = document.getElementById('toggle-api-key');
     if (toggleBtn) {
       toggleBtn.style.display = 'flex';
@@ -594,14 +557,11 @@ async function loadCurrentSettings() {
     updateStorageOptionsUI('none');
     keyStatus.textContent = '';
     keyStatus.className = 'key-status';
+    // Set model selection
+    const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
+    if (modelRadio) modelRadio.checked = true;
+    updateUsageInfo(currentModel);
   }
-
-  // Set model selection
-  const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
-  if (modelRadio) modelRadio.checked = true;
-
-  updateKeyStatus();
-  updateUsageInfo(currentModel);
 }
 
 function validateAndSaveKey() {
@@ -1026,58 +986,27 @@ function disableChat() {
 
 // Utility to show/hide storage options and buttons based on mode
 function updateStorageOptionsUI(mode) {
-  const devOption = document.getElementById('dev-storage-option');
-  const devRadio = devOption.querySelector('input');
   const sessionRadio = document.querySelector(
     'input[name="storage-method"][value="sessionStorage"]',
   );
   const memoryRadio = document.querySelector('input[name="storage-method"][value="memory"]');
-  const sessionOption = sessionRadio.closest('.radio-option');
-  const memoryOption = memoryRadio.closest('.radio-option');
   const apiKeyInput = document.getElementById('api-key-input');
   const validateBtn = document.getElementById('validate-key-btn');
   const clearBtn = document.getElementById('clear-key-btn');
+  const storageSection = document.getElementById('storage-method-section');
 
-  // Always show dev option if sessionStorage or memory is selected
-  const storageMethod = document.querySelector('input[name="storage-method"]:checked').value;
-  if (
-    storageMethod === 'sessionStorage' ||
-    storageMethod === 'memory' ||
-    mode === 'development' ||
-    mode === 'user'
-  ) {
-    devOption.style.display = '';
-  } else {
-    devOption.style.display = 'none';
-  }
-
-  if (mode === 'development') {
-    devRadio.checked = true;
-    sessionRadio.checked = false;
-    memoryRadio.checked = false;
-    sessionOption.style.display = '';
-    memoryOption.style.display = '';
-    apiKeyInput.disabled = true;
-    apiKeyInput.type = 'text';
-    apiKeyInput.classList.add('dev-masked');
+  // Hide the entire storage method section if in dev mode
+  if (apiKeyInput && apiKeyInput.classList.contains('dev-masked')) {
+    if (storageSection) storageSection.style.display = 'none';
+    if (sessionRadio) sessionRadio.closest('.radio-option').style.display = 'none';
+    if (memoryRadio) memoryRadio.closest('.radio-option').style.display = 'none';
     if (validateBtn) validateBtn.style.display = 'none';
     if (clearBtn) clearBtn.style.display = 'none';
-  } else if (mode === 'user') {
-    devRadio.checked = false;
-    sessionOption.style.display = '';
-    memoryOption.style.display = '';
-    apiKeyInput.disabled = false;
-    apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked');
-    apiKeyInput.value = '';
-    if (validateBtn) validateBtn.style.display = '';
-    if (clearBtn) clearBtn.style.display = '';
+    return;
   } else {
-    sessionOption.style.display = '';
-    memoryOption.style.display = '';
-    apiKeyInput.disabled = false;
-    apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked');
+    if (storageSection) storageSection.style.display = '';
+    if (sessionRadio) sessionRadio.closest('.radio-option').style.display = '';
+    if (memoryRadio) memoryRadio.closest('.radio-option').style.display = '';
     if (validateBtn) validateBtn.style.display = '';
     if (clearBtn) clearBtn.style.display = '';
   }
@@ -1085,7 +1014,7 @@ function updateStorageOptionsUI(mode) {
 
 // Enhance storage method switching and API key auto-save
 function setupStorageMethodListeners() {
-  const devRadio = document.querySelector('input[name="storage-method"][value="development"]');
+  // Only set up listeners for sessionStorage and memory
   const sessionRadio = document.querySelector(
     'input[name="storage-method"][value="sessionStorage"]',
   );
@@ -1120,38 +1049,17 @@ function setupStorageMethodListeners() {
     if (keyStatus) keyStatus.textContent = '';
   }
 
-  function setDevModeUI() {
-    fetch('/api/chat/development-key')
-      .then((r) => r.json())
-      .then((data) => {
-        if (data.success) {
-          window.devApiKey = data.full_key;
-          apiKeyInput.value = data.masked_key;
-          apiKeyInput.type = 'text';
-          apiKeyInput.classList.add('dev-masked');
-          apiKeyInput.disabled = true;
-          apiKeyInput.placeholder = 'API key managed by server';
-          if (toggleBtn) toggleBtn.style.display = 'none';
-          if (validateBtn) validateBtn.style.display = 'none';
-          if (clearBtn) clearBtn.style.display = 'none';
-          if (devModeInfo) devModeInfo.style.display = 'block';
-          if (keyStatus) keyStatus.style.display = 'none';
-        }
-      });
-  }
-
   // Inline validation and auto-save
   apiKeyInput.addEventListener('input', function () {
+    if (apiKeyInput.classList.contains('dev-masked')) return; // Never save in dev mode
     const apiKey = apiKeyInput.value.trim();
     const storageMethod = document.querySelector('input[name="storage-method"]:checked').value;
     const selectedModel = document.querySelector('input[name="ai-model"]:checked').value;
-    if (storageMethod === 'development') return; // Never save in dev mode
     if (!apiKey) {
       if (keyStatus) {
         keyStatus.textContent = '';
         keyStatus.className = 'key-status';
       }
-      // Do not switch to dev mode, just show empty/error
       return;
     }
     if (!apiKey.startsWith('AIza') || apiKey.length < 20) {
@@ -1161,10 +1069,9 @@ function setupStorageMethodListeners() {
         keyStatus.className = 'key-status error';
         keyStatus.style.display = '';
       }
-      // Do not switch to dev mode, just show error
       return;
     }
-    // Valid key: save and switch out of dev mode
+    // Valid key: save
     StorageManager.saveApiKey(apiKey, storageMethod);
     StorageManager.setModel(selectedModel);
     if (keyStatus) {
@@ -1220,7 +1127,6 @@ updateUsageInfo = function (model) {
 // === Settings Panel UI Logic ===
 // Group: Settings UI helpers
 function updateSettingsPanelUI() {
-  const storageMethod = document.querySelector('input[name="storage-method"]:checked').value;
   const apiKeyInput = document.getElementById('api-key-input');
   const validateBtn = document.getElementById('validate-key-btn');
   const clearBtn = document.getElementById('clear-key-btn');
@@ -1228,18 +1134,21 @@ function updateSettingsPanelUI() {
   const devModeInfo = document.getElementById('dev-mode-info');
   const settingsFields = document.getElementById('settings-fields');
   const usageInfo = document.getElementById('usage-info');
-  // Show/hide dev mode info and fields
-  if (storageMethod === 'development') {
+  const storageSection = document.getElementById('storage-method-section');
+
+  // Hide storage method section if API key is masked (dev mode)
+  if (apiKeyInput && apiKeyInput.classList.contains('dev-masked')) {
+    if (storageSection) storageSection.style.display = 'none';
     if (devModeInfo) devModeInfo.style.display = 'block';
     if (apiKeyInput) {
       apiKeyInput.disabled = true;
       apiKeyInput.type = 'text';
-      apiKeyInput.classList.add('dev-masked');
     }
     if (validateBtn) validateBtn.style.display = 'none';
     if (clearBtn) clearBtn.style.display = 'none';
     if (clearApiKeyBtn) clearApiKeyBtn.style.display = 'none';
   } else {
+    if (storageSection) storageSection.style.display = '';
     if (devModeInfo) devModeInfo.style.display = 'none';
     if (settingsFields) settingsFields.style.opacity = '1';
     if (apiKeyInput) {
@@ -1249,10 +1158,8 @@ function updateSettingsPanelUI() {
     }
     if (validateBtn) validateBtn.style.display = '';
     if (clearBtn) clearBtn.style.display = '';
-    // Show clear (X) button only if input has value
     if (clearApiKeyBtn) {
-      clearApiKeyBtn.style.display =
-        apiKeyInput && apiKeyInput.value && storageMethod !== 'development' ? '' : 'none';
+      clearApiKeyBtn.style.display = apiKeyInput && apiKeyInput.value ? '' : 'none';
     }
   }
   // Always show usage info
@@ -1284,15 +1191,6 @@ function setupSettingsPanelListeners() {
 
 // === Settings panel open logic ===
 function openSettings() {
-  const devOption = document.getElementById('dev-storage-option');
-  const method = sessionStorage.getItem('gemini_api_key_method');
-  if (devOption) {
-    if (method === 'sessionStorage' || method === 'memory') {
-      devOption.style.display = '';
-    } else {
-      devOption.style.display = 'none';
-    }
-  }
   const messagesArea = document.getElementById('chat-messages');
   const settingsPanel = document.getElementById('chat-settings-panel');
   const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
@@ -1308,7 +1206,6 @@ function openSettings() {
   settingsPanel.style.display = 'block';
 
   // Restore storage method selection from sessionStorage
-  const devRadio = document.querySelector('input[name="storage-method"][value="development"]');
   const sessionRadio = document.querySelector(
     'input[name="storage-method"][value="sessionStorage"]',
   );
@@ -1319,7 +1216,19 @@ function openSettings() {
   document
     .querySelectorAll('.storage-options .radio-option')
     .forEach((o) => o.classList.remove('selected'));
-  if (method === 'memory') {
+  if (sessionRadio) {
+    sessionRadio.checked = true;
+    sessionRadio.closest('.radio-option').classList.add('selected');
+    apiKeyInput.disabled = false;
+    apiKeyInput.type = 'password';
+    apiKeyInput.classList.remove('dev-masked');
+    apiKeyInput.placeholder = 'Enter your API key';
+    const key = sessionStorage.getItem('gemini_api_key');
+    apiKeyInput.value = key || '';
+    if (keyStatus) keyStatus.textContent = '';
+    if (devModeInfo) devModeInfo.style.display = 'none';
+  }
+  if (memoryRadio) {
     memoryRadio.checked = true;
     memoryRadio.closest('.radio-option').classList.add('selected');
     apiKeyInput.disabled = false;
@@ -1331,48 +1240,7 @@ function openSettings() {
     apiKeyInput.value = key || '';
     if (keyStatus) keyStatus.textContent = '';
     if (devModeInfo) devModeInfo.style.display = 'none';
-    const toggleBtn = document.getElementById('toggle-api-key');
-    if (toggleBtn) {
-      toggleBtn.style.display = 'flex';
-      toggleBtn.disabled = false;
-      toggleBtn.style.opacity = '1';
-    }
   }
-  if (method === 'sessionStorage') {
-    sessionRadio.checked = true;
-    sessionRadio.closest('.radio-option').classList.add('selected');
-    apiKeyInput.disabled = false;
-    apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked');
-    apiKeyInput.placeholder = 'Enter your API key';
-    const key = sessionStorage.getItem('gemini_api_key');
-    apiKeyInput.value = key || '';
-    if (keyStatus) keyStatus.textContent = '';
-    if (devModeInfo) devModeInfo.style.display = 'none';
-    const toggleBtn = document.getElementById('toggle-api-key');
-    if (toggleBtn) {
-      toggleBtn.style.display = 'flex';
-      toggleBtn.disabled = false;
-      toggleBtn.style.opacity = '1';
-    }
-  }
-  // Default to development mode
-  devRadio.checked = true;
-  devRadio.closest('.radio-option').classList.add('selected');
-  fetch('/api/chat/development-key')
-    .then((r) => r.json())
-    .then((data) => {
-      if (data.success) {
-        window.devApiKey = data.full_key;
-        apiKeyInput.value = data.masked_key;
-        apiKeyInput.type = 'text';
-        apiKeyInput.classList.add('dev-masked');
-        apiKeyInput.disabled = true;
-        apiKeyInput.placeholder = 'API key managed by server';
-        if (devModeInfo) devModeInfo.style.display = 'block';
-        if (keyStatus) keyStatus.style.display = 'none';
-      }
-    });
 
   // Consolidate dev mode info and key status
   const isDev = isDevelopmentMode();
@@ -1386,10 +1254,12 @@ function openSettings() {
       keyStatus.style.display = 'none';
     }
     // Ensure Development storage is selected in UI
-    const devRadio = document.querySelector('input[name="storage-method"][value="development"]');
-    if (devRadio) devRadio.checked = true;
+    const sessionRadio = document.querySelector(
+      'input[name="storage-method"][value="sessionStorage"]',
+    );
+    if (sessionRadio) sessionRadio.checked = true;
     document.querySelectorAll('.storage-options .radio-option').forEach((option) => {
-      if (option.getAttribute('data-storage') === 'development') {
+      if (option.getAttribute('data-storage') === 'sessionStorage') {
         option.classList.add('selected');
       } else {
         option.classList.remove('selected');
@@ -1482,7 +1352,6 @@ function openSettings() {
     option.addEventListener('click', function (e) {
       if (e.target.tagName === 'INPUT') return;
       const storage = this.getAttribute('data-storage');
-      const devRadio = document.querySelector('input[name="storage-method"][value="development"]');
       const sessionRadio = document.querySelector(
         'input[name="storage-method"][value="sessionStorage"]',
       );
@@ -1490,57 +1359,8 @@ function openSettings() {
       const apiKeyInput = document.getElementById('api-key-input');
       const keyStatus = document.getElementById('key-status');
       const devModeInfo = document.getElementById('dev-mode-info');
-      const wasDev = apiKeyInput.disabled;
       const wasSession = sessionRadio.checked;
       const wasMemory = memoryRadio.checked;
-      // If switching from dev to user storage
-      if (storage !== 'development' && wasDev) {
-        const confirmed = window.confirm(
-          'Are you sure you want to switch from Development mode? You will need to enter a valid API key.',
-        );
-        if (!confirmed) return;
-        // Enable input and restore last user value
-        apiKeyInput.disabled = false;
-        apiKeyInput.type = 'password';
-        apiKeyInput.classList.remove('dev-masked');
-        apiKeyInput.placeholder = 'Enter your API key';
-        apiKeyInput.value = lastUserApiKey;
-        if (keyStatus) keyStatus.textContent = '';
-        if (devModeInfo) devModeInfo.style.display = 'none';
-        // Set storage method in sessionStorage
-        sessionStorage.setItem('gemini_api_key_method', storage);
-        // Clear dev mode key from sessionStorage
-        sessionStorage.removeItem('gemini_api_key');
-      }
-      // If switching from user storage to dev
-      if (storage === 'development' && !wasDev) {
-        const currentKey = apiKeyInput.value.trim();
-        if (currentKey && currentKey.startsWith('AIza')) {
-          const confirmed = window.confirm(
-            'Are you sure you want to switch to Development mode? Your current API key will be cleared from browser storage, but will be restored if you switch back.',
-          );
-          if (!confirmed) return;
-          lastUserApiKey = currentKey;
-        }
-        // Set dev mode UI
-        fetch('/api/chat/development-key')
-          .then((r) => r.json())
-          .then((data) => {
-            if (data.success) {
-              window.devApiKey = data.full_key;
-              apiKeyInput.value = data.masked_key;
-              apiKeyInput.type = 'text';
-              apiKeyInput.classList.add('dev-masked');
-              apiKeyInput.disabled = true;
-              apiKeyInput.placeholder = 'API key managed by server';
-              if (devModeInfo) devModeInfo.style.display = 'block';
-              if (keyStatus) keyStatus.style.display = 'none';
-              // Clear session keys
-              sessionStorage.removeItem('gemini_api_key');
-              sessionStorage.removeItem('gemini_api_key_method');
-            }
-          });
-      }
       // If switching from session to memory, remove session key but set method to memory
       if (storage === 'memory' && wasSession) {
         sessionStorage.removeItem('gemini_api_key');
