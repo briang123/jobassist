@@ -136,20 +136,25 @@ def get_chat_history():
 def get_development_key():
     """Get the development API key (masked) for display"""
     try:
-        if os.getenv('FLASK_ENV') == 'development':
+        # Determine if we're in development mode
+        force_mode = os.getenv('FORCE_MODE', 'development')  # Default to 'development'
+        is_dev = force_mode != 'normal' and os.getenv('FLASK_ENV') == 'development'
+        
+        if is_dev:
             dev_key = os.getenv('GEMINI_API_KEY_DEV')
             if dev_key:
-                # Return masked version for display
+                # Return masked version for display (dev mode)
                 masked_key = dev_key[:4] + '****' + dev_key[-4:] if len(dev_key) >= 8 else '********'
                 return jsonify({
                     'success': True,
                     'masked_key': masked_key,
-                    'full_key': dev_key
+                    'full_key': dev_key,
+                    'isDev': True
                 })
             else:
                 return jsonify({'success': False, 'message': 'Development API key not configured'})
         else:
-            return jsonify({'success': False, 'message': 'Not in development mode'})
+            return jsonify({'success': False, 'message': 'Not in development mode', 'isDev': False})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
 
