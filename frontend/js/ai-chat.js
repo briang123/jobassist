@@ -337,6 +337,15 @@ function initializeDevelopmentMode() {
 
 // Settings Panel Functions
 function openSettings() {
+  const devOption = document.getElementById('dev-storage-option');
+  const method = sessionStorage.getItem('gemini_api_key_method');
+  if (devOption) {
+    if (method === 'sessionStorage' || method === 'memory') {
+      devOption.style.display = '';
+    } else {
+      devOption.style.display = 'none';
+    }
+  }
   const messagesArea = document.getElementById('chat-messages');
   const settingsPanel = document.getElementById('chat-settings-panel');
   const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
@@ -352,7 +361,6 @@ function openSettings() {
   settingsPanel.style.display = 'block';
 
   // Restore storage method selection from sessionStorage
-  const method = sessionStorage.getItem('gemini_api_key_method');
   const devRadio = document.querySelector('input[name="storage-method"][value="development"]');
   const sessionRadio = document.querySelector(
     'input[name="storage-method"][value="sessionStorage"]',
@@ -1032,8 +1040,20 @@ function updateStorageOptionsUI(mode) {
   const validateBtn = document.getElementById('validate-key-btn');
   const clearBtn = document.getElementById('clear-key-btn');
 
-  if (mode === 'development') {
+  // Always show dev option if sessionStorage or memory is selected
+  const storageMethod = document.querySelector('input[name="storage-method"]:checked').value;
+  if (
+    storageMethod === 'sessionStorage' ||
+    storageMethod === 'memory' ||
+    mode === 'development' ||
+    mode === 'user'
+  ) {
     devOption.style.display = '';
+  } else {
+    devOption.style.display = 'none';
+  }
+
+  if (mode === 'development') {
     devRadio.checked = true;
     sessionRadio.checked = false;
     memoryRadio.checked = false;
@@ -1045,7 +1065,6 @@ function updateStorageOptionsUI(mode) {
     if (validateBtn) validateBtn.style.display = 'none';
     if (clearBtn) clearBtn.style.display = 'none';
   } else if (mode === 'user') {
-    devOption.style.display = '';
     devRadio.checked = false;
     sessionOption.style.display = '';
     memoryOption.style.display = '';
@@ -1056,7 +1075,6 @@ function updateStorageOptionsUI(mode) {
     if (validateBtn) validateBtn.style.display = '';
     if (clearBtn) clearBtn.style.display = '';
   } else {
-    devOption.style.display = 'none';
     sessionOption.style.display = '';
     memoryOption.style.display = '';
     apiKeyInput.disabled = false;
@@ -1268,6 +1286,15 @@ function setupSettingsPanelListeners() {
 
 // === Settings panel open logic ===
 function openSettings() {
+  const devOption = document.getElementById('dev-storage-option');
+  const method = sessionStorage.getItem('gemini_api_key_method');
+  if (devOption) {
+    if (method === 'sessionStorage' || method === 'memory') {
+      devOption.style.display = '';
+    } else {
+      devOption.style.display = 'none';
+    }
+  }
   const messagesArea = document.getElementById('chat-messages');
   const settingsPanel = document.getElementById('chat-settings-panel');
   const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
@@ -1283,7 +1310,6 @@ function openSettings() {
   settingsPanel.style.display = 'block';
 
   // Restore storage method selection from sessionStorage
-  const method = sessionStorage.getItem('gemini_api_key_method');
   const devRadio = document.querySelector('input[name="storage-method"][value="development"]');
   const sessionRadio = document.querySelector(
     'input[name="storage-method"][value="sessionStorage"]',
