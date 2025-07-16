@@ -869,6 +869,28 @@ function setupStorageMethodListeners() {
   }
 }
 
+// === Model/Usage Badge Logic ===
+function updateModelUsageBadge() {
+  const badge = document.getElementById('model-usage-badge');
+  const model = StorageManager.getModel();
+  const modelInfo = MODEL_INFO[model];
+  if (!badge || !modelInfo) return;
+  const requestsToday = UsageTracker.getUsage(model);
+  const requestsRemaining = UsageTracker.getRemaining(model);
+  badge.innerHTML = `
+    <span class="badge-model">${modelInfo.name}</span>
+    <span class="badge-usage">(${requestsToday} / ${requestsRemaining})</span>
+  `;
+  badge.style.display = 'flex';
+}
+
+// Patch into model/usage update flows
+const origUpdateUsageInfo = updateUsageInfo;
+updateUsageInfo = function (model) {
+  origUpdateUsageInfo(model);
+  updateModelUsageBadge();
+};
+
 // Event listeners
 document.addEventListener('DOMContentLoaded', function () {
   // Initialize development mode
@@ -948,6 +970,14 @@ document.addEventListener('DOMContentLoaded', function () {
     messagesArea.appendChild(welcomeMessage);
   }
   setupStorageMethodListeners();
+  updateModelUsageBadge(); // Initial update
+  // Also update on model change
+  const modelRadios = document.querySelectorAll('input[name="ai-model"]');
+  modelRadios.forEach((radio) => {
+    radio.addEventListener('change', () => {
+      updateModelUsageBadge();
+    });
+  });
 });
 
 // API Key Toggle Functionality
