@@ -534,8 +534,7 @@ async function loadCurrentSettings() {
       apiKeyInput.placeholder = 'API key managed by server';
       if (storageSection) storageSection.style.display = 'none';
       if (keyStatus) {
-        keyStatus.textContent = 'Development API key is configured and valid';
-        keyStatus.className = 'key-status success';
+        showKeyStatus('success', 'Development API key is configured and valid');
       }
       // Clear all gemini_api_key* keys from sessionStorage in dev mode
       sessionStorage.removeItem('gemini_api_key');
@@ -587,8 +586,7 @@ async function loadCurrentSettings() {
     }
     updateStorageOptionsUI('none');
     if (keyStatus) {
-      keyStatus.textContent = '';
-      keyStatus.className = 'key-status';
+      clearKeyStatus();
     }
     // Set model selection
     const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
@@ -638,8 +636,95 @@ function validateAndSaveKey() {
 
 function showKeyStatus(type, message) {
   const statusDiv = document.getElementById('key-status');
+  statusDiv.style.display = ''; // Show the element
   statusDiv.className = `key-status ${type}`;
   statusDiv.textContent = message;
+
+  // Start with notification hidden and content in original position
+  statusDiv.style.opacity = '0';
+  statusDiv.style.transform = 'translateY(-10px)';
+
+  // Animate content below to move down smoothly
+  const contentBelow = statusDiv.nextElementSibling;
+  if (contentBelow) {
+    contentBelow.style.transition = 'transform 0.3s ease-out';
+    contentBelow.style.transform = 'translateY(10px)';
+  }
+
+  // Smooth entrance animation for notification
+  requestAnimationFrame(() => {
+    statusDiv.style.transition = 'opacity 0.3s ease-out, transform 0.3s ease-out';
+    statusDiv.style.opacity = '1';
+    statusDiv.style.transform = 'translateY(0)';
+  });
+
+  // Auto-dismiss success notifications after 3 seconds
+  if (type === 'success') {
+    setTimeout(() => {
+      if (statusDiv.textContent === message) {
+        // Gentle fade-out animation (same as entrance but reverse)
+        statusDiv.style.transition = 'opacity 0.3s ease-out, transform 0.3s ease-out';
+        statusDiv.style.opacity = '0';
+        statusDiv.style.transform = 'translateY(-10px)';
+
+        // Animate content below to slide up very gently (minimal movement)
+        if (contentBelow) {
+          contentBelow.style.transition = 'transform 0.4s cubic-bezier(0.4, 0.0, 0.2, 1)';
+          contentBelow.style.transform = 'translateY(-3px)'; // Very minimal movement
+        }
+
+        // Hide element and reset content position after animation completes
+        setTimeout(() => {
+          statusDiv.textContent = '';
+          statusDiv.className = 'key-status';
+          statusDiv.style.display = 'none';
+          statusDiv.style.transition = '';
+          statusDiv.style.opacity = '';
+          statusDiv.style.transform = '';
+
+          // Reset content position
+          if (contentBelow) {
+            contentBelow.style.transition = '';
+            contentBelow.style.transform = '';
+          }
+        }, 400); // Increased to match content animation duration
+      }
+    }, 3000);
+  }
+}
+
+// Helper function to clear notifications
+function clearKeyStatus() {
+  const statusDiv = document.getElementById('key-status');
+  if (statusDiv && statusDiv.style.display !== 'none') {
+    // Gentle fade-out animation (same as entrance but reverse)
+    statusDiv.style.transition = 'opacity 0.3s ease-out, transform 0.3s ease-out';
+    statusDiv.style.opacity = '0';
+    statusDiv.style.transform = 'translateY(-10px)';
+
+    // Animate content below to slide up very gently (minimal movement)
+    const contentBelow = statusDiv.nextElementSibling;
+    if (contentBelow) {
+      contentBelow.style.transition = 'transform 0.4s cubic-bezier(0.4, 0.0, 0.2, 1)';
+      contentBelow.style.transform = 'translateY(-3px)'; // Very minimal movement
+    }
+
+    // Hide element and reset content position after animation completes
+    setTimeout(() => {
+      statusDiv.textContent = '';
+      statusDiv.className = 'key-status';
+      statusDiv.style.display = 'none';
+      statusDiv.style.transition = '';
+      statusDiv.style.opacity = '';
+      statusDiv.style.transform = '';
+
+      // Reset content position
+      if (contentBelow) {
+        contentBelow.style.transition = '';
+        contentBelow.style.transform = '';
+      }
+    }, 400); // Increased to match content animation duration
+  }
 }
 
 function updateUsageInfo() {
@@ -1080,7 +1165,7 @@ function setupStorageMethodListeners() {
     }
     if (validateBtn) validateBtn.style.display = '';
     if (clearBtn) clearBtn.style.display = '';
-    if (keyStatus) keyStatus.textContent = '';
+    if (keyStatus) clearKeyStatus();
   }
 
   // Inline validation and auto-save
@@ -1091,17 +1176,16 @@ function setupStorageMethodListeners() {
     const selectedModel = document.querySelector('input[name="ai-model"]:checked').value;
     if (!apiKey) {
       if (keyStatus) {
-        keyStatus.textContent = '';
-        keyStatus.className = 'key-status';
+        clearKeyStatus();
       }
       return;
     }
     if (!apiKey.startsWith('AIza') || apiKey.length < 20) {
       if (keyStatus) {
-        keyStatus.textContent =
-          'Invalid API key. Must start with "AIza" and be at least 20 characters.';
-        keyStatus.className = 'key-status error';
-        keyStatus.style.display = '';
+        showKeyStatus(
+          'error',
+          'Invalid API key. Must start with "AIza" and be at least 20 characters.',
+        );
       }
       return;
     }
@@ -1109,9 +1193,7 @@ function setupStorageMethodListeners() {
     StorageManager.saveApiKey(apiKey, storageMethod);
     StorageManager.setModel(selectedModel);
     if (keyStatus) {
-      keyStatus.textContent = `API key saved using ${storageMethod} storage`;
-      keyStatus.className = 'key-status success';
-      keyStatus.style.display = '';
+      showKeyStatus('success', `API key saved using ${storageMethod} storage`);
     }
     if (devModeInfo) devModeInfo.style.display = 'none';
     enableChat();
@@ -1151,9 +1233,7 @@ function setupStorageMethodListeners() {
         }
 
         if (keyStatus) {
-          keyStatus.textContent = `API key saved using ${storage} storage`;
-          keyStatus.className = 'key-status success';
-          keyStatus.style.display = '';
+          showKeyStatus('success', `API key saved using ${storage} storage`);
         }
       }
     });
@@ -1308,11 +1388,7 @@ function setupSettingsPanelListeners() {
       }
 
       // Clear the key status message
-      const keyStatus = document.getElementById('key-status');
-      if (keyStatus) {
-        keyStatus.textContent = '';
-        keyStatus.className = 'key-status';
-      }
+      clearKeyStatus();
 
       // Update UI
       updateSettingsPanelUI();
