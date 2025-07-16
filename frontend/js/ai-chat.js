@@ -153,15 +153,34 @@ const StorageManager = {
     sessionStorage.removeItem('gemini_api_key_timestamp');
     this.memoryStorage.clear();
   },
+
+  // Model management
+  setModel: function (model) {
+    sessionStorage.setItem('gemini_api_model', model);
+    this.memoryStorage.setModel(model);
+  },
+
+  getModel: function () {
+    const sessionModel = sessionStorage.getItem('gemini_api_model');
+    if (sessionModel) {
+      return sessionModel;
+    }
+    return this.memoryStorage.getModel();
+  },
 };
 
 // Development mode detection
 function isDevelopmentMode() {
-  return (
+  const isDev =
     window.location.hostname === 'localhost' ||
     window.location.hostname === '127.0.0.1' ||
-    document.body.dataset.development === 'true'
-  );
+    document.body.dataset.development === 'true';
+  console.log('Development mode check:', {
+    hostname: window.location.hostname,
+    development: document.body.dataset.development,
+    isDev: isDev,
+  });
+  return isDev;
 }
 
 // Initialize development mode
@@ -186,6 +205,7 @@ function openSettings() {
 
   console.log('Messages area:', messagesArea);
   console.log('Settings panel:', settingsPanel);
+  console.log('Is development mode:', isDev);
 
   if (!messagesArea || !settingsPanel) {
     console.error('Required elements not found');
@@ -202,12 +222,14 @@ function openSettings() {
   const devModeInfo = document.getElementById('dev-mode-info');
   if (devModeInfo) {
     devModeInfo.style.display = isDev ? 'block' : 'none';
+    console.log('Dev mode info display:', devModeInfo.style.display);
   }
 
   // Show settings fields in development mode for testing
   const settingsFields = document.getElementById('settings-fields');
   if (settingsFields) {
     settingsFields.style.display = 'block';
+    console.log('Settings fields display:', settingsFields.style.display);
   }
 
   loadCurrentSettings();
@@ -237,24 +259,70 @@ function closeSettings() {
 
 function maskApiKey(key) {
   if (!key || key.length < 8) return '********';
-  return key.slice(0, 4) + '************' + key.slice(-4);
+  return key.slice(0, 4) + '****' + key.slice(-4);
 }
 
-function loadCurrentSettings() {
+async function loadCurrentSettings() {
   const currentKey = StorageManager.getApiKey();
   const currentMethod = StorageManager.getStorageMethod();
   const currentModel = StorageManager.getModel();
   const apiKeyInput = document.getElementById('api-key-input');
 
   // Handle development mode with masked API key
-  if (isDevelopmentMode() && currentKey) {
-    apiKeyInput.value = maskApiKey(currentKey);
-    apiKeyInput.disabled = true;
-    apiKeyInput.placeholder = 'API key managed by server';
+  if (isDevelopmentMode()) {
+    console.log('Development mode detected, fetching API key from backend...');
+    try {
+      // Fetch development API key from backend
+      const response = await fetch('/api/chat/development-key');
+      console.log('Response status:', response.status);
+      const data = await response.json();
+      console.log('Response data:', data);
+
+      if (data.success) {
+        // Store the full key in memory for toggle functionality
+        window.devApiKey = data.full_key;
+        apiKeyInput.value = data.masked_key;
+        apiKeyInput.type = 'text'; // Show masked value as text
+        apiKeyInput.classList.add('dev-masked'); // Style as password field
+        apiKeyInput.disabled = true;
+        apiKeyInput.placeholder = 'API key managed by server';
+        console.log('Development API key loaded:', data.masked_key);
+        console.log('Input field value set to:', apiKeyInput.value);
+
+        // Hide the toggle button in development mode since it's already masked
+        const toggleBtn = document.getElementById('toggle-api-key');
+        if (toggleBtn) {
+          toggleBtn.style.display = 'none';
+          console.log('Toggle button hidden in development mode');
+        } else {
+          console.log('Toggle button not found');
+        }
+      } else {
+        console.error('Failed to get development API key:', data.error);
+        apiKeyInput.value = '';
+        apiKeyInput.disabled = false;
+        apiKeyInput.placeholder = 'Enter your API key';
+      }
+    } catch (error) {
+      console.error('Error fetching development API key:', error);
+      apiKeyInput.value = '';
+      apiKeyInput.disabled = false;
+      apiKeyInput.placeholder = 'Enter your API key';
+    }
   } else {
     apiKeyInput.value = currentKey || '';
+    apiKeyInput.type = 'password';
+    apiKeyInput.classList.remove('dev-masked'); // Remove dev style in normal mode
     apiKeyInput.disabled = false;
     apiKeyInput.placeholder = 'Enter your API key';
+
+    // Show the toggle button in normal mode
+    const toggleBtn = document.getElementById('toggle-api-key');
+    if (toggleBtn) {
+      toggleBtn.style.display = 'flex';
+      toggleBtn.disabled = false;
+      toggleBtn.style.opacity = '1';
+    }
   }
 
   // Set storage method radio
@@ -331,11 +399,21 @@ function updateUsageInfo(model) {
 }
 
 function updateKeyStatus() {
-  const isValid = StorageManager.isKeyValid();
-  if (isValid) {
-    showKeyStatus('success', 'API key is valid and saved');
+  if (isDevelopmentMode()) {
+    // In development mode, check if we have a development API key
+    if (window.devApiKey) {
+      showKeyStatus('success', 'Development API key is configured and valid');
+    } else {
+      showKeyStatus('warning', 'Development API key not configured');
+    }
   } else {
-    showKeyStatus('warning', 'No API key configured');
+    // Normal mode - check frontend storage
+    const isValid = StorageManager.isKeyValid();
+    if (isValid) {
+      showKeyStatus('success', 'API key is valid and saved');
+    } else {
+      showKeyStatus('warning', 'No API key configured');
+    }
   }
 }
 
@@ -675,6 +753,15 @@ document.addEventListener('DOMContentLoaded', function () {
   // Initialize development mode
   initializeDevelopmentMode();
 
+  // Set up API key toggle button
+  const toggleBtn = document.getElementById('toggle-api-key');
+  if (toggleBtn) {
+    console.log('Toggle button found:', toggleBtn);
+    toggleBtn.addEventListener('click', toggleApiKeyVisibility);
+  } else {
+    console.log('Toggle button not found');
+  }
+
   // Set up event listeners
   const chatInput = document.getElementById('chat-input');
   const sendBtn = document.getElementById('send-btn');
@@ -741,6 +828,54 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 });
 
+// API Key Toggle Functionality
+function toggleApiKeyVisibility() {
+  console.log('Toggle API key visibility called');
+  const apiKeyInput = document.getElementById('api-key-input');
+  const toggleBtn = document.getElementById('toggle-api-key');
+  const icon = toggleBtn.querySelector('i');
+
+  console.log('API key input:', apiKeyInput);
+  console.log('Toggle button:', toggleBtn);
+  console.log('Icon:', icon);
+
+  // Check if we're in development mode
+  const isDev = isDevelopmentMode();
+
+  if (isDev && window.devApiKey) {
+    // In development mode, toggle between masked and unmasked
+    const maskedKey = maskApiKey(window.devApiKey);
+    if (apiKeyInput.value === maskedKey) {
+      // Currently showing masked, show unmasked
+      apiKeyInput.value = window.devApiKey;
+      icon.className = 'fas fa-eye-slash';
+      toggleBtn.title = 'Hide API key';
+      console.log('API key now visible (unmasked)');
+    } else {
+      // Currently showing unmasked, show masked
+      apiKeyInput.value = maskedKey;
+      icon.className = 'fas fa-eye';
+      toggleBtn.title = 'Show API key';
+      console.log('API key now hidden (masked)');
+    }
+  } else {
+    // Normal mode - toggle input type
+    if (apiKeyInput.type === 'password') {
+      // Show the API key
+      apiKeyInput.type = 'text';
+      icon.className = 'fas fa-eye-slash';
+      toggleBtn.title = 'Hide API key';
+      console.log('API key now visible');
+    } else {
+      // Hide the API key
+      apiKeyInput.type = 'password';
+      icon.className = 'fas fa-eye';
+      toggleBtn.title = 'Show API key';
+      console.log('API key now hidden');
+    }
+  }
+}
+
 // Export functions for global access
 window.openSettings = openSettings;
 window.closeSettings = closeSettings;
@@ -755,3 +890,4 @@ window.quickAction = quickAction;
 window.clearChat = clearChat;
 window.toggleChat = toggleChat;
 window.expandChat = expandChat;
+window.toggleApiKeyVisibility = toggleApiKeyVisibility;

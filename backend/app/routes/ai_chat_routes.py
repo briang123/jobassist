@@ -132,6 +132,27 @@ def get_chat_history():
     except Exception as e:
         return jsonify({'error': str(e)}), 500
 
+@ai_chat_bp.route('/development-key', methods=['GET'])
+def get_development_key():
+    """Get the development API key (masked) for display"""
+    try:
+        if os.getenv('FLASK_ENV') == 'development':
+            dev_key = os.getenv('GEMINI_API_KEY_DEV')
+            if dev_key:
+                # Return masked version for display
+                masked_key = dev_key[:4] + '****' + dev_key[-4:] if len(dev_key) >= 8 else '********'
+                return jsonify({
+                    'success': True,
+                    'masked_key': masked_key,
+                    'full_key': dev_key
+                })
+            else:
+                return jsonify({'error': 'Development API key not configured'}), 500
+        else:
+            return jsonify({'error': 'Not in development mode'}), 400
+    except Exception as e:
+        return jsonify({'error': str(e)}), 500
+
 @ai_chat_bp.route('/clear', methods=['POST'])
 def clear_chat_history():
     """Clear chat history"""

@@ -626,6 +626,100 @@
   opacity: 0.7;
 }
 
+/* Make dev-masked text input look like password input */
+.setting-group input[type='text'].dev-masked {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #dee2e6;
+  border-radius: 6px;
+  background: #fff;
+  color: #333;
+  font-family: monospace;
+  font-size: 14px;
+  transition: border-color 0.3s ease;
+}
+.setting-group input[type='text'].dev-masked:focus {
+  outline: none;
+  border-color: #007bff;
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.25);
+}
+.setting-group input[type='text'].dev-masked:disabled {
+  background: #f8f9fa;
+  color: #6c757d;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+.theme-dark .setting-group input[type='text'].dev-masked {
+  background: #4a5568;
+  border-color: #2d3748;
+  color: #e2e8f0;
+}
+.theme-dark .setting-group input[type='text'].dev-masked:focus {
+  border-color: #63b3ed;
+  box-shadow: 0 0 0 0.2rem rgba(99, 179, 237, 0.25);
+}
+.theme-dark .setting-group input[type='text'].dev-masked:disabled {
+  background: #2d3748;
+  color: #a0aec0;
+  cursor: not-allowed;
+  opacity: 0.7;
+}
+
+/* API Key Container and Toggle Button */
+.api-key-container {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.toggle-api-key-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: #007bff;
+  border: 1px solid #0056b3;
+  color: #fff;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  transition: all 0.3s ease;
+  font-size: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  line-height: 1;
+  z-index: 1;
+}
+
+.toggle-api-key-btn:hover {
+  color: #007bff;
+  background-color: rgba(0, 123, 255, 0.1);
+}
+
+.theme-dark .toggle-api-key-btn {
+  color: #a0aec0;
+}
+
+.theme-dark .toggle-api-key-btn:hover {
+  color: #63b3ed;
+  background-color: rgba(99, 179, 237, 0.1);
+}
+
+/* Adjust password input padding to accommodate toggle button */
+.api-key-container input[type='password'] {
+  padding-right: 40px !important;
+}
+
+/* Ensure toggle button is always visible and clickable */
+.api-key-container input[disabled] + .toggle-api-key-btn {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+}
+
 .setting-group small {
   display: block;
   margin-top: 5px;
