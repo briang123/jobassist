@@ -543,8 +543,7 @@ async function loadCurrentSettings() {
       sessionStorage.removeItem('gemini_api_key_timestamp');
     }
     // Set model selection
-    const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
-    if (modelRadio) modelRadio.checked = true;
+    setModelSelection(currentModel);
     updateKeyStatus();
     updateUsageInfo(currentModel);
   } else {
@@ -589,8 +588,7 @@ async function loadCurrentSettings() {
       clearKeyStatus();
     }
     // Set model selection
-    const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
-    if (modelRadio) modelRadio.checked = true;
+    setModelSelection(currentModel);
     updateUsageInfo(currentModel);
   }
 }
@@ -773,12 +771,52 @@ function clearApiKey() {
   // Do not show a status message when cleared
 }
 
+// Helper function to set model selection with visual state
+function setModelSelection(modelValue) {
+  const modelRadio = document.querySelector(`input[name="ai-model"][value="${modelValue}"]`);
+  if (modelRadio) {
+    modelRadio.checked = true;
+    // Update visual selection state
+    document.querySelectorAll('.model-options .radio-option').forEach((option) => {
+      option.classList.remove('selected');
+    });
+    const selectedOption = modelRadio.closest('.radio-option');
+    if (selectedOption) {
+      selectedOption.classList.add('selected');
+    }
+  }
+}
+
 // Model selection change handler
 document.addEventListener('change', function (e) {
   if (e.target.name === 'ai-model') {
     const selectedModel = e.target.value;
     StorageManager.setModel(selectedModel);
     updateUsageInfo(selectedModel);
+  }
+});
+
+// Model selection click handler for labels
+document.addEventListener('click', function (e) {
+  if (e.target.closest('.radio-option') && e.target.closest('.model-options')) {
+    const radioOption = e.target.closest('.radio-option');
+    const modelValue = radioOption.getAttribute('data-model');
+    const radioInput = radioOption.querySelector('input[type="radio"]');
+
+    if (radioInput && modelValue) {
+      // Update the radio input
+      radioInput.checked = true;
+
+      // Update UI selection
+      document.querySelectorAll('.model-options .radio-option').forEach((option) => {
+        option.classList.remove('selected');
+      });
+      radioOption.classList.add('selected');
+
+      // Save the model selection
+      StorageManager.setModel(modelValue);
+      updateUsageInfo(modelValue);
+    }
   }
 });
 
@@ -1730,6 +1768,11 @@ document.addEventListener('DOMContentLoaded', async function () {
   }
   setupStorageMethodListeners();
   updateModelUsageBadge(); // Initial update
+
+  // Initialize model selection
+  const currentModel = StorageManager.getModel();
+  setModelSelection(currentModel);
+
   // Also update on model change
   const modelRadios = document.querySelectorAll('input[name="ai-model"]');
   modelRadios.forEach((radio) => {
