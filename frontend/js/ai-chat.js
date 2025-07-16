@@ -390,7 +390,6 @@ function openSettings() {
       toggleBtn.disabled = false;
       toggleBtn.style.opacity = '1';
     }
-    return;
   }
   if (method === 'sessionStorage') {
     sessionRadio.checked = true;
@@ -409,7 +408,6 @@ function openSettings() {
       toggleBtn.disabled = false;
       toggleBtn.style.opacity = '1';
     }
-    return;
   }
   // Default to development mode
   devRadio.checked = true;
@@ -1339,7 +1337,6 @@ function openSettings() {
       toggleBtn.disabled = false;
       toggleBtn.style.opacity = '1';
     }
-    return;
   }
   if (method === 'sessionStorage') {
     sessionRadio.checked = true;
@@ -1358,7 +1355,6 @@ function openSettings() {
       toggleBtn.disabled = false;
       toggleBtn.style.opacity = '1';
     }
-    return;
   }
   // Default to development mode
   devRadio.checked = true;
