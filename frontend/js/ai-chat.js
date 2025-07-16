@@ -1215,7 +1215,6 @@ function updateSettingsPanelUI() {
   // Show/hide dev mode info and fields
   if (storageMethod === 'development') {
     if (devModeInfo) devModeInfo.style.display = 'block';
-    if (settingsFields) settingsFields.style.opacity = '0.5';
     if (apiKeyInput) {
       apiKeyInput.disabled = true;
       apiKeyInput.type = 'text';
