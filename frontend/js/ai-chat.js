@@ -430,11 +430,14 @@ async function openSettings() {
   loadCurrentSettings();
   console.log('Settings panel opened successfully');
 
-  // Update UI to show/hide clear button based on current input
-  updateSettingsPanelUI();
-
   // Set up settings panel listeners
   setupSettingsPanelListeners();
+
+  // Update UI to show/hide clear button based on current input
+  // Use setTimeout to ensure loadCurrentSettings has finished setting the input value
+  setTimeout(() => {
+    updateSettingsPanelUI();
+  }, 100);
 
   // Add Gemini API Status link if not already present
   if (settingsPanel && !document.getElementById('gemini-status-link')) {
@@ -1243,6 +1246,10 @@ function updateSettingsPanelUI() {
         shouldShow ? 'show' : 'hide',
         'Input value:',
         apiKeyInput ? apiKeyInput.value : 'no input element',
+        'Input element found:',
+        !!apiKeyInput,
+        'Clear button element found:',
+        !!clearApiKeyBtn,
       );
     }
   }
@@ -1253,15 +1260,65 @@ function updateSettingsPanelUI() {
 function setupSettingsPanelListeners() {
   const apiKeyInput = document.getElementById('api-key-input');
   const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
+
+  console.log('Setting up settings panel listeners:', {
+    apiKeyInput: !!apiKeyInput,
+    clearApiKeyBtn: !!clearApiKeyBtn,
+  });
+
   // Toggle clear (X) button on input
   if (apiKeyInput && clearApiKeyBtn) {
+    // Listen for multiple events to catch all input changes
     apiKeyInput.addEventListener('input', function () {
+      console.log('API key input changed (input event):', this.value);
       updateSettingsPanelUI(); // Call the main UI update function
     });
+
+    apiKeyInput.addEventListener('paste', function () {
+      console.log('API key pasted (paste event):', this.value);
+      // Use setTimeout to ensure the value is updated
+      setTimeout(() => {
+        console.log('API key after paste:', this.value);
+        updateSettingsPanelUI();
+      }, 0);
+    });
+
+    apiKeyInput.addEventListener('change', function () {
+      console.log('API key changed (change event):', this.value);
+      updateSettingsPanelUI();
+    });
+
     clearApiKeyBtn.addEventListener('click', function () {
+      // Clear from input
       apiKeyInput.value = '';
-      updateSettingsPanelUI(); // Call the main UI update function
+
+      // Clear from appropriate storage based on current method
+      const storageMethod = document.querySelector('input[name="storage-method"]:checked');
+      if (storageMethod) {
+        const method = storageMethod.value;
+        if (method === 'sessionStorage') {
+          sessionStorage.removeItem('gemini_api_key');
+          sessionStorage.removeItem('gemini_api_key_valid');
+          sessionStorage.removeItem('gemini_api_key_timestamp');
+        } else if (method === 'memory') {
+          if (StorageManager.memoryStorage.clear) {
+            StorageManager.memoryStorage.clear();
+          }
+        }
+      }
+
+      // Clear the key status message
+      const keyStatus = document.getElementById('key-status');
+      if (keyStatus) {
+        keyStatus.textContent = '';
+        keyStatus.className = 'key-status';
+      }
+
+      // Update UI
+      updateSettingsPanelUI();
       apiKeyInput.focus();
+
+      console.log('API key cleared from input and storage');
     });
   }
   // Listen for storage method changes
