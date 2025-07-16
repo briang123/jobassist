@@ -147,11 +147,11 @@ def get_development_key():
                     'full_key': dev_key
                 })
             else:
-                return jsonify({'error': 'Development API key not configured'}), 500
+                return jsonify({'success': False, 'message': 'Development API key not configured'})
         else:
-            return jsonify({'error': 'Not in development mode'}), 400
+            return jsonify({'success': False, 'message': 'Not in development mode'})
     except Exception as e:
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'success': False, 'message': str(e)})
 
 @ai_chat_bp.route('/clear', methods=['POST'])
 def clear_chat_history():

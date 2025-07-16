@@ -244,14 +244,22 @@ const StorageManager = {
 
   // Save API key based on selected method
   saveApiKey: function (key, method) {
-    if (method === 'sessionStorage') {
+    const selectedRadio = document.querySelector('input[name="storage-method"]:checked');
+    const selectedValue = selectedRadio ? selectedRadio.value : method;
+    console.log('StorageManager.saveApiKey called with:', { method, selectedValue });
+    if (selectedValue === 'sessionStorage') {
       sessionStorage.setItem('gemini_api_key', key);
       sessionStorage.setItem('gemini_api_key_valid', 'true');
-      sessionStorage.setItem('gemini_api_key_method', method);
+      sessionStorage.setItem('gemini_api_key_method', 'sessionStorage');
       sessionStorage.setItem('gemini_api_key_timestamp', new Date().toISOString());
+      this.memoryStorage.setKey(null, 'sessionStorage'); // clear memory
     } else {
-      // Memory-only storage
-      this.memoryStorage.setKey(key, method);
+      // Memory-only storage: only save method in sessionStorage, key in memory
+      sessionStorage.removeItem('gemini_api_key');
+      sessionStorage.removeItem('gemini_api_key_valid');
+      sessionStorage.setItem('gemini_api_key_method', 'memory');
+      sessionStorage.removeItem('gemini_api_key_timestamp');
+      this.memoryStorage.setKey(key, 'memory');
     }
   },
 
@@ -351,42 +359,10 @@ function openSettings() {
   messagesArea.style.display = 'none';
   settingsPanel.style.display = 'block';
 
-  // Restore storage method selection from sessionStorage
-  const sessionRadio = document.querySelector(
-    'input[name="storage-method"][value="sessionStorage"]',
-  );
-  const memoryRadio = document.querySelector('input[name="storage-method"][value="memory"]');
+  // Get references to elements
   const apiKeyInput = document.getElementById('api-key-input');
   const keyStatus = document.getElementById('key-status');
   const devModeInfo = document.getElementById('dev-mode-info');
-  document
-    .querySelectorAll('.storage-options .radio-option')
-    .forEach((o) => o.classList.remove('selected'));
-  if (sessionRadio) {
-    sessionRadio.checked = true;
-    sessionRadio.closest('.radio-option').classList.add('selected');
-    apiKeyInput.disabled = false;
-    apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked');
-    apiKeyInput.placeholder = 'Enter your API key';
-    const key = sessionStorage.getItem('gemini_api_key');
-    apiKeyInput.value = key || '';
-    if (keyStatus) keyStatus.textContent = '';
-    if (devModeInfo) devModeInfo.style.display = 'none';
-  }
-  if (memoryRadio) {
-    memoryRadio.checked = true;
-    memoryRadio.closest('.radio-option').classList.add('selected');
-    apiKeyInput.disabled = false;
-    apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked');
-    apiKeyInput.placeholder = 'Enter your API key';
-    const key = StorageManager.memoryStorage.getKey && StorageManager.memoryStorage.getKey();
-    console.log('[Memory Mode] Current in-memory API key:', key);
-    apiKeyInput.value = key || '';
-    if (keyStatus) keyStatus.textContent = '';
-    if (devModeInfo) devModeInfo.style.display = 'none';
-  }
 
   // Consolidate dev mode info and key status
   const isDev = isDevelopmentMode();
@@ -399,18 +375,6 @@ function openSettings() {
     if (keyStatus) {
       keyStatus.style.display = 'none';
     }
-    // Ensure Development storage is selected in UI
-    const sessionRadio = document.querySelector(
-      'input[name="storage-method"][value="sessionStorage"]',
-    );
-    if (sessionRadio) sessionRadio.checked = true;
-    document.querySelectorAll('.storage-options .radio-option').forEach((option) => {
-      if (option.getAttribute('data-storage') === 'sessionStorage') {
-        option.classList.add('selected');
-      } else {
-        option.classList.remove('selected');
-      }
-    });
   } else {
     if (devModeInfo) devModeInfo.style.display = 'none';
     if (keyStatus) keyStatus.style.display = '';
@@ -509,9 +473,13 @@ async function loadCurrentSettings() {
         devModeAvailable = true;
         devKeyData = data;
       }
+    } else {
+      devModeAvailable = false;
+      devKeyData = null;
     }
   } catch (err) {
     devModeAvailable = false;
+    devKeyData = null;
   }
 
   // Only handle sessionStorage and memory
@@ -533,15 +501,41 @@ async function loadCurrentSettings() {
       keyStatus.textContent = 'Development API key is configured and valid';
       keyStatus.className = 'key-status success';
     }
+    // Clear all gemini_api_key* keys from sessionStorage in dev mode
+    sessionStorage.removeItem('gemini_api_key');
+    sessionStorage.removeItem('gemini_api_key_valid');
+    sessionStorage.removeItem('gemini_api_key_method');
+    sessionStorage.removeItem('gemini_api_key_timestamp');
     // Set model selection
     const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
     if (modelRadio) modelRadio.checked = true;
     updateKeyStatus();
     updateUsageInfo(currentModel);
   } else {
-    // If not in dev mode, show storage method options
-    if (sessionRadio) sessionRadio.checked = true;
-    if (memoryRadio) memoryRadio.checked = true;
+    // If not in dev mode, sync storage method with sessionStorage
+    const storedMethod = sessionStorage.getItem('gemini_api_key_method');
+
+    // Always reset both radios first
+    sessionRadio.checked = false;
+    memoryRadio.checked = false;
+
+    // Also reset the CSS classes
+    document
+      .querySelectorAll('.storage-options .radio-option')
+      .forEach((o) => o.classList.remove('selected'));
+
+    if (storedMethod === 'sessionStorage') {
+      sessionRadio.checked = true;
+      sessionRadio.closest('.radio-option').classList.add('selected');
+    } else if (storedMethod === 'memory') {
+      memoryRadio.checked = true;
+      memoryRadio.closest('.radio-option').classList.add('selected');
+    } else {
+      // No stored method, set to default (sessionStorage) and save it
+      sessionRadio.checked = true;
+      sessionRadio.closest('.radio-option').classList.add('selected');
+      sessionStorage.setItem('gemini_api_key_method', 'sessionStorage');
+    }
     apiKeyInput.value = currentKey || '';
     apiKeyInput.type = 'password';
     apiKeyInput.classList.remove('dev-masked');
@@ -555,8 +549,10 @@ async function loadCurrentSettings() {
       toggleBtn.style.opacity = '1';
     }
     updateStorageOptionsUI('none');
-    keyStatus.textContent = '';
-    keyStatus.className = 'key-status';
+    if (keyStatus) {
+      keyStatus.textContent = '';
+      keyStatus.className = 'key-status';
+    }
     // Set model selection
     const modelRadio = document.querySelector(`input[name="ai-model"][value="${currentModel}"]`);
     if (modelRadio) modelRadio.checked = true;
@@ -651,7 +647,7 @@ function updateKeyStatus() {
 function clearApiKey() {
   StorageManager.clearApiKey();
   document.getElementById('api-key-input').value = '';
-  showKeyStatus('warning', 'API key cleared');
+  // Do not show a status message when cleared
 }
 
 // Model selection change handler
@@ -1071,7 +1067,7 @@ function setupStorageMethodListeners() {
       }
       return;
     }
-    // Valid key: save
+    // Valid key: save and always update storage method
     StorageManager.saveApiKey(apiKey, storageMethod);
     StorageManager.setModel(selectedModel);
     if (keyStatus) {
@@ -1081,6 +1077,48 @@ function setupStorageMethodListeners() {
     }
     if (devModeInfo) devModeInfo.style.display = 'none';
     enableChat();
+  });
+
+  // Add click handlers for storage method radio buttons
+  document.querySelectorAll('.storage-options .radio-option').forEach((option) => {
+    option.addEventListener('click', function (e) {
+      if (e.target.tagName === 'INPUT') return; // Prevent double handling if clicking the radio directly
+
+      const storage = this.getAttribute('data-storage');
+      const wasSession = sessionRadio.checked;
+      const wasMemory = memoryRadio.checked;
+
+      // Always update the storage method in sessionStorage when clicked
+      sessionStorage.setItem('gemini_api_key_method', storage);
+
+      // Update UI selection
+      document
+        .querySelectorAll('.storage-options .radio-option')
+        .forEach((o) => o.classList.remove('selected'));
+      this.classList.add('selected');
+      const radio = this.querySelector('input[type="radio"]');
+      if (radio) radio.checked = true;
+
+      // Handle key migration between storage methods
+      const currentKey = apiKeyInput.value.trim();
+      if (currentKey && currentKey.startsWith('AIza')) {
+        if (storage === 'memory' && wasSession) {
+          // Moving from session to memory
+          sessionStorage.removeItem('gemini_api_key');
+          StorageManager.saveApiKey(currentKey, 'memory');
+        } else if (storage === 'sessionStorage' && wasMemory) {
+          // Moving from memory to session
+          sessionStorage.setItem('gemini_api_key', currentKey);
+          if (StorageManager.memoryStorage.clear) StorageManager.memoryStorage.clear();
+        }
+
+        if (keyStatus) {
+          keyStatus.textContent = `API key saved using ${storage} storage`;
+          keyStatus.className = 'key-status success';
+          keyStatus.style.display = '';
+        }
+      }
+    });
   });
 }
 
@@ -1189,315 +1227,23 @@ function setupSettingsPanelListeners() {
   });
 }
 
-// === Settings panel open logic ===
-function openSettings() {
-  const messagesArea = document.getElementById('chat-messages');
-  const settingsPanel = document.getElementById('chat-settings-panel');
-  const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
-  if (!messagesArea || !settingsPanel) return;
-  if (settingsPanel.style.display === 'block') {
-    // If open, close it
-    messagesArea.style.display = 'block';
-    settingsPanel.style.display = 'none';
-    return;
-  }
-  // If closed, open it
-  messagesArea.style.display = 'none';
-  settingsPanel.style.display = 'block';
-
-  // Restore storage method selection from sessionStorage
-  const sessionRadio = document.querySelector(
-    'input[name="storage-method"][value="sessionStorage"]',
-  );
-  const memoryRadio = document.querySelector('input[name="storage-method"][value="memory"]');
-  const apiKeyInput = document.getElementById('api-key-input');
-  const keyStatus = document.getElementById('key-status');
-  const devModeInfo = document.getElementById('dev-mode-info');
-  document
-    .querySelectorAll('.storage-options .radio-option')
-    .forEach((o) => o.classList.remove('selected'));
-  if (sessionRadio) {
-    sessionRadio.checked = true;
-    sessionRadio.closest('.radio-option').classList.add('selected');
-    apiKeyInput.disabled = false;
-    apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked');
-    apiKeyInput.placeholder = 'Enter your API key';
-    const key = sessionStorage.getItem('gemini_api_key');
-    apiKeyInput.value = key || '';
-    if (keyStatus) keyStatus.textContent = '';
-    if (devModeInfo) devModeInfo.style.display = 'none';
-  }
-  if (memoryRadio) {
-    memoryRadio.checked = true;
-    memoryRadio.closest('.radio-option').classList.add('selected');
-    apiKeyInput.disabled = false;
-    apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked');
-    apiKeyInput.placeholder = 'Enter your API key';
-    const key = StorageManager.memoryStorage.getKey && StorageManager.memoryStorage.getKey();
-    console.log('[Memory Mode] Current in-memory API key:', key);
-    apiKeyInput.value = key || '';
-    if (keyStatus) keyStatus.textContent = '';
-    if (devModeInfo) devModeInfo.style.display = 'none';
-  }
-
-  // Consolidate dev mode info and key status
-  const isDev = isDevelopmentMode();
-  if (isDev) {
-    if (devModeInfo) {
-      devModeInfo.style.display = 'block';
-      devModeInfo.textContent =
-        'Development Mode: API key is automatically managed by the server and is valid. No settings needed.';
-    }
-    if (keyStatus) {
-      keyStatus.style.display = 'none';
-    }
-    // Ensure Development storage is selected in UI
-    const sessionRadio = document.querySelector(
-      'input[name="storage-method"][value="sessionStorage"]',
-    );
-    if (sessionRadio) sessionRadio.checked = true;
-    document.querySelectorAll('.storage-options .radio-option').forEach((option) => {
-      if (option.getAttribute('data-storage') === 'sessionStorage') {
-        option.classList.add('selected');
-      } else {
-        option.classList.remove('selected');
-      }
-    });
-  } else {
-    if (devModeInfo) devModeInfo.style.display = 'none';
-    if (keyStatus) keyStatus.style.display = '';
-  }
-
-  console.log('Messages area:', messagesArea);
-  console.log('Settings panel:', settingsPanel);
-  console.log('Is development mode:', isDevelopmentMode());
-
-  if (!messagesArea || !settingsPanel) {
-    console.error('Required elements not found');
-    return;
-  }
-
-  // Hide messages and show settings panel
-  // messagesArea.style.display = 'none'; // This line is now handled by the toggle logic
-  // settingsPanel.style.display = 'block'; // This line is now handled by the toggle logic
-
-  console.log('Settings panel display style:', settingsPanel.style.display);
-
-  // Show/hide development mode info
-  // const devModeInfo = document.getElementById('dev-mode-info'); // This line is now handled by the consolidation
-  // if (devModeInfo) { // This line is now handled by the consolidation
-  //   devModeInfo.style.display = isDevelopmentMode() ? 'block' : 'none'; // This line is now handled by the consolidation
-  //   console.log('Dev mode info display:', devModeInfo.style.display); // This line is now handled by the consolidation
-  // }
-
-  // Show settings fields in development mode for testing
-  const settingsFields = document.getElementById('settings-fields');
-  if (settingsFields) {
-    settingsFields.style.display = 'block';
-    console.log('Settings fields display:', settingsFields.style.display);
-  }
-
-  loadCurrentSettings();
-  console.log('Settings panel opened successfully');
-
-  // Add Gemini API Status link if not already present
-  if (settingsPanel && !document.getElementById('gemini-status-link')) {
-    const statusLink = document.createElement('div');
-    statusLink.id = 'gemini-status-link';
-    statusLink.style.marginTop = '24px';
-    statusLink.innerHTML = `
-      <hr style="margin: 16px 0;">
-      <div style="font-size: 13px; color: #888;">
-        <b>Having issues?</b><br>
-        Check <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> or <a href="https://status.cloud.google.com/incident/zall" target="_blank" rel="noopener noreferrer">Gemini API Status</a> for service status and usage.<br>
-        <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener noreferrer">Gemini API Rate Limits</a>
-      </div>
-    `;
-    settingsPanel.appendChild(statusLink);
-  }
-  setupStorageMethodListeners();
-  updateModelUsageBadge(); // Initial update
-  // Also update on model change
-  const modelRadios = document.querySelectorAll('input[name="ai-model"]');
-  modelRadios.forEach((radio) => {
-    radio.addEventListener('change', () => {
-      updateModelUsageBadge();
-    });
-  });
-
-  // Model panel selection logic
-  document.querySelectorAll('.model-options .radio-option').forEach((option) => {
-    option.addEventListener('click', function (e) {
-      // Prevent double toggling if clicking the radio directly
-      if (e.target.tagName === 'INPUT') return;
-      document
-        .querySelectorAll('.model-options .radio-option')
-        .forEach((o) => o.classList.remove('selected'));
-      this.classList.add('selected');
-      const radio = this.querySelector('input[type="radio"]');
-      if (radio) radio.checked = true;
-    });
-    // Set initial selected state
-    if (option.querySelector('input[type="radio"]').checked) {
-      option.classList.add('selected');
-    }
-  });
-
-  let lastUserApiKey = '';
-
-  // Storage method panel selection logic with confirmation and input handling
-  document.querySelectorAll('.storage-options .radio-option').forEach((option) => {
-    option.addEventListener('click', function (e) {
-      if (e.target.tagName === 'INPUT') return;
-      const storage = this.getAttribute('data-storage');
-      const sessionRadio = document.querySelector(
-        'input[name="storage-method"][value="sessionStorage"]',
-      );
-      const memoryRadio = document.querySelector('input[name="storage-method"][value="memory"]');
-      const apiKeyInput = document.getElementById('api-key-input');
-      const keyStatus = document.getElementById('key-status');
-      const devModeInfo = document.getElementById('dev-mode-info');
-      const wasSession = sessionRadio.checked;
-      const wasMemory = memoryRadio.checked;
-      // If switching from session to memory, remove session key but set method to memory
-      if (storage === 'memory' && wasSession) {
-        sessionStorage.removeItem('gemini_api_key');
-        sessionStorage.setItem('gemini_api_key_method', 'memory');
-      }
-      // If switching from memory to session, set both in sessionStorage
-      if (storage === 'sessionStorage' && wasMemory) {
-        const key = apiKeyInput.value.trim();
-        if (key && key.startsWith('AIza')) {
-          sessionStorage.setItem('gemini_api_key', key);
-          sessionStorage.setItem('gemini_api_key_method', 'sessionStorage');
-        }
-      }
-      // If switching between session and memory, just move the key
-      if ((storage === 'sessionStorage' && wasMemory) || (storage === 'memory' && wasSession)) {
-        // Move key between storages
-        const key = apiKeyInput.value.trim();
-        if (key && key.startsWith('AIza')) {
-          StorageManager.saveApiKey(key, storage);
-          if (keyStatus) {
-            keyStatus.textContent = `API key saved using ${storage} storage`;
-            keyStatus.className = 'key-status success';
-            keyStatus.style.display = '';
-          }
-        }
-      }
-      // Update UI selection
-      document
-        .querySelectorAll('.storage-options .radio-option')
-        .forEach((o) => o.classList.remove('selected'));
-      this.classList.add('selected');
-      const radio = this.querySelector('input[type="radio"]');
-      if (radio) radio.checked = true;
-    });
-    // Set initial selected state
-    if (option.querySelector('input[type="radio"]').checked) {
-      option.classList.add('selected');
-    }
-  });
-
-  const expandBtn = document.getElementById('expand-chat-btn');
-  const collapseBtn = document.getElementById('collapse-chat-btn');
-  const chatPanel = document.getElementById('chat-panel');
-
-  if (expandBtn) {
-    expandBtn.addEventListener('click', function () {
-      let maxWidth = ChatPanelDragger.maxWidth;
-      if (window.innerWidth >= 1400) maxWidth = 800;
-      chatPanel.style.width = maxWidth + 'px';
-      if (window.innerWidth >= 768) {
-        document.body.style.gridTemplateColumns = `240px 1fr ${maxWidth}px`;
-      }
-      ChatPanelDragger.saveWidth(maxWidth);
-    });
-  }
-
-  if (collapseBtn) {
-    collapseBtn.addEventListener('click', function () {
-      const minWidth = ChatPanelDragger.minWidth;
-      chatPanel.style.width = minWidth + 'px';
-      if (window.innerWidth >= 768) {
-        document.body.style.gridTemplateColumns = `240px 1fr ${minWidth}px`;
-      }
-      ChatPanelDragger.saveWidth(minWidth);
-    });
-  }
-
-  if (apiKeyInput && clearApiKeyBtn) {
-    apiKeyInput.addEventListener('input', function () {
-      updateSettingsPanelUI();
-    });
-    updateSettingsPanelUI();
-    clearApiKeyBtn.addEventListener('click', function () {
-      apiKeyInput.value = '';
-      updateSettingsPanelUI();
-      const storageMethod = document.querySelector('input[name="storage-method"]:checked').value;
-      if (storageMethod === 'sessionStorage') {
-        sessionStorage.removeItem('gemini_api_key');
-        sessionStorage.removeItem('gemini_api_key_valid');
-        sessionStorage.removeItem('gemini_api_key_timestamp');
-      } else if (storageMethod === 'memory') {
-        if (StorageManager.memoryStorage.clear) StorageManager.memoryStorage.clear();
-      }
-      const keyStatus = document.getElementById('key-status');
-      if (keyStatus) {
-        keyStatus.textContent = '';
-        keyStatus.className = 'key-status';
-      }
-    });
-  }
-}
-
 // API Key Toggle Functionality
 function toggleApiKeyVisibility() {
-  console.log('Toggle API key visibility called');
   const apiKeyInput = document.getElementById('api-key-input');
   const toggleBtn = document.getElementById('toggle-api-key');
   const icon = toggleBtn.querySelector('i');
 
-  console.log('API key input:', apiKeyInput);
-  console.log('Toggle button:', toggleBtn);
-  console.log('Icon:', icon);
+  // Only toggle if not in dev mode
+  if (apiKeyInput.classList.contains('dev-masked')) return;
 
-  // Check if we're in development mode
-  const isDev = isDevelopmentMode();
-
-  if (isDev && window.devApiKey) {
-    // In development mode, toggle between masked and unmasked
-    const maskedKey = maskApiKey(window.devApiKey);
-    if (apiKeyInput.value === maskedKey) {
-      // Currently showing masked, show unmasked
-      apiKeyInput.value = window.devApiKey;
-      icon.className = 'fas fa-eye-slash';
-      toggleBtn.title = 'Hide API key';
-      console.log('API key now visible (unmasked)');
-    } else {
-      // Currently showing unmasked, show masked
-      apiKeyInput.value = maskedKey;
-      icon.className = 'fas fa-eye';
-      toggleBtn.title = 'Show API key';
-      console.log('API key now hidden (masked)');
-    }
+  if (apiKeyInput.type === 'password') {
+    apiKeyInput.type = 'text';
+    icon.className = 'fas fa-eye-slash';
+    toggleBtn.title = 'Hide API key';
   } else {
-    // Normal mode - toggle input type
-    if (apiKeyInput.type === 'password') {
-      // Show the API key
-      apiKeyInput.type = 'text';
-      icon.className = 'fas fa-eye-slash';
-      toggleBtn.title = 'Hide API key';
-      console.log('API key now visible');
-    } else {
-      // Hide the API key
-      apiKeyInput.type = 'password';
-      icon.className = 'fas fa-eye';
-      toggleBtn.title = 'Show API key';
-      console.log('API key now hidden');
-    }
+    apiKeyInput.type = 'password';
+    icon.className = 'fas fa-eye';
+    toggleBtn.title = 'Show API key';
   }
 }
 
