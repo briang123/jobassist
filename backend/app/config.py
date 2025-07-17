@@ -23,8 +23,9 @@ class ProductionConfig(Config):
     DEBUG = False
     TESTING = False
     
-    # Additional production security checks
-    if Config.SECRET_KEY and len(Config.SECRET_KEY) < 32:
-        raise ValueError("Production SECRET_KEY must be at least 32 characters long")
+    # Additional production security checks - only run if actually in production
+    if os.getenv('FLASK_ENV') == 'production':
+        if Config.SECRET_KEY and len(Config.SECRET_KEY) < 32:
+            raise ValueError("Production SECRET_KEY must be at least 32 characters long")
     
     # Add any production-specific config here
