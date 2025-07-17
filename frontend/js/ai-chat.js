@@ -1798,6 +1798,24 @@ window.quickAction = quickAction;
 window.toggleApiKeyVisibility = toggleApiKeyVisibility;
 
 document.addEventListener('DOMContentLoaded', async function () {
+  // Clear dev keys on page load if in dev mode with a dev key
+  try {
+    const response = await fetch('/api/chat/development-key');
+    if (response.ok) {
+      const data = await response.json();
+      if (data && data.isDev) {
+        Object.keys(sessionStorage).forEach((key) => {
+          if (key.startsWith('gemini_api')) {
+            sessionStorage.removeItem(key);
+          }
+        });
+        sessionStorage.removeItem('encrypted_dev_key');
+      }
+    }
+  } catch (err) {
+    // Ignore errors
+  }
+
   // Initialize encryption service
   try {
     await window.EncryptionService.initialize();
