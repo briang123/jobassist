@@ -448,8 +448,7 @@ async function openSettings() {
       <hr style="margin: 16px 0;">
       <div style="font-size: 13px; color: #888;">
         <b>Having issues?</b><br>
-        Check <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> or <a href="https://status.cloud.google.com/incident/zall" target="_blank" rel="noopener noreferrer">Gemini API Status</a> for service status and usage.<br>
-        <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener noreferrer">Gemini API Rate Limits</a>
+        Check <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> or <a href="https://status.cloud.google.com/incident/zall" target="_blank" rel="noopener noreferrer">Gemini API Status</a> for service status and usage. Check out <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener noreferrer">Gemini API Rate Limits</a> for more information.
       </div>
     `;
     settingsPanel.appendChild(statusLink);
