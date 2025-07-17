@@ -114,6 +114,7 @@
   color: #e2e8f0;
 }
 
+/* Chat Title: align dev-mode-indicator next to title */
 .chat-title {
   display: flex;
   align-items: center;
