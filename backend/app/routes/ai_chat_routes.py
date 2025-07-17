@@ -16,12 +16,12 @@ def send_chat_message():
 
         # Handle API key based on environment
         if os.getenv('FLASK_ENV') == 'development':
-            # Development mode: use environment API key
             user_api_key = os.getenv('GEMINI_API_KEY_DEV')
             if not user_api_key:
-                return jsonify({'error': 'Development API key not configured'}), 500
+                user_api_key = data.get('api_key')
+            if not user_api_key:
+                return jsonify({'error': 'API key required'}), 400
         else:
-            # Production mode: get API key from request data
             user_api_key = data.get('api_key')
             if not user_api_key:
                 return jsonify({'error': 'API key required'}), 400
@@ -53,12 +53,12 @@ def send_chat_message_with_file():
 
         # Handle API key based on environment
         if os.getenv('FLASK_ENV') == 'development':
-            # Development mode: use environment API key
             user_api_key = os.getenv('GEMINI_API_KEY_DEV')
             if not user_api_key:
-                return jsonify({'error': 'Development API key not configured'}), 500
+                user_api_key = request.form.get('api_key')
+            if not user_api_key:
+                return jsonify({'error': 'API key required'}), 400
         else:
-            # Production mode: get API key from form data
             user_api_key = request.form.get('api_key')
             if not user_api_key:
                 return jsonify({'error': 'API key required'}), 400
