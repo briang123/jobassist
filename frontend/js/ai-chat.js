@@ -513,19 +513,17 @@ async function openSettings() {
     `;
     settingsPanel.appendChild(statusLink);
   }
-  // After loading settings, focus API key input if not in dev mode and input is empty
-  if (apiKeyInput && !apiKeyInput.classList.contains('dev-masked')) {
+  // After loading settings, focus API key input if not in dev mode and input is empty, enabled, and not masked
+  if (
+    apiKeyInput &&
+    !apiKeyInput.disabled &&
+    !apiKeyInput.classList.contains('dev-masked') &&
+    apiKeyInput.value.trim() === ''
+  ) {
     setTimeout(() => {
-      if (
-        apiKeyInput &&
-        !apiKeyInput.disabled &&
-        !apiKeyInput.classList.contains('dev-masked') &&
-        apiKeyInput.value.trim() === ''
-      ) {
-        apiKeyInput.focus();
-        apiKeyInput.click();
-        apiKeyInput.select();
-      }
+      apiKeyInput.focus();
+      apiKeyInput.click();
+      apiKeyInput.select();
     }, 100);
   }
 }
