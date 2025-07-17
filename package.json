@@ -7,7 +7,7 @@
     "start": "concurrently \"npm run server\" \"npm run open-browser\"",
     "dev": "concurrently \"npm run server:watch\" \"npm run open-browser\"",
     "server": "python backend/server.py",
-    "server:watch": "nodemon --watch backend --watch frontend --ext py,json,yml,yaml,html,css,js --exec \"python backend/server.py\"",
+    "server:watch": "nodemon --watch backend --watch frontend --watch backend/.env --watch backend/.env.development --ext py,json,yml,yaml,html,css,js --exec \"python backend/server.py\"",
     "open-browser": "start chrome --new-window --auto-open-devtools-for-tabs http://127.0.0.1:5000"
   },
   "keywords": [
