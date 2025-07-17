@@ -421,7 +421,6 @@ async function initializeDevelopmentMode() {
 async function openSettings() {
   const messagesArea = document.getElementById('chat-messages');
   const settingsPanel = document.getElementById('chat-settings-panel');
-  const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
   if (!messagesArea || !settingsPanel) return;
   if (settingsPanel.style.display === 'block') {
     // If open, close it
@@ -433,12 +432,13 @@ async function openSettings() {
   messagesArea.style.display = 'none';
   settingsPanel.style.display = 'block';
 
-  // Check dev mode from backend and clear session storage if needed
+  // === DEV MODE UI LOGIC (EXCLUSIVE, EARLY RETURN) ===
   try {
     const response = await fetch('/api/chat/development-key');
     if (response.ok) {
       const data = await response.json();
       if (data && data.isDev) {
+        // Clear all gemini_api* sessionStorage items in dev mode
         Object.keys(sessionStorage).forEach((key) => {
           if (key.startsWith('gemini_api')) {
             sessionStorage.removeItem(key);
@@ -446,94 +446,63 @@ async function openSettings() {
         });
         sessionStorage.removeItem('encrypted_dev_key');
         // Set the masked key in the input
-        if (data.masked_key) {
-          apiKeyInput.value = data.masked_key;
-          apiKeyInput.placeholder = '';
-        } else {
-          apiKeyInput.value = '';
-          apiKeyInput.placeholder = 'Missing managed API key';
-          if (keyStatus) {
-            showKeyStatus(
-              'error',
-              'No development API key found. Please set GEMINI_API_KEY_DEV in your .env file.',
-            );
+        const apiKeyInput = document.getElementById('api-key-input');
+        const keyStatus = document.getElementById('key-status');
+        const storageSection = document.getElementById('storage-method-section');
+        if (apiKeyInput) {
+          if (data.masked_key) {
+            apiKeyInput.value = data.masked_key;
+            apiKeyInput.placeholder = '';
+          } else {
+            apiKeyInput.value = '';
+            apiKeyInput.placeholder = 'Missing managed API key';
+            if (keyStatus) {
+              showKeyStatus(
+                'error',
+                'No development API key found. Please set GEMINI_API_KEY_DEV in your .env file.',
+              );
+            }
           }
+          apiKeyInput.type = 'text';
+          apiKeyInput.classList.add('dev-masked');
+          apiKeyInput.disabled = true;
         }
-        apiKeyInput.type = 'text';
-        apiKeyInput.classList.add('dev-masked');
-        apiKeyInput.disabled = true;
         if (storageSection) storageSection.style.display = 'none';
         // Hide preview (eye) button in dev mode
         const toggleBtn = document.getElementById('toggle-api-key');
         if (toggleBtn) {
           toggleBtn.style.display = 'none';
         }
-        window.devApiKey = undefined;
-        // Prevent further dev key logic in loadCurrentSettings
+        // Hide clear/copy buttons
+        const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
+        const copyApiKeyBtn = document.getElementById('copy-api-key-btn');
+        if (clearApiKeyBtn) clearApiKeyBtn.style.display = 'none';
+        if (copyApiKeyBtn) copyApiKeyBtn.style.display = 'none';
+        // Prevent further UI logic from running
         return;
       }
     }
   } catch (err) {
-    // Ignore errors
+    // Ignore errors, fall through to normal logic
   }
+
+  // === END DEV MODE UI LOGIC ===
 
   // Get references to elements
   const apiKeyInput = document.getElementById('api-key-input');
-  const keyStatus = document.getElementById('key-status');
-  // const devModeInfo = document.getElementById('dev-mode-info'); // REMOVE
-
-  // Consolidate dev mode info and key status
-  const isDev = await isDevelopmentMode();
-  // REMOVE devModeInfo logic
-  if (isDev) {
-    if (keyStatus) {
-      keyStatus.style.display = '';
-    }
-  } else {
-    if (keyStatus) keyStatus.style.display = '';
-  }
-
-  console.log('Messages area:', messagesArea);
-  console.log('Settings panel:', settingsPanel);
-  console.log('Is development mode:', isDevelopmentMode());
-
-  if (!messagesArea || !settingsPanel) {
-    console.error('Required elements not found');
-    return;
-  }
-
-  // Hide messages and show settings panel
-  // messagesArea.style.display = 'none'; // This line is now handled by the toggle logic
-  // settingsPanel.style.display = 'block'; // This line is now handled by the toggle logic
-
-  console.log('Settings panel display style:', settingsPanel.style.display);
-
-  // Show/hide development mode info
-  // const devModeInfo = document.getElementById('dev-mode-info'); // This line is now handled by the consolidation
-  // if (devModeInfo) { // This line is now handled by the consolidation
-  //   devModeInfo.style.display = isDevelopmentMode() ? 'block' : 'none'; // This line is now handled by the consolidation
-  //   console.log('Dev mode info display:', devModeInfo.style.display); // This line is now handled by the consolidation
-  // }
-
-  // Show settings fields in development mode for testing
+  // Show settings fields
   const settingsFields = document.getElementById('settings-fields');
   if (settingsFields) {
     settingsFields.style.display = 'block';
-    console.log('Settings fields display:', settingsFields.style.display);
   }
 
   loadCurrentSettings();
-  console.log('Settings panel opened successfully');
-
   // Set up settings panel listeners
   setupSettingsPanelListeners();
-
   // Update UI to show/hide clear button based on current input
-  // Use setTimeout to ensure loadCurrentSettings has finished setting the input value
   setTimeout(() => {
     updateSettingsPanelUI();
   }, 100);
-
   // Add Gemini API Status link if not already present
   if (settingsPanel && !document.getElementById('gemini-status-link')) {
     const statusLink = document.createElement('div');
@@ -548,7 +517,6 @@ async function openSettings() {
     `;
     settingsPanel.appendChild(statusLink);
   }
-
   // After loading settings, focus API key input if not in dev mode and input is empty
   if (apiKeyInput && !apiKeyInput.classList.contains('dev-masked')) {
     setTimeout(() => {
@@ -561,13 +529,6 @@ async function openSettings() {
         apiKeyInput.focus();
         apiKeyInput.click();
         apiKeyInput.select();
-        console.log('Focus set on API key input');
-      } else {
-        console.log('Could not focus API key input:', {
-          element: !!apiKeyInput,
-          disabled: apiKeyInput ? apiKeyInput.disabled : 'no element',
-          devMasked: apiKeyInput ? apiKeyInput.classList.contains('dev-masked') : 'no element',
-        });
       }
     }, 100);
   }
@@ -605,42 +566,6 @@ async function loadCurrentSettings() {
   const currentModel = StorageManager.getModel();
   const apiKeyInput = document.getElementById('api-key-input');
   const keyStatus = document.getElementById('key-status');
-
-  // Always check backend for development mode support
-  let devModeAvailable = false;
-  let devKeyData = null;
-  let encryptedDevKey = null;
-
-  try {
-    // First try to get encrypted development key
-    const encryptedResponse = await fetch('/api/chat/encrypted-development-key');
-    if (encryptedResponse.ok) {
-      const encryptedData = await encryptedResponse.json();
-      if (encryptedData.success && encryptedData.encrypted_key) {
-        devModeAvailable = true;
-        encryptedDevKey = encryptedData.encrypted_key;
-        devKeyData = { isDev: true, masked_key: encryptedData.masked_key || '' };
-      }
-    }
-
-    // Fallback to regular development key endpoint
-    if (!devModeAvailable) {
-      const response = await fetch('/api/chat/development-key');
-      if (response.ok) {
-        const data = await response.json();
-        if (data.success) {
-          devModeAvailable = true;
-          devKeyData = data;
-        }
-      }
-    }
-  } catch (err) {
-    devModeAvailable = false;
-    devKeyData = null;
-    encryptedDevKey = null;
-  }
-
-  // Only handle sessionStorage and memory
   const sessionRadio = document.querySelector(
     'input[name="storage-method"][value="sessionStorage"]',
   );
@@ -661,12 +586,9 @@ async function loadCurrentSettings() {
     // Always reset both radios first
     sessionRadio.checked = false;
     memoryRadio.checked = false;
-
-    // Also reset the CSS classes
     document
       .querySelectorAll('.storage-options .radio-option')
       .forEach((o) => o.classList.remove('selected'));
-
     sessionRadio.checked = true;
     sessionRadio.closest('.radio-option').classList.add('selected');
     apiKeyInput.value = '';
@@ -692,109 +614,42 @@ async function loadCurrentSettings() {
   }
   // --- FIX END ---
 
-  if (devModeAvailable && devKeyData) {
-    const manualStorageMethod = sessionStorage.getItem('gemini_api_key_method');
-    const hasManualKey = sessionStorage.getItem('gemini_api_key');
-
-    // Always clear all gemini_api* sessionStorage items in dev mode
-    Object.keys(sessionStorage).forEach((key) => {
-      if (key.startsWith('gemini_api')) {
-        sessionStorage.removeItem(key);
-      }
-    });
-    sessionStorage.removeItem('encrypted_dev_key');
-
-    if (manualStorageMethod && hasManualKey) {
-      // User has manually set up storage, use normal mode even in dev
-      console.log('Using normal mode for testing despite dev mode being available');
-      // Don't set dev-masked class, let normal mode handle it
-    } else {
-      // Use dev mode UI
-      if (devKeyData.masked_key) {
-        apiKeyInput.value = devKeyData.masked_key;
-        apiKeyInput.placeholder = '';
-      } else {
-        apiKeyInput.value = '';
-        apiKeyInput.placeholder = 'Missing managed API key';
-        if (keyStatus) {
-          showKeyStatus(
-            'error',
-            'No development API key found. Please set GEMINI_API_KEY_DEV in your .env file.',
-          );
-        }
-      }
-      apiKeyInput.type = 'text';
-      apiKeyInput.classList.add('dev-masked');
-      apiKeyInput.disabled = true;
-      //apiKeyInput.placeholder = devKeyData.masked_key || 'API key managed by server';
-      if (storageSection) storageSection.style.display = 'none';
-      if (keyStatus) {
-        showKeyStatus(
-          'success',
-          'Development Mode: API key is automatically managed by the server and is valid. No settings needed.',
-        );
-      }
-      // Hide preview (eye) button in dev mode
-      const toggleBtn = document.getElementById('toggle-api-key');
-      if (toggleBtn) {
-        toggleBtn.style.display = 'none';
-      }
-      // Remove any dev key from window/global
-      window.devApiKey = undefined;
-      // Clear all gemini_api_key* keys from sessionStorage in dev mode
-      Object.keys(sessionStorage).forEach((key) => {
-        if (key.startsWith('gemini_api')) {
-          sessionStorage.removeItem(key);
-        }
-      });
-    }
-    setModelSelection(currentModel);
-    updateUsageInfo(currentModel);
-    return;
+  // Only handle sessionStorage and memory (no dev mode logic here)
+  const storedMethod = sessionStorage.getItem('gemini_api_key_method');
+  sessionRadio.checked = false;
+  memoryRadio.checked = false;
+  document
+    .querySelectorAll('.storage-options .radio-option')
+    .forEach((o) => o.classList.remove('selected'));
+  if (storedMethod === 'sessionStorage') {
+    sessionRadio.checked = true;
+    sessionRadio.closest('.radio-option').classList.add('selected');
+  } else if (storedMethod === 'memory') {
+    memoryRadio.checked = true;
+    memoryRadio.closest('.radio-option').classList.add('selected');
   } else {
-    // If not in dev mode, sync storage method with sessionStorage
-    const storedMethod = sessionStorage.getItem('gemini_api_key_method');
-
-    // Always reset both radios first
-    sessionRadio.checked = false;
-    memoryRadio.checked = false;
-
-    // Also reset the CSS classes
-    document
-      .querySelectorAll('.storage-options .radio-option')
-      .forEach((o) => o.classList.remove('selected'));
-
-    if (storedMethod === 'sessionStorage') {
-      sessionRadio.checked = true;
-      sessionRadio.closest('.radio-option').classList.add('selected');
-    } else if (storedMethod === 'memory') {
-      memoryRadio.checked = true;
-      memoryRadio.closest('.radio-option').classList.add('selected');
-    } else {
-      // No stored method, set to default (sessionStorage) and save it
-      sessionRadio.checked = true;
-      sessionRadio.closest('.radio-option').classList.add('selected');
-      sessionStorage.setItem('gemini_api_key_method', 'sessionStorage');
-    }
-    apiKeyInput.value = currentKey || '';
-    apiKeyInput.type = 'password';
-    apiKeyInput.classList.remove('dev-masked');
-    apiKeyInput.disabled = false;
-    apiKeyInput.placeholder = 'Enter your API key';
-    if (storageSection) storageSection.style.display = '';
-    const toggleBtn = document.getElementById('toggle-api-key');
-    if (toggleBtn) {
-      toggleBtn.style.display = 'flex';
-      toggleBtn.disabled = false;
-      toggleBtn.style.opacity = '1';
-    }
-    updateStorageOptionsUI('none');
-    if (keyStatus) {
-      clearKeyStatus();
-    }
-    setModelSelection(currentModel);
-    updateUsageInfo(currentModel);
+    sessionRadio.checked = true;
+    sessionRadio.closest('.radio-option').classList.add('selected');
+    sessionStorage.setItem('gemini_api_key_method', 'sessionStorage');
   }
+  apiKeyInput.value = currentKey || '';
+  apiKeyInput.type = 'password';
+  apiKeyInput.classList.remove('dev-masked');
+  apiKeyInput.disabled = false;
+  apiKeyInput.placeholder = 'Enter your API key';
+  if (storageSection) storageSection.style.display = '';
+  const toggleBtn = document.getElementById('toggle-api-key');
+  if (toggleBtn) {
+    toggleBtn.style.display = 'flex';
+    toggleBtn.disabled = false;
+    toggleBtn.style.opacity = '1';
+  }
+  updateStorageOptionsUI('none');
+  if (keyStatus) {
+    clearKeyStatus();
+  }
+  setModelSelection(currentModel);
+  updateUsageInfo(currentModel);
 }
 
 async function validateAndSaveKey() {
