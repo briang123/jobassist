@@ -21,9 +21,16 @@ class AIChatService:
                 self.client = genai.Client(api_key=self.dev_api_key)
 
     def get_api_key_for_request(self, user_api_key: str = None) -> str:
-        """Get API key for request - development key takes precedence"""
-        if self.dev_api_key:
+        """Get API key for request - development key takes precedence if available"""
+        print(f"DEBUG: dev_api_key exists: {bool(self.dev_api_key)}")
+        print(f"DEBUG: dev_api_key length: {len(self.dev_api_key) if self.dev_api_key else 0}")
+        print(f"DEBUG: user_api_key exists: {bool(user_api_key)}")
+        print(f"DEBUG: user_api_key length: {len(user_api_key) if user_api_key else 0}")
+        
+        if self.dev_api_key and self.dev_api_key.strip():
+            print(f"DEBUG: Using dev_api_key: {self.dev_api_key[:10]}...")
             return self.dev_api_key
+        print(f"DEBUG: Using user_api_key: {user_api_key[:10] if user_api_key else 'None'}...")
         return user_api_key
 
     def send_message(self, message: str, user_context: Optional[Dict] = None, user_api_key: str = None) -> Dict:

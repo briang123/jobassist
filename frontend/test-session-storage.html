@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Session Storage Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        padding: 20px;
+      }
+      .test-section {
+        margin: 20px 0;
+        padding: 15px;
+        border: 1px solid #ccc;
+      }
+      .success {
+        color: green;
+      }
+      .error {
+        color: red;
+      }
+      .info {
+        color: blue;
+      }
+      button {
+        margin: 5px;
+        padding: 10px;
+      }
+      pre {
+        background: #f5f5f5;
+        padding: 10px;
+        overflow-x: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Session Storage Test</h1>
+
+    <div class="test-section">
+      <h3>Test Session Storage</h3>
+      <button onclick="testSessionStorage()">Test Session Storage</button>
+      <button onclick="clearSessionStorage()">Clear Session Storage</button>
+      <button onclick="showSessionStorage()">Show Session Storage</button>
+      <div id="results"></div>
+    </div>
+
+    <script src="/frontend/js/encryption.js"></script>
+    <script>
+      async function testSessionStorage() {
+        const results = document.getElementById('results');
+        results.innerHTML = '<p class="info">Testing session storage...</p>';
+
+        try {
+          // Initialize encryption service
+          await window.EncryptionService.initialize();
+
+          // Test API key
+          const testKey = 'AIzaSyTestKey123456789';
+
+          // Save to session storage
+          await window.StorageManager.saveApiKey(testKey, 'sessionStorage');
+
+          // Check if it's in session storage
+          const storedKey = sessionStorage.getItem('gemini_api_key');
+          const isValid = sessionStorage.getItem('gemini_api_key_valid');
+          const method = sessionStorage.getItem('gemini_api_key_method');
+
+          results.innerHTML = `
+                    <h4 class="success">Session Storage Test Results:</h4>
+                    <pre>
+Stored Key: ${storedKey ? storedKey.substring(0, 20) + '...' : 'null'}
+Is Valid: ${isValid}
+Method: ${method}
+                    </pre>
+                `;
+
+          // Test retrieval
+          const retrievedKey = await window.StorageManager.getApiKey();
+
+          if (retrievedKey === testKey) {
+            results.innerHTML += '<p class="success">✅ Session storage test passed!</p>';
+          } else {
+            results.innerHTML += '<p class="error">❌ Session storage test failed!</p>';
+          }
+        } catch (error) {
+          results.innerHTML = `<p class="error">❌ Test failed: ${error.message}</p>`;
+        }
+      }
+
+      function clearSessionStorage() {
+        sessionStorage.removeItem('gemini_api_key');
+        sessionStorage.removeItem('gemini_api_key_valid');
+        sessionStorage.removeItem('gemini_api_key_method');
+        sessionStorage.removeItem('gemini_api_key_timestamp');
+        document.getElementById('results').innerHTML =
+          '<p class="info">Session storage cleared</p>';
+      }
+
+      function showSessionStorage() {
+        const results = document.getElementById('results');
+        const items = {
+          gemini_api_key: sessionStorage.getItem('gemini_api_key'),
+          gemini_api_key_valid: sessionStorage.getItem('gemini_api_key_valid'),
+          gemini_api_key_method: sessionStorage.getItem('gemini_api_key_method'),
+          gemini_api_key_timestamp: sessionStorage.getItem('gemini_api_key_timestamp'),
+        };
+
+        results.innerHTML = `
+                <h4>Current Session Storage:</h4>
+                <pre>${JSON.stringify(items, null, 2)}</pre>
+            `;
+      }
+    </script>
+  </body>
+</html>

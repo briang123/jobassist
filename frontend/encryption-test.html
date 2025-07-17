@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Encryption Test Page</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <link
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        background-color: #f8f9fa;
+        padding: 20px;
+      }
+      .test-container {
+        max-width: 800px;
+        margin: 0 auto;
+        background: white;
+        border-radius: 10px;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+        padding: 30px;
+      }
+      .test-section {
+        margin-bottom: 30px;
+        padding: 20px;
+        border: 1px solid #dee2e6;
+        border-radius: 8px;
+        background-color: #f8f9fa;
+      }
+      .test-button {
+        margin: 5px;
+        min-width: 150px;
+      }
+      .console-output {
+        background-color: #1e1e1e;
+        color: #d4d4d4;
+        padding: 15px;
+        border-radius: 5px;
+        font-family: 'Courier New', monospace;
+        font-size: 12px;
+        max-height: 400px;
+        overflow-y: auto;
+        white-space: pre-wrap;
+      }
+      .status-indicator {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        margin-right: 8px;
+      }
+      .status-success {
+        background-color: #28a745;
+      }
+      .status-error {
+        background-color: #dc3545;
+      }
+      .status-warning {
+        background-color: #ffc107;
+      }
+      .status-info {
+        background-color: #17a2b8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="test-container">
+      <h1 class="text-center mb-4">
+        <i class="fas fa-shield-alt text-primary"></i>
+        Encryption Test Page
+      </h1>
+
+      <div class="alert alert-info">
+        <i class="fas fa-info-circle"></i>
+        This page tests the encryption functionality for API keys. Open your browser's Developer
+        Console (F12) to see detailed test results.
+      </div>
+
+      <!-- Encryption Service Status -->
+      <div class="test-section">
+        <h3><i class="fas fa-cog"></i> Encryption Service Status</h3>
+        <div id="encryption-status">
+          <span class="status-indicator status-info"></span>
+          <span id="status-text">Initializing...</span>
+        </div>
+        <button class="btn btn-outline-secondary test-button" onclick="showEncryptionDetails()">
+          <i class="fas fa-info-circle"></i> Show Details
+        </button>
+      </div>
+
+      <!-- Basic Encryption Tests -->
+      <div class="test-section">
+        <h3><i class="fas fa-shield-alt"></i> Basic Encryption Tests</h3>
+        <p class="text-muted">Test basic encryption and decryption functionality</p>
+        <button class="btn btn-outline-primary test-button" onclick="testEncryptionInApp()">
+          <i class="fas fa-play"></i> Test Encryption
+        </button>
+        <button class="btn btn-outline-secondary test-button" onclick="testMultipleKeys()">
+          <i class="fas fa-list"></i> Test Multiple Keys
+        </button>
+      </div>
+
+      <!-- Two-Way Encryption Tests -->
+      <div class="test-section">
+        <h3><i class="fas fa-exchange-alt"></i> Two-Way Encryption Tests</h3>
+        <p class="text-muted">Test encryption and decryption between frontend and backend</p>
+        <button class="btn btn-outline-success test-button" onclick="testTwoWayEncryption()">
+          <i class="fas fa-sync"></i> Test Two-Way
+        </button>
+      </div>
+
+      <!-- Encrypted Storage Tests -->
+      <div class="test-section">
+        <h3><i class="fas fa-database"></i> Encrypted Storage Tests</h3>
+        <p class="text-muted">Test storing and retrieving encrypted API keys</p>
+        <button class="btn btn-outline-info test-button" onclick="testEncryptedStorage()">
+          <i class="fas fa-save"></i> Test Storage
+        </button>
+        <button class="btn btn-outline-warning test-button" onclick="clearTestData()">
+          <i class="fas fa-trash"></i> Clear Test Data
+        </button>
+      </div>
+
+      <!-- Console Output -->
+      <div class="test-section">
+        <h3><i class="fas fa-terminal"></i> Console Output</h3>
+        <div id="console-output" class="console-output">Ready to run tests...</div>
+        <button class="btn btn-outline-secondary btn-sm mt-2" onclick="clearConsole()">
+          <i class="fas fa-eraser"></i> Clear Console
+        </button>
+      </div>
+
+      <!-- Test Results Summary -->
+      <div class="test-section">
+        <h3><i class="fas fa-chart-bar"></i> Test Results</h3>
+        <div id="test-results">
+          <p class="text-muted">Run tests to see results here...</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="/frontend/js/encryption.js"></script>
+    <script src="/frontend/js/test-encryption.js"></script>
+    <script>
+      // Override console.log to capture output
+      const originalConsoleLog = console.log;
+      const originalConsoleError = console.error;
+      const consoleOutput = document.getElementById('console-output');
+
+      function addToConsole(message, type = 'log') {
+        const timestamp = new Date().toLocaleTimeString();
+        const prefix = type === 'error' ? '❌' : type === 'success' ? '✅' : 'ℹ️';
+        consoleOutput.textContent += `[${timestamp}] ${prefix} ${message}\n`;
+        consoleOutput.scrollTop = consoleOutput.scrollHeight;
+      }
+
+      console.log = function (...args) {
+        originalConsoleLog.apply(console, args);
+        addToConsole(args.join(' '));
+      };
+
+      console.error = function (...args) {
+        originalConsoleError.apply(console, args);
+        addToConsole(args.join(' '), 'error');
+      };
+
+      // Initialize encryption service
+      async function initializeEncryption() {
+        try {
+          const statusElement = document.getElementById('status-text');
+          const statusIndicator = document.querySelector('#encryption-status .status-indicator');
+
+          statusElement.textContent = 'Initializing encryption service...';
+          statusIndicator.className = 'status-indicator status-info';
+
+          const initialized = await window.EncryptionService.initialize();
+
+          if (initialized) {
+            statusElement.textContent = 'Encryption service ready';
+            statusIndicator.className = 'status-indicator status-success';
+            console.log('✅ Encryption service initialized successfully');
+          } else {
+            statusElement.textContent = 'Encryption service failed to initialize';
+            statusIndicator.className = 'status-indicator status-error';
+            console.error('❌ Encryption service initialization failed');
+          }
+        } catch (error) {
+          document.getElementById('status-text').textContent = 'Encryption service error';
+          document.querySelector('#encryption-status .status-indicator').className =
+            'status-indicator status-error';
+          console.error('❌ Encryption service error:', error);
+        }
+      }
+
+      // Clear console output
+      function clearConsole() {
+        consoleOutput.textContent = 'Console cleared...\n';
+      }
+
+      // Clear test data
+      function clearTestData() {
+        sessionStorage.removeItem('gemini_api_key');
+        sessionStorage.removeItem('gemini_api_key_valid');
+        sessionStorage.removeItem('gemini_api_key_method');
+        sessionStorage.removeItem('gemini_api_key_timestamp');
+        sessionStorage.removeItem('encrypted_dev_key');
+        console.log('🧹 Test data cleared from sessionStorage');
+      }
+
+      // Initialize when page loads
+      document.addEventListener('DOMContentLoaded', function () {
+        console.log('🔐 Encryption Test Page Loaded');
+        console.log('='.repeat(50));
+        initializeEncryption();
+      });
+    </script>
+  </body>
+</html>

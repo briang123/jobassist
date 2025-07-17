@@ -78,3 +78,5 @@ backend/.env.production
 
 # Windows
 Thumbs.db 
+
+encryption_secret.key

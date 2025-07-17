@@ -28,7 +28,6 @@ from pathlib import Path
 
 backend_dir = Path(__file__).parent
 
-load_dotenv(backend_dir / '.env.development', override=False)
 load_dotenv(backend_dir / '.env', override=False)
 
 def mask_api_key(key):
