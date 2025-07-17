@@ -440,7 +440,7 @@ async function openSettings() {
       if (data && data.isDev) {
         // Clear all gemini_api* sessionStorage items in dev mode
         Object.keys(sessionStorage).forEach((key) => {
-          if (key.startsWith('gemini_api')) {
+          if (key.startsWith('gemini_api_key')) {
             sessionStorage.removeItem(key);
           }
         });
@@ -1805,7 +1805,7 @@ document.addEventListener('DOMContentLoaded', async function () {
       const data = await response.json();
       if (data && data.isDev) {
         Object.keys(sessionStorage).forEach((key) => {
-          if (key.startsWith('gemini_api')) {
+          if (key.startsWith('gemini_api_key')) {
             sessionStorage.removeItem(key);
           }
         });
