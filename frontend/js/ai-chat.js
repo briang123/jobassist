@@ -438,13 +438,7 @@ async function openSettings() {
     if (response.ok) {
       const data = await response.json();
       if (data && data.isDev) {
-        // Clear all gemini_api* sessionStorage items in dev mode
-        Object.keys(sessionStorage).forEach((key) => {
-          if (key.startsWith('gemini_api_key')) {
-            sessionStorage.removeItem(key);
-          }
-        });
-        sessionStorage.removeItem('encrypted_dev_key');
+        clearDevApiKeys();
         // Set the masked key in the input
         const apiKeyInput = document.getElementById('api-key-input');
         const keyStatus = document.getElementById('key-status');
@@ -478,6 +472,8 @@ async function openSettings() {
         const copyApiKeyBtn = document.getElementById('copy-api-key-btn');
         if (clearApiKeyBtn) clearApiKeyBtn.style.display = 'none';
         if (copyApiKeyBtn) copyApiKeyBtn.style.display = 'none';
+        // Update usage info in dev mode
+        updateUsageInfo();
         // Prevent further UI logic from running
         return;
       }
@@ -1797,6 +1793,16 @@ window.sendMessage = sendMessage;
 window.quickAction = quickAction;
 window.toggleApiKeyVisibility = toggleApiKeyVisibility;
 
+// Utility: Remove all dev API keys from sessionStorage
+function clearDevApiKeys() {
+  Object.keys(sessionStorage).forEach((key) => {
+    if (key.startsWith('gemini_api_key')) {
+      sessionStorage.removeItem(key);
+    }
+  });
+  sessionStorage.removeItem('encrypted_dev_key');
+}
+
 document.addEventListener('DOMContentLoaded', async function () {
   // Clear dev keys on page load if in dev mode with a dev key
   try {
@@ -1804,12 +1810,7 @@ document.addEventListener('DOMContentLoaded', async function () {
     if (response.ok) {
       const data = await response.json();
       if (data && data.isDev) {
-        Object.keys(sessionStorage).forEach((key) => {
-          if (key.startsWith('gemini_api_key')) {
-            sessionStorage.removeItem(key);
-          }
-        });
-        sessionStorage.removeItem('encrypted_dev_key');
+        clearDevApiKeys();
       }
     }
   } catch (err) {
