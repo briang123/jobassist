@@ -909,8 +909,191 @@ function copyMessage(button) {
     });
 }
 
-// Function to create message with copy functionality
-function createMessage(content, type, timestamp) {
+// === Chat Retry & Model Fallback Manager ===
+const ChatRetryManager = (() => {
+  let lastUserMessage = null;
+  let lastErrorType = null;
+  let lastSendOptions = null;
+  let retryingModels = false;
+  let abortController = null;
+  let originalModel = null;
+  let tryingModels = false;
+  const AVAILABLE_MODELS = Object.keys(MODEL_INFO);
+
+  function trackUserMessage(message, options) {
+    lastUserMessage = message;
+    lastSendOptions = { ...options };
+    lastErrorType = null;
+    retryingModels = false;
+    abortController = null;
+    originalModel = StorageManager.getModel();
+    tryingModels = false;
+  }
+
+  function setErrorType(errorType) {
+    lastErrorType = errorType;
+  }
+
+  function showRetryButton(messageTextElem, opts = {}) {
+    const retryBtn = document.createElement('button');
+    retryBtn.className = 'retry-btn';
+    retryBtn.title = 'Retry';
+    retryBtn.style.border = 'none';
+    retryBtn.style.background = 'none';
+    retryBtn.style.padding = '0 4px';
+    retryBtn.style.marginLeft = '6px';
+    retryBtn.style.verticalAlign = 'middle';
+    retryBtn.innerHTML = opts.iconOnly
+      ? '<i class="fas fa-sync-alt" style="font-size: 14px;"></i>'
+      : '<i class="fas fa-sync-alt" style="font-size: 14px;"></i> Retry';
+    retryBtn.onclick = () => ChatRetryManager.retryLastMessage();
+    messageTextElem.appendChild(retryBtn);
+  }
+
+  function showTryOtherModelsButton(messageTextElem, opts = {}) {
+    const tryBtn = document.createElement('button');
+    tryBtn.className = 'try-models-btn';
+    tryBtn.title = 'Try other models';
+    tryBtn.style.border = 'none';
+    tryBtn.style.background = 'none';
+    tryBtn.style.padding = '0 4px';
+    tryBtn.style.marginLeft = '6px';
+    tryBtn.style.color = '#007bff';
+    tryBtn.style.fontSize = '12px';
+    tryBtn.style.verticalAlign = 'middle';
+    tryBtn.innerHTML = opts.withIcon
+      ? '<i class="fas fa-robot" style="font-size: 13px; margin-right: 3px;"></i>Try other models'
+      : 'Try other models';
+    tryBtn.onclick = () => ChatRetryManager.tryOtherModels();
+    messageTextElem.appendChild(tryBtn);
+  }
+
+  function showCancelButton() {
+    let loadingDiv = document.getElementById('loading-message');
+    if (!loadingDiv) return;
+    let cancelBtn = document.createElement('button');
+    cancelBtn.className = 'cancel-btn';
+    cancelBtn.title = 'Cancel';
+    cancelBtn.style.border = 'none';
+    cancelBtn.style.background = 'none';
+    cancelBtn.style.padding = '0 4px';
+    cancelBtn.style.marginLeft = '6px';
+    cancelBtn.innerHTML = '<i class="fas fa-times" style="font-size: 14px; color: #dc3545;"></i>';
+    cancelBtn.onclick = () => ChatRetryManager.cancelRequest();
+    // Place next to spinner
+    let spinner = loadingDiv.querySelector('.fa-spinner');
+    if (spinner) spinner.parentElement.appendChild(cancelBtn);
+    else loadingDiv.appendChild(cancelBtn);
+  }
+
+  function setAbortController(controller) {
+    abortController = controller;
+  }
+
+  function cancelRequest() {
+    if (abortController) abortController.abort();
+    hideLoadingIndicator();
+    tryingModels = false;
+    retryingModels = false;
+    // Revert model selection UI if we were trying models
+    if (originalModel) {
+      StorageManager.setModel(originalModel);
+      updateModelUsageBadge();
+      updateSettingsPanelUI();
+    }
+    addMessage('Request canceled.', 'error');
+  }
+
+  function retryLastMessage() {
+    if (!lastUserMessage) return;
+    if (retryingModels) return;
+    retryingModels = false;
+    // Remove last error message (for cleaner UI)
+    const messagesContainer = document.getElementById('chat-messages');
+    if (
+      messagesContainer.lastChild &&
+      messagesContainer.lastChild.classList.contains('error-message')
+    ) {
+      messagesContainer.removeChild(messagesContainer.lastChild);
+    }
+    sendMessage({ message: lastUserMessage, silent: true });
+    setTimeout(() => {
+      if (lastErrorType) {
+        addMessage('Still having trouble? ', 'error', { showTryOtherModels: true });
+      }
+    }, 1000);
+  }
+
+  async function tryOtherModels() {
+    if (!lastUserMessage) return;
+    tryingModels = true;
+    let errorType = lastErrorType;
+    for (const model of AVAILABLE_MODELS) {
+      if (model === originalModel) continue;
+      // Remove last error message (for cleaner UI)
+      const messagesContainer = document.getElementById('chat-messages');
+      if (
+        messagesContainer.lastChild &&
+        messagesContainer.lastChild.classList.contains('error-message')
+      ) {
+        messagesContainer.removeChild(messagesContainer.lastChild);
+      }
+      // Update model selection UI
+      StorageManager.setModel(model);
+      updateModelUsageBadge();
+      updateSettingsPanelUI();
+      await sendMessage({ message: lastUserMessage, model, silent: true, tryingModel: true });
+      // If error type changed or cleared, or if rate limited, stop
+      if (!lastErrorType || lastErrorType !== errorType || isRateLimitError(lastErrorType)) {
+        tryingModels = false;
+        return;
+      }
+    }
+    // If all models failed
+    addMessage('All models are currently unavailable. Please try again later.', 'error');
+    // Revert model selection UI
+    StorageManager.setModel(originalModel);
+    updateModelUsageBadge();
+    updateSettingsPanelUI();
+    tryingModels = false;
+  }
+
+  function isRateLimitError(errorMsg) {
+    if (!errorMsg) return false;
+    const msg = errorMsg.toLowerCase();
+    return msg.includes('rate limit') || msg.includes('quota') || msg.includes('429');
+  }
+
+  function onModelSuccess(model) {
+    // Set model as selected in UI
+    StorageManager.setModel(model);
+    updateModelUsageBadge();
+    updateSettingsPanelUI();
+    originalModel = model;
+    tryingModels = false;
+    retryingModels = false;
+  }
+
+  return {
+    trackUserMessage,
+    setErrorType,
+    showRetryButton,
+    showTryOtherModelsButton,
+    showCancelButton,
+    setAbortController,
+    cancelRequest,
+    retryLastMessage,
+    tryOtherModels,
+    onModelSuccess,
+    isRateLimitError,
+  };
+})();
+
+// File Attachment Functionality
+let attachedFile = null;
+
+// Re-add createMessage for use in addMessage
+function createMessage(content, type, timestamp, opts = {}) {
   const messageDiv = document.createElement('div');
   messageDiv.className = `message ${type}`;
 
@@ -921,10 +1104,54 @@ function createMessage(content, type, timestamp) {
   messageText.className = 'message-text';
   messageText.textContent = content;
 
-  // Add error styling for error messages
+  // Add error styling and retry/try-other-models/delete buttons for error messages
   if (type === 'error') {
     messageDiv.classList.add('error-message');
-    messageText.innerHTML = `<i class="fas fa-exclamation-triangle" style="color: #dc3545; margin-right: 8px;"></i>${content}`;
+    messageText.innerHTML = `<i class=\"fas fa-exclamation-triangle\" style=\"color: #dc3545; margin-right: 8px;\"></i>${content}`;
+    ChatRetryManager.showRetryButton(messageText, { iconOnly: true });
+    if (opts && opts.showTryOtherModels !== false) {
+      ChatRetryManager.showTryOtherModelsButton(messageText, { withIcon: true });
+    }
+    const deleteBtn = document.createElement('button');
+    deleteBtn.className = 'delete-error-btn';
+    deleteBtn.title = 'Delete this error message';
+    deleteBtn.style.border = 'none';
+    deleteBtn.style.background = 'none';
+    deleteBtn.style.padding = '0 4px';
+    deleteBtn.style.marginLeft = '6px';
+    deleteBtn.style.verticalAlign = 'middle';
+    deleteBtn.innerHTML = '<i class="fas fa-trash" style="font-size: 14px; color: #888;"></i>';
+    deleteBtn.onclick = (e) => {
+      e.stopPropagation();
+      messageDiv.remove();
+    };
+    messageText.appendChild(deleteBtn);
+  }
+
+  // Add reuse icon for user messages
+  if (type === 'user') {
+    messageDiv.style.position = 'relative'; // Enable absolute positioning for icon
+    const reuseBtn = document.createElement('button');
+    reuseBtn.className = 'reuse-user-btn';
+    reuseBtn.title = 'Reuse this message';
+    reuseBtn.style.position = 'absolute';
+    reuseBtn.style.top = '4px';
+    reuseBtn.style.right = '8px';
+    reuseBtn.style.border = 'none';
+    reuseBtn.style.background = 'none';
+    reuseBtn.style.padding = '0';
+    reuseBtn.style.margin = '0';
+    reuseBtn.style.zIndex = '2';
+    reuseBtn.innerHTML =
+      '<i class="fas fa-arrow-up" style="font-size: 13px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.25);"></i>';
+    reuseBtn.onclick = (e) => {
+      e.stopPropagation();
+      const chatInput = document.getElementById('chat-input');
+      const sendBtn = document.getElementById('send-btn');
+      if (chatInput) chatInput.value = content;
+      if (sendBtn) sendBtn.focus();
+    };
+    messageDiv.appendChild(reuseBtn);
   }
 
   messageContent.appendChild(messageText);
@@ -938,7 +1165,7 @@ function createMessage(content, type, timestamp) {
     copyBtn.className = 'copy-btn';
     copyBtn.onclick = () => copyMessage(copyBtn);
     copyBtn.title = 'Copy to clipboard';
-    copyBtn.innerHTML = '<i class="fas fa-copy" style="font-size: 8px;"></i>';
+    copyBtn.innerHTML = '<i class=\"fas fa-copy\" style=\"font-size: 8px;\"></i>';
 
     messageActions.appendChild(copyBtn);
     messageContent.appendChild(messageActions);
@@ -953,9 +1180,6 @@ function createMessage(content, type, timestamp) {
 
   return messageDiv;
 }
-
-// File Attachment Functionality
-let attachedFile = null;
 
 function toggleFileInput() {
   document.getElementById('file-input').click();
@@ -1006,10 +1230,10 @@ function removeFile() {
 }
 
 // Chat functionality
-function addMessage(content, type) {
+function addMessage(content, type, opts) {
   const messagesContainer = document.getElementById('chat-messages');
   const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const messageElement = createMessage(content, type, timestamp);
+  const messageElement = createMessage(content, type, timestamp, opts);
   messagesContainer.appendChild(messageElement);
   messagesContainer.scrollTop = messagesContainer.scrollHeight;
 }
@@ -1019,15 +1243,23 @@ function showLoadingIndicator() {
   const loadingDiv = document.createElement('div');
   loadingDiv.className = 'message assistant';
   loadingDiv.id = 'loading-message';
+  // Bubble matches normal message size, spinner/text/cancel are inline
   loadingDiv.innerHTML = `
-    <div class="message-content">
-      <div class="message-text">
-        <i class="fas fa-spinner fa-spin"></i> Thinking...
+    <div class="message-content" style="display: flex; align-items: center; min-height: 36px; padding: 6px 12px;">
+      <div class="message-text" style="display: flex; align-items: center; gap: 8px; font-size: 15px;">
+        <i class="fas fa-spinner fa-spin" style="font-size: 15px;"></i>
+        <span>Thinking...</span>
+        <button class="cancel-btn" title="Cancel" style="border: none; background: none; padding: 0 4px; margin-left: 6px; vertical-align: middle;">
+          <i class="fas fa-times" style="font-size: 16px; color: #dc3545;"></i>
+        </button>
       </div>
     </div>
   `;
   messagesContainer.appendChild(loadingDiv);
   messagesContainer.scrollTop = messagesContainer.scrollHeight;
+  // Attach cancel handler
+  const cancelBtn = loadingDiv.querySelector('.cancel-btn');
+  if (cancelBtn) cancelBtn.onclick = () => ChatRetryManager.cancelRequest();
 }
 
 function hideLoadingIndicator() {
@@ -1037,7 +1269,7 @@ function hideLoadingIndicator() {
   }
 }
 
-async function sendMessage() {
+async function sendMessage(options = {}) {
   // Immediately close settings and show chat thread
   const settingsPanel = document.getElementById('chat-settings-panel');
   const messagesArea = document.getElementById('chat-messages');
@@ -1045,23 +1277,34 @@ async function sendMessage() {
     settingsPanel.style.display = 'none';
     messagesArea.style.display = 'block';
   }
-  const message = document.getElementById('chat-input').value.trim();
+  const message = options.message || document.getElementById('chat-input').value.trim();
   if (!message) return;
 
+  // Track last user message and options
+  ChatRetryManager.trackUserMessage(message, options);
+
   // Add user message
-  addMessage(message, 'user');
+  if (!options.silent) addMessage(message, 'user');
 
   // Clear input
-  document.getElementById('chat-input').value = '';
+  if (!options.silent) document.getElementById('chat-input').value = '';
 
   // Show loading indicator
   showLoadingIndicator();
+
+  // Setup abort controller for cancellation
+  const abortController = new AbortController();
+  ChatRetryManager.setAbortController(abortController);
 
   try {
     // Prepare request data with encrypted API key if available
     let requestData = {
       message: message,
     };
+
+    // Use model override if provided
+    let model = options.model || StorageManager.getModel();
+    if (model) requestData.model = model;
 
     const apiKey = await StorageManager.getApiKey();
 
@@ -1083,6 +1326,7 @@ async function sendMessage() {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(requestData),
+      signal: abortController.signal,
     });
 
     const data = await response.json();
@@ -1091,25 +1335,28 @@ async function sendMessage() {
     if (data.success) {
       addMessage(data.response, 'assistant');
       // Track usage
-      const model = StorageManager.getModel();
+      model = model || StorageManager.getModel();
       UsageTracker.incrementUsage(model);
+      // If we were trying models, update UI to reflect this model as selected
+      if (options.tryingModel) {
+        ChatRetryManager.onModelSuccess(model);
+      }
     } else {
       const userFriendlyError = parseErrorMessage(data.error || 'Unknown error');
+      ChatRetryManager.setErrorType(data.error || 'Unknown error');
       addMessage(userFriendlyError, 'error');
     }
   } catch (error) {
     hideLoadingIndicator();
+    if (error.name === 'AbortError') {
+      // Request was canceled
+      return;
+    }
     console.error('Send message error:', error);
     const userFriendlyError = parseErrorMessage(error.message || error.toString());
+    ChatRetryManager.setErrorType(error.message || error.toString());
     addMessage(userFriendlyError, 'error');
   }
-  // After sending a message, close settings and show chat thread
-  // const settingsPanel = document.getElementById('chat-settings-panel'); // This line is now handled by the immediate close
-  // const messagesArea = document.getElementById('chat-messages'); // This line is now handled by the immediate close
-  // if (settingsPanel && messagesArea) { // This block is now handled by the immediate close
-  //   settingsPanel.style.display = 'none';
-  //   messagesArea.style.display = 'block';
-  // }
 }
 
 async function sendMessageWithFile() {
@@ -1177,6 +1424,57 @@ async function sendMessageWithFile() {
   // Clear input and remove file
   document.getElementById('chat-input').value = '';
   removeFile();
+}
+
+// Retry logic
+function retryLastMessage() {
+  if (!lastUserMessage) return;
+  // If already tried once, show try-other-models button next time
+  if (retryingModels) return;
+  retryingModels = false;
+  // Remove last error message (for cleaner UI)
+  const messagesContainer = document.getElementById('chat-messages');
+  if (
+    messagesContainer.lastChild &&
+    messagesContainer.lastChild.classList.contains('error-message')
+  ) {
+    messagesContainer.removeChild(messagesContainer.lastChild);
+  }
+  sendMessage({ message: lastUserMessage, silent: true });
+  // After retry, if it fails again, show try-other-models button
+  setTimeout(() => {
+    // If last error type is still set, show try-other-models button
+    if (lastErrorType) {
+      addMessage('Still having trouble? ', 'error', { showTryOtherModels: true });
+    }
+  }, 1000);
+}
+
+// Try other models logic
+async function tryOtherModels() {
+  if (!lastUserMessage) return;
+  retryingModels = true;
+  let originalModel = StorageManager.getModel();
+  let errorType = lastErrorType;
+  for (const model of AVAILABLE_MODELS) {
+    if (model === originalModel) continue;
+    // Remove last error message (for cleaner UI)
+    const messagesContainer = document.getElementById('chat-messages');
+    if (
+      messagesContainer.lastChild &&
+      messagesContainer.lastChild.classList.contains('error-message')
+    ) {
+      messagesContainer.removeChild(messagesContainer.lastChild);
+    }
+    await sendMessage({ message: lastUserMessage, model, silent: true });
+    // If error type changed or cleared, stop
+    if (!lastErrorType || lastErrorType !== errorType) {
+      return;
+    }
+  }
+  // If all models failed
+  addMessage('All models are currently unavailable. Please try again later.', 'error');
+  retryingModels = false;
 }
 
 // Quick Actions
@@ -1898,12 +2196,10 @@ document.addEventListener('DOMContentLoaded', async function () {
     messagesArea.children.length === 0 &&
     settingsPanel.style.display === 'none'
   ) {
-    const welcomeMessage = createMessage(
+    addMessage(
       "Hello! I'm your AI job application assistant. I can help you with resume reviews, cover letters, interview prep, and career advice. Click the settings gear to configure your API key.",
       'assistant',
-      new Date().toLocaleTimeString(),
     );
-    messagesArea.appendChild(welcomeMessage);
   }
   setupStorageMethodListeners();
   updateModelUsageBadge(); // Initial update
@@ -1919,6 +2215,12 @@ document.addEventListener('DOMContentLoaded', async function () {
       updateModelUsageBadge();
     });
   });
+
+  // At DOMContentLoaded or top-level, enable text selection globally for chat window
+  const chatMessages = document.getElementById('chat-messages');
+  if (chatMessages) {
+    chatMessages.style.userSelect = 'text';
+  }
 });
 
 /**
