@@ -1320,9 +1320,12 @@ function updateModelUsageBadge() {
   });
 
   badge.innerHTML = `
-    <select id="model-dropdown" class="model-dropdown" title="${modelInfo.description}">
-      ${optionsHtml}
-    </select>
+    <div class="model-dropdown-container">
+      <select id="model-dropdown" class="model-dropdown" title="${modelInfo.description}">
+        ${optionsHtml}
+      </select>
+    </div>
+    <div class="model-description">${modelInfo.description}</div>
   `;
   badge.style.display = 'flex';
 
@@ -1332,6 +1335,7 @@ function updateModelUsageBadge() {
     dropdown.addEventListener('change', function () {
       const selectedModel = this.value;
       StorageManager.setModel(selectedModel);
+      setModelSelection(selectedModel); // Update radio buttons in AI Settings panel
       updateModelUsageBadge(); // Refresh the dropdown
     });
   }
