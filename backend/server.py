@@ -29,6 +29,12 @@ import sys
 
 backend_dir = Path(__file__).parent
 
+# Set development environment variables if not already set
+if not os.getenv('FLASK_ENV'):
+    os.environ['FLASK_ENV'] = 'development'
+if not os.getenv('FORCE_MODE'):
+    os.environ['FORCE_MODE'] = 'development'
+
 # Decide which env file to load based on FLASK_ENV
 env = os.getenv('FLASK_ENV', 'development')
 if env == 'production':

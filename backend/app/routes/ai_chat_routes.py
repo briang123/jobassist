@@ -174,7 +174,7 @@ def get_development_key():
                     'isDev': True
                 })
             else:
-                return jsonify({'success': False, 'message': 'Development API key not configured'})
+                return jsonify({'success': False, 'message': 'Development API key not configured', 'isDev': True})
         else:
             return jsonify({'success': False, 'message': 'Not in development mode', 'isDev': False})
     except Exception as e:

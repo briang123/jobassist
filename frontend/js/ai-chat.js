@@ -387,8 +387,9 @@ const StorageManager = {
   },
 };
 
-// Global cache for development mode status
+// Global cache for development mode status and data
 let developmentModeCache = null;
+let developmentDataCache = null;
 
 // Development mode detection with caching
 async function isDevelopmentMode() {
@@ -405,6 +406,8 @@ async function isDevelopmentMode() {
       const data = await response.json();
       if (data.hasOwnProperty('isDev')) {
         backendIsDev = data.isDev;
+        // Cache the full response data for later use
+        developmentDataCache = data;
       }
     }
   } catch (err) {
@@ -421,6 +424,11 @@ async function isDevelopmentMode() {
   developmentModeCache = finalIsDev;
 
   return finalIsDev;
+}
+
+// Get cached development data
+function getDevelopmentData() {
+  return developmentDataCache;
 }
 
 // Initialize development mode
@@ -456,53 +464,50 @@ async function openSettings() {
   setDefaultModel();
 
   // === DEV MODE UI LOGIC (EXCLUSIVE, EARLY RETURN) ===
-  try {
-    const response = await fetch('/api/chat/development-key');
-    if (response.ok) {
-      const data = await response.json();
-      if (data && data.isDev) {
-        clearDevApiKeys();
-        // Set the masked key in the input
-        const apiKeyInput = document.getElementById('api-key-input');
-        const keyStatus = document.getElementById('key-status');
-        const storageSection = document.getElementById('storage-method-section');
-        if (apiKeyInput) {
-          if (data.masked_key) {
-            apiKeyInput.value = data.masked_key;
-            apiKeyInput.placeholder = '';
-          } else {
-            apiKeyInput.value = '';
-            apiKeyInput.placeholder = 'Missing managed API key';
-            if (keyStatus) {
-              showKeyStatus(
-                'error',
-                'No development API key found. Please set GEMINI_API_KEY_DEV in your .env file.',
-              );
-            }
+  const isDevMode = await isDevelopmentMode();
+  if (isDevMode) {
+    // Use cached development data for UI setup
+    const data = getDevelopmentData();
+    if (data) {
+      clearDevApiKeys();
+      // Set the masked key in the input
+      const apiKeyInput = document.getElementById('api-key-input');
+      const keyStatus = document.getElementById('key-status');
+      const storageSection = document.getElementById('storage-method-section');
+      if (apiKeyInput) {
+        if (data.masked_key) {
+          apiKeyInput.value = data.masked_key;
+          apiKeyInput.placeholder = '';
+        } else {
+          apiKeyInput.value = '';
+          apiKeyInput.placeholder = 'Missing managed API key';
+          if (keyStatus) {
+            showKeyStatus(
+              'error',
+              'No development API key found. Please set GEMINI_API_KEY_DEV in your .env file.',
+            );
           }
-          apiKeyInput.type = 'text';
-          apiKeyInput.classList.add('dev-masked');
-          apiKeyInput.disabled = true;
         }
-        if (storageSection) storageSection.style.display = 'none';
-        // Hide preview (eye) button in dev mode
-        const toggleBtn = document.getElementById('toggle-api-key');
-        if (toggleBtn) {
-          toggleBtn.style.display = 'none';
-        }
-        // Hide clear/copy buttons
-        const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
-        const copyApiKeyBtn = document.getElementById('copy-api-key-btn');
-        if (clearApiKeyBtn) clearApiKeyBtn.style.display = 'none';
-        if (copyApiKeyBtn) copyApiKeyBtn.style.display = 'none';
-        // Update usage info in dev mode
-        updateUsageInfo();
-        // Prevent further UI logic from running
-        return;
+        apiKeyInput.type = 'text';
+        apiKeyInput.classList.add('dev-masked');
+        apiKeyInput.disabled = true;
       }
+      if (storageSection) storageSection.style.display = 'none';
+      // Hide preview (eye) button in dev mode
+      const toggleBtn = document.getElementById('toggle-api-key');
+      if (toggleBtn) {
+        toggleBtn.style.display = 'none';
+      }
+      // Hide clear/copy buttons
+      const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
+      const copyApiKeyBtn = document.getElementById('copy-api-key-btn');
+      if (clearApiKeyBtn) clearApiKeyBtn.style.display = 'none';
+      if (copyApiKeyBtn) copyApiKeyBtn.style.display = 'none';
+      // Update usage info in dev mode
+      updateUsageInfo();
+      // Prevent further UI logic from running
+      return;
     }
-  } catch (err) {
-    // Ignore errors, fall through to normal logic
   }
 
   // === END DEV MODE UI LOGIC ===
@@ -2194,16 +2199,9 @@ function clearDevApiKeys() {
 
 document.addEventListener('DOMContentLoaded', async function () {
   // Clear dev keys on page load if in dev mode with a dev key
-  try {
-    const response = await fetch('/api/chat/development-key');
-    if (response.ok) {
-      const data = await response.json();
-      if (data && data.isDev) {
-        clearDevApiKeys();
-      }
-    }
-  } catch (err) {
-    // Ignore errors
+  const isDevMode = await isDevelopmentMode();
+  if (isDevMode) {
+    clearDevApiKeys();
   }
 
   // Initialize encryption service
