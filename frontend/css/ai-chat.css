@@ -1631,12 +1631,23 @@ main {
   color: #a0aec0;
 }
 
+/* Model header with right-aligned links */
+.model-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  width: 100%;
+}
+
+.model-header strong {
+  margin: 0;
+}
+
 /* Model info links styling */
 .radio-label a {
   font-size: 11px;
   color: #007bff;
   text-decoration: none;
-  margin-left: 8px;
   transition: text-decoration 0.2s ease;
 }
 
