@@ -2,37 +2,57 @@
 const MODEL_INFO = {
   'gemini-1.5-flash': {
     name: 'Gemini 1.5 Flash',
-    description: 'Fastest, 1M tokens, best for general use',
+    default: true,
+    description:
+      'Fastest, 1M tokens, best for general use (Fast resume reviews, cover letter help, quick career advice)',
     inputTokens: 1000000,
     outputTokens: 1000000,
     speed: 'Fastest',
     bestFor: 'General chat, quick responses, development',
+    url: 'https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-1.5-flash-002',
   },
   'gemini-1.5-pro': {
     name: 'Gemini 1.5 Pro',
+    default: false,
     description: 'Most capable, 2M tokens, complex reasoning',
     inputTokens: 2000000,
     outputTokens: 2000000,
     speed: 'Slower but more capable',
-    bestFor: 'Complex reasoning, detailed analysis',
+    bestFor:
+      'Complex reasoning, detailed analysis (Detailed resume analysis, complex interview prep, career strategy)',
+    url: 'https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-1.5-pro-002',
   },
   'gemini-1.0-pro': {
     name: 'Gemini 1.0 Pro',
+    default: false,
     description: 'Balanced, 30K tokens, moderate complexity',
-    inputTokens: 30000,
-    outputTokens: 30000,
+    inputTokens: 32000,
+    outputTokens: 32000,
     speed: 'Balanced performance',
-    bestFor: 'General tasks, moderate complexity',
-  },
-  'gemini-1.0-flash': {
-    name: 'Gemini 1.0 Flash',
-    description: 'Fast, 30K tokens, quick tasks',
-    inputTokens: 30000,
-    outputTokens: 30000,
-    speed: 'Fast responses',
-    bestFor: 'Quick tasks, simple queries',
+    bestFor:
+      'General tasks, moderate complexity (Balanced job search help, moderate complexity tasks)',
+    url: 'https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-pro',
   },
 };
+
+// Function to set the default model based on MODEL_INFO
+function setDefaultModel() {
+  const defaultModel = Object.keys(MODEL_INFO).find((key) => MODEL_INFO[key].default);
+  if (defaultModel) {
+    const defaultRadio = document.querySelector(`input[name="ai-model"][value="${defaultModel}"]`);
+    if (defaultRadio) {
+      defaultRadio.checked = true;
+      // Update visual selection state
+      document.querySelectorAll('.model-options .radio-option').forEach((option) => {
+        option.classList.remove('selected');
+      });
+      const selectedOption = defaultRadio.closest('.radio-option');
+      if (selectedOption) {
+        selectedOption.classList.add('selected');
+      }
+    }
+  }
+}
 
 // Chat Panel Draggable Functionality
 const ChatPanelDragger = {
@@ -212,7 +232,8 @@ const StorageManager = {
     let apiKey = null;
     let isValid = false;
     let storageMethod = 'sessionStorage';
-    let selectedModel = 'gemini-1.5-flash';
+    let selectedModel =
+      Object.keys(MODEL_INFO).find((key) => MODEL_INFO[key].default) || 'gemini-1.5-flash';
 
     return {
       setKey: function (key, method) {
@@ -368,7 +389,12 @@ const StorageManager = {
     if (sessionModel) {
       return sessionModel;
     }
-    return this.memoryStorage.getModel();
+    const memoryModel = this.memoryStorage.getModel();
+    if (memoryModel) {
+      return memoryModel;
+    }
+    // Return default model from MODEL_INFO
+    return Object.keys(MODEL_INFO).find((key) => MODEL_INFO[key].default) || 'gemini-1.5-flash';
   },
 };
 
@@ -431,6 +457,9 @@ async function openSettings() {
   // If closed, open it
   messagesArea.style.display = 'none';
   settingsPanel.style.display = 'block';
+
+  // Set default model based on MODEL_INFO
+  setDefaultModel();
 
   // === DEV MODE UI LOGIC (EXCLUSIVE, EARLY RETURN) ===
   try {
@@ -499,20 +528,7 @@ async function openSettings() {
   setTimeout(() => {
     updateSettingsPanelUI();
   }, 100);
-  // Add Gemini API Status link if not already present
-  if (settingsPanel && !document.getElementById('gemini-status-link')) {
-    const statusLink = document.createElement('div');
-    statusLink.id = 'gemini-status-link';
-    statusLink.style.marginTop = '24px';
-    statusLink.innerHTML = `
-      <hr style="margin: 16px 0;">
-      <div style="font-size: 13px; color: #888;">
-        <b>Having issues?</b><br>
-        Check <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer">Google AI Studio</a> or <a href="https://status.cloud.google.com/incident/zall" target="_blank" rel="noopener noreferrer">Gemini API Status</a> for service status and usage. Check out <a href="https://ai.google.dev/gemini-api/docs/rate-limits" target="_blank" rel="noopener noreferrer">Gemini API Rate Limits</a> for more information.
-      </div>
-    `;
-    settingsPanel.appendChild(statusLink);
-  }
+  // Help section is now part of the HTML, no need to add dynamically
   // After loading settings, focus API key input if not in dev mode and input is empty, enabled, and not masked
   if (
     apiKeyInput &&
@@ -1143,7 +1159,7 @@ function createMessage(content, type, timestamp, opts = {}) {
     reuseBtn.style.margin = '0';
     reuseBtn.style.zIndex = '2';
     reuseBtn.innerHTML =
-      '<i class="fas fa-arrow-up" style="font-size: 13px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.25);"></i>';
+      '<i class="fas fa-paper-plane" style="font-size: 10px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,0.25);"></i>';
     reuseBtn.onclick = (e) => {
       e.stopPropagation();
       const chatInput = document.getElementById('chat-input');
@@ -1306,6 +1322,12 @@ async function sendMessage(options = {}) {
     let model = options.model || StorageManager.getModel();
     if (model) requestData.model = model;
 
+    // Add shared context if provided
+    if (options.shared_context) {
+      requestData.shared_context = options.shared_context;
+      console.log('Including shared context in request:', options.shared_context);
+    }
+
     const apiKey = await StorageManager.getApiKey();
 
     if (window.EncryptionService && window.EncryptionService.isAvailable()) {
@@ -1345,6 +1367,17 @@ async function sendMessage(options = {}) {
       const userFriendlyError = parseErrorMessage(data.error || 'Unknown error');
       ChatRetryManager.setErrorType(data.error || 'Unknown error');
       addMessage(userFriendlyError, 'error');
+
+      // Show rate limit status if it's a rate limit error
+      if (
+        data.error &&
+        (data.error.includes('rate limit') ||
+          data.error.includes('quota') ||
+          data.error.includes('429') ||
+          data.error.includes('RESOURCE_EXHAUSTED'))
+      ) {
+        showRateLimitStatus(userFriendlyError, 8000);
+      }
     }
   } catch (error) {
     hideLoadingIndicator();
@@ -1356,6 +1389,17 @@ async function sendMessage(options = {}) {
     const userFriendlyError = parseErrorMessage(error.message || error.toString());
     ChatRetryManager.setErrorType(error.message || error.toString());
     addMessage(userFriendlyError, 'error');
+
+    // Show rate limit status if it's a rate limit error
+    if (
+      error.message &&
+      (error.message.includes('rate limit') ||
+        error.message.includes('quota') ||
+        error.message.includes('429') ||
+        error.message.includes('RESOURCE_EXHAUSTED'))
+    ) {
+      showRateLimitStatus(userFriendlyError, 8000);
+    }
   }
 }
 
@@ -1732,6 +1776,64 @@ function updateModelUsageBadge() {
   }
 }
 
+// === Rate Limit Status Indicator ===
+function showRateLimitStatus(message, duration = 5000) {
+  // Remove existing rate limit indicator
+  const existingIndicator = document.getElementById('rate-limit-indicator');
+  if (existingIndicator) {
+    existingIndicator.remove();
+  }
+
+  // Create rate limit indicator
+  const indicator = document.createElement('div');
+  indicator.id = 'rate-limit-indicator';
+  indicator.style.cssText = `
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #fff3cd;
+    color: #856404;
+    border: 1px solid #ffeaa7;
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: 14px;
+    z-index: 10000;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+    max-width: 300px;
+    word-wrap: break-word;
+  `;
+
+  // Add dark mode support
+  if (
+    document.documentElement.getAttribute('data-bs-theme') === 'dark' ||
+    document.documentElement.classList.contains('theme-dark')
+  ) {
+    indicator.style.background = '#2d3748';
+    indicator.style.color = '#e2e8f0';
+    indicator.style.borderColor = '#4a5568';
+  }
+
+  indicator.innerHTML = `
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <i class="fas fa-clock" style="color: #f39c12;"></i>
+      <span>${message}</span>
+      <button onclick="this.parentElement.parentElement.remove()" 
+              style="background: none; border: none; color: inherit; cursor: pointer; margin-left: 8px;">
+        <i class="fas fa-times"></i>
+      </button>
+    </div>
+  `;
+
+  document.body.appendChild(indicator);
+
+  // Auto-remove after duration
+  setTimeout(() => {
+    if (indicator.parentElement) {
+      indicator.remove();
+    }
+  }, duration);
+}
+
 // Patch into model/usage update flows
 const origUpdateUsageInfo = updateUsageInfo;
 updateUsageInfo = function (model) {
@@ -2024,13 +2126,57 @@ function toggleApiKeyVisibility(event) {
 // Parse error messages and make them user-friendly
 function parseErrorMessage(error) {
   // Handle API key errors
-  if (error.includes('API key not valid') || error.includes('API_KEY_INVALID')) {
+  if (
+    error.includes('API key not valid') ||
+    error.includes('API_KEY_INVALID') ||
+    error.includes('API key issue')
+  ) {
     return 'Your API key is not valid. Please check your API key in the settings and try again.';
   }
 
-  // Handle rate limiting
-  if (error.includes('rate limit') || error.includes('quota') || error.includes('429')) {
-    return 'You have reached the rate limit for API requests. Please wait a moment and try again.';
+  // Handle rate limiting with detailed information
+  if (
+    error.includes('rate limit') ||
+    error.includes('quota') ||
+    error.includes('429') ||
+    error.includes('RESOURCE_EXHAUSTED')
+  ) {
+    // Try to extract specific rate limit details
+    let rateLimitMessage = 'You have reached the rate limit for API requests. ';
+
+    // Check for specific quota information
+    if (error.includes('free_tier_requests') || error.includes('FreeTier')) {
+      // Check if it's a per-model quota limit
+      if (error.includes('quotaValue') && error.includes('model')) {
+        const quotaMatch = error.match(/"quotaValue":\s*"(\d+)"/);
+        const modelMatch = error.match(/"model":\s*"([^"]+)"/);
+        if (quotaMatch && modelMatch) {
+          const quota = quotaMatch[1];
+          const model = modelMatch[1];
+          rateLimitMessage += `You've hit the daily limit for ${model} (${quota} requests per day for this model). `;
+        } else {
+          rateLimitMessage += "You've hit the daily limit for this specific model. ";
+        }
+      } else {
+        rateLimitMessage += "You've hit the free tier daily limit (1500 requests per day). ";
+      }
+    }
+
+    // Try to extract retry delay
+    const retryMatch = error.match(/"retryDelay":\s*"(\d+)s"/);
+    if (retryMatch) {
+      const delay = retryMatch[1];
+      rateLimitMessage += `Please wait ${delay} seconds before trying again.`;
+    } else {
+      rateLimitMessage += 'Please wait a moment and try again.';
+    }
+
+    return rateLimitMessage;
+  }
+
+  // Handle API flakiness and retry errors
+  if (error.includes('Max retries exceeded') || error.includes('API error (attempt')) {
+    return 'The AI service is temporarily unavailable. Please try again in a moment.';
   }
 
   // Handle network errors
@@ -2251,3 +2397,475 @@ async function getDecryptedDevelopmentKey() {
 
 // Make function globally available
 window.getDecryptedDevelopmentKey = getDecryptedDevelopmentKey;
+
+// ================= AI Context Sharing Feature =================
+
+/**
+ * Handles rendering and state for the AI context sharing section in settings.
+ * - Renders a tree view of jobAppData (localStorage) with expand/collapse
+ * - Handles multi-select at any depth with parent/child selection logic
+ * - Shows live preview of resulting context object
+ * - Stores selected paths in sessionStorage
+ */
+const AIContextSharing = {
+  CONTEXT_KEY: 'ai_shared_context_paths',
+  TREE_ID: 'context-tree-container',
+  PREVIEW_ID: 'context-preview-container',
+  SECTION_ID: 'context-sharing-section',
+
+  // Get jobAppData from localStorage (parsed)
+  getJobAppData() {
+    try {
+      const data = localStorage.getItem('jobAppData');
+      return data ? JSON.parse(data) : {};
+    } catch (e) {
+      return {};
+    }
+  },
+
+  // Get selected paths from sessionStorage
+  getSelectedPaths() {
+    try {
+      const paths = sessionStorage.getItem(this.CONTEXT_KEY);
+      return paths ? JSON.parse(paths) : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  // Set selected paths in sessionStorage
+  setSelectedPaths(paths) {
+    sessionStorage.setItem(this.CONTEXT_KEY, JSON.stringify(paths));
+  },
+
+  // Check if a path is selected
+  isPathSelected(path) {
+    return this.getSelectedPaths().includes(path);
+  },
+
+  // Toggle selection of a path
+  togglePath(path) {
+    console.log('Toggling path:', path);
+    const selected = this.getSelectedPaths();
+    const idx = selected.indexOf(path);
+    if (idx === -1) {
+      selected.push(path);
+      console.log('Added path:', path);
+    } else {
+      selected.splice(idx, 1);
+      console.log('Removed path:', path);
+    }
+    this.setSelectedPaths(selected);
+    console.log('Current selected paths:', selected);
+    this.renderTree();
+    this.updatePreview();
+  },
+
+  // Get all child paths of a given path
+  getChildPaths(path, data) {
+    const paths = [];
+    const value = this.getValueAtPath(data, path);
+
+    if (Array.isArray(value)) {
+      value.forEach((item, index) => {
+        const childPath = path ? `${path}[${index}]` : `[${index}]`;
+        paths.push(childPath);
+        if (typeof item === 'object' && item !== null) {
+          paths.push(...this.getChildPaths(childPath, data));
+        }
+      });
+    } else if (typeof value === 'object' && value !== null) {
+      Object.keys(value).forEach((key) => {
+        const childPath = path ? `${path}.${key}` : key;
+        paths.push(childPath);
+        if (typeof value[key] === 'object' && value[key] !== null) {
+          paths.push(...this.getChildPaths(childPath, data));
+        }
+      });
+    }
+
+    return paths;
+  },
+
+  // Get value at a specific path
+  getValueAtPath(data, path) {
+    if (!path) return data;
+
+    const parts = path.split(/[\.\[\]]/).filter((p) => p !== '');
+    let current = data;
+
+    for (const part of parts) {
+      if (current && typeof current === 'object') {
+        current = current[part];
+      } else {
+        return undefined;
+      }
+    }
+
+    return current;
+  },
+
+  // Build context object from selected paths
+  buildContextObject() {
+    const data = this.getJobAppData();
+    const selectedPaths = this.getSelectedPaths();
+    const result = {};
+
+    selectedPaths.forEach((path) => {
+      const value = this.getValueAtPath(data, path);
+      if (value !== undefined) {
+        this.setValueAtPath(result, path, value);
+      }
+    });
+
+    return result;
+  },
+
+  // Set value at a specific path in the result object
+  setValueAtPath(result, path, value) {
+    if (!path) return;
+
+    const parts = path.split(/[\.\[\]]/).filter((p) => p !== '');
+    let current = result;
+
+    for (let i = 0; i < parts.length - 1; i++) {
+      const part = parts[i];
+      const nextPart = parts[i + 1];
+
+      if (!current[part]) {
+        // Check if next part is numeric (array index)
+        current[part] = !isNaN(nextPart) ? [] : {};
+      }
+
+      current = current[part];
+    }
+
+    const lastPart = parts[parts.length - 1];
+    current[lastPart] = value;
+  },
+
+  // Render a tree node
+  renderTreeNode(key, value, path = '', level = 0) {
+    const isSelected = this.isPathSelected(path);
+    const isExpandable = typeof value === 'object' && value !== null;
+    const indent = level * 20;
+
+    // Check for dark mode
+    const isDarkMode = this.isDarkMode();
+
+    const node = document.createElement('div');
+    node.className = 'tree-node';
+    node.style.marginLeft = `${indent}px`;
+    node.style.padding = '4px 0';
+    node.style.cursor = 'pointer';
+    node.style.userSelect = 'none';
+
+    const displayKey = key || (Array.isArray(value) ? 'Array' : 'Object');
+    const displayValue = this.getDisplayValue(value);
+
+    // Dark mode colors
+    const bgColor = isSelected ? (isDarkMode ? '#2d3748' : '#e3f2fd') : 'transparent';
+    const textColor = isDarkMode ? '#e2e8f0' : '#333';
+    const keyColor = isExpandable ? (isDarkMode ? '#60a5fa' : '#007bff') : textColor;
+    const valueColor = isDarkMode ? '#a0aec0' : '#666';
+    const borderColor = isDarkMode ? '#4a5568' : '#e9ecef';
+
+    node.innerHTML = `
+      <div class="tree-node-content ${isSelected ? 'selected' : ''}" 
+           style="display: flex; align-items: center; padding: 4px 8px; border-radius: 4px; transition: background-color 0.2s; background-color: ${bgColor}; border: 1px solid ${isSelected ? (isDarkMode ? '#60a5fa' : '#2196f3') : 'transparent'};">
+        ${isExpandable ? `<span class="tree-toggle" style="margin-right: 6px; font-family: monospace; color: ${keyColor};">${this.isExpanded(path) ? '▼' : '▶'}</span>` : '<span style="width: 18px; margin-right: 6px;"></span>'}
+        <span class="tree-key" style="font-weight: ${isExpandable ? 'bold' : 'normal'}; color: ${keyColor};">${displayKey}</span>
+        <span class="tree-value" style="margin-left: 8px; color: ${valueColor}; font-size: 12px;">${displayValue}</span>
+      </div>
+    `;
+
+    const content = node.querySelector('.tree-node-content');
+    content.onclick = (e) => {
+      e.stopPropagation();
+      this.togglePath(path);
+    };
+
+    const toggle = node.querySelector('.tree-toggle');
+    if (toggle) {
+      toggle.onclick = (e) => {
+        e.stopPropagation();
+        this.toggleExpanded(path);
+        this.renderTree();
+      };
+    }
+
+    return node;
+  },
+
+  // Get display value for a node
+  getDisplayValue(value) {
+    if (Array.isArray(value)) {
+      return `[${value.length} items]`;
+    } else if (typeof value === 'object' && value !== null) {
+      return `{${Object.keys(value).length} fields}`;
+    } else if (typeof value === 'string') {
+      return `"${value.length > 20 ? value.substring(0, 20) + '...' : value}"`;
+    } else {
+      return String(value);
+    }
+  },
+
+  // Check if a node is expanded
+  isExpanded(path) {
+    const expanded = sessionStorage.getItem('ai_context_expanded') || '[]';
+    try {
+      return JSON.parse(expanded).includes(path);
+    } catch (e) {
+      return false;
+    }
+  },
+
+  // Toggle expanded state
+  toggleExpanded(path) {
+    const expanded = sessionStorage.getItem('ai_context_expanded') || '[]';
+    let expandedPaths = [];
+    try {
+      expandedPaths = JSON.parse(expanded);
+    } catch (e) {
+      expandedPaths = [];
+    }
+
+    const idx = expandedPaths.indexOf(path);
+    if (idx === -1) {
+      expandedPaths.push(path);
+    } else {
+      expandedPaths.splice(idx, 1);
+    }
+
+    sessionStorage.setItem('ai_context_expanded', JSON.stringify(expandedPaths));
+  },
+
+  // Render the tree recursively
+  renderTreeRecursive(data, path = '', level = 0) {
+    const container = document.createElement('div');
+    container.className = 'tree-children';
+
+    if (Array.isArray(data)) {
+      data.forEach((item, index) => {
+        const childPath = path ? `${path}[${index}]` : `[${index}]`;
+        const node = this.renderTreeNode(index, item, childPath, level);
+        container.appendChild(node);
+
+        if (this.isExpanded(childPath) && typeof item === 'object' && item !== null) {
+          const children = this.renderTreeRecursive(item, childPath, level + 1);
+          container.appendChild(children);
+        }
+      });
+    } else if (typeof data === 'object' && data !== null) {
+      Object.keys(data).forEach((key) => {
+        const childPath = path ? `${path}.${key}` : key;
+        const node = this.renderTreeNode(key, data[key], childPath, level);
+        container.appendChild(node);
+
+        if (this.isExpanded(childPath) && typeof data[key] === 'object' && data[key] !== null) {
+          const children = this.renderTreeRecursive(data[key], childPath, level + 1);
+          container.appendChild(children);
+        }
+      });
+    }
+
+    return container;
+  },
+
+  // Render the entire tree
+  renderTree() {
+    const container = document.getElementById(this.TREE_ID);
+    if (!container) return;
+
+    // Check for dark mode
+    const isDarkMode = this.isDarkMode();
+
+    container.innerHTML = '';
+    const data = this.getJobAppData();
+
+    if (!data || Object.keys(data).length === 0) {
+      container.innerHTML = `<div style="color: ${isDarkMode ? '#a0aec0' : '#888'}; padding: 16px; text-align: center;">No app data found in localStorage.</div>`;
+      return;
+    }
+
+    // Update container styling for dark mode
+    container.style.backgroundColor = isDarkMode ? '#2d3748' : '#f8f9fa';
+    container.style.borderColor = isDarkMode ? '#4a5568' : '#e9ecef';
+    container.style.color = isDarkMode ? '#e2e8f0' : '#333';
+
+    const tree = this.renderTreeRecursive(data);
+    container.appendChild(tree);
+  },
+
+  // Update the live preview
+  updatePreview() {
+    const previewContainer = document.getElementById(this.PREVIEW_ID);
+    if (!previewContainer) return;
+
+    // Check for dark mode
+    const isDarkMode = this.isDarkMode();
+
+    const contextObject = this.buildContextObject();
+    const selectedPaths = this.getSelectedPaths();
+
+    if (selectedPaths.length === 0) {
+      previewContainer.innerHTML = `<div style="color: ${isDarkMode ? '#a0aec0' : '#888'}; font-style: italic;">No context selected</div>`;
+      return;
+    }
+
+    const previewBg = isDarkMode ? '#2d3748' : '#f8f9fa';
+    const previewBorder = isDarkMode ? '#4a5568' : '#e9ecef';
+    const previewText = isDarkMode ? '#e2e8f0' : '#333';
+    const titleColor = isDarkMode ? '#e2e8f0' : '#333';
+
+    previewContainer.innerHTML = `
+      <div style="margin-bottom: 8px; font-weight: bold; color: ${titleColor};">Selected Context Preview:</div>
+      <pre style="background: ${previewBg}; padding: 12px; border-radius: 4px; font-size: 12px; max-height: 200px; overflow-y: auto; border: 1px solid ${previewBorder}; color: ${previewText};">${JSON.stringify(contextObject, null, 2)}</pre>
+    `;
+  },
+
+  // Initialize the section
+  init() {
+    this.renderTree();
+    this.updatePreview();
+
+    // Add theme change listeners
+    this.setupThemeListeners();
+  },
+
+  // Setup theme change listeners
+  setupThemeListeners() {
+    // Listen for theme toggle events
+    const themeToggle = document.getElementById('themeToggleDesktop');
+    if (themeToggle) {
+      themeToggle.addEventListener('click', () => {
+        setTimeout(() => {
+          this.renderTree();
+          this.updatePreview();
+        }, 100); // Small delay to ensure theme has changed
+      });
+    }
+
+    // Listen for Bootstrap theme changes
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'data-bs-theme') {
+          setTimeout(() => {
+            this.renderTree();
+            this.updatePreview();
+          }, 100);
+        }
+      });
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-bs-theme'],
+    });
+  },
+
+  // Get current theme more accurately - following the app's theme system
+  getCurrentTheme() {
+    // Check Bootstrap theme attribute (set by ThemeManager)
+    const bootstrapTheme = document.documentElement.getAttribute('data-bs-theme');
+    if (bootstrapTheme === 'dark' || bootstrapTheme === 'light') {
+      return bootstrapTheme;
+    }
+
+    // Check for theme classes (set by ThemeManager)
+    if (document.documentElement.classList.contains('theme-dark')) return 'dark';
+    if (document.documentElement.classList.contains('theme-light')) return 'light';
+
+    // Fallback to development mode check
+    if (document.body.classList.contains('development-mode')) return 'dark';
+
+    return 'light';
+  },
+
+  // Check for dark mode
+  isDarkMode() {
+    return this.getCurrentTheme() === 'dark';
+  },
+
+  // Setup theme change listeners - following the app's theme system
+  setupThemeListeners() {
+    // Listen for theme toggle events through the app's system
+    const themeToggle = document.getElementById('themeToggleDesktop');
+    if (themeToggle) {
+      themeToggle.addEventListener('click', () => {
+        // Use a longer delay to ensure the app's theme manager has processed the change
+        setTimeout(() => {
+          this.renderTree();
+          this.updatePreview();
+        }, 200);
+      });
+    }
+
+    // Listen for Bootstrap theme changes (set by ThemeManager)
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'data-bs-theme') {
+          setTimeout(() => {
+            this.renderTree();
+            this.updatePreview();
+          }, 100);
+        }
+      });
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-bs-theme'],
+    });
+
+    // Also listen for theme class changes
+    const classObserver = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+          const target = mutation.target;
+          if (target.classList.contains('theme-dark') || target.classList.contains('theme-light')) {
+            setTimeout(() => {
+              this.renderTree();
+              this.updatePreview();
+            }, 100);
+          }
+        }
+      });
+    });
+
+    classObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+  },
+};
+
+// Patch into openSettings to render context tree
+const origOpenSettings = openSettings;
+openSettings = async function () {
+  await origOpenSettings.apply(this, arguments);
+  AIContextSharing.init();
+};
+
+// Patch into loadCurrentSettings to re-render context tree on settings reload
+const origLoadCurrentSettings = loadCurrentSettings;
+loadCurrentSettings = async function () {
+  await origLoadCurrentSettings.apply(this, arguments);
+  AIContextSharing.renderTree();
+  AIContextSharing.updatePreview();
+};
+
+// Patch sendMessage to include shared_context if any context is selected
+const origSendMessage = sendMessage;
+sendMessage = async function (options = {}) {
+  // Get selected context object
+  const contextObject = AIContextSharing.buildContextObject();
+  if (Object.keys(contextObject).length > 0) {
+    options.shared_context = contextObject;
+    console.log('Adding shared context to request:', contextObject);
+  }
+
+  // Call the original sendMessage function
+  return await origSendMessage.call(this, options);
+};
+// ================= END AI Context Sharing Feature =================

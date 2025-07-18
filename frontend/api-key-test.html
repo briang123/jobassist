@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>API Key Status Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+      .test-section {
+        margin: 20px 0;
+        padding: 15px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+      .result {
+        background: #f0f0f0;
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 3px;
+      }
+      .status-valid {
+        background: #d4edda;
+        color: #155724;
+        border: 1px solid #c3e6cb;
+      }
+      .status-invalid {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      .status-rate-limited {
+        background: #fff3cd;
+        color: #856404;
+        border: 1px solid #ffeaa7;
+      }
+      .status-error {
+        background: #f8d7da;
+        color: #721c24;
+        border: 1px solid #f5c6cb;
+      }
+      button {
+        padding: 8px 16px;
+        margin: 5px;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #0056b3;
+      }
+      input {
+        padding: 8px;
+        margin: 5px;
+        border: 1px solid #ccc;
+        border-radius: 3px;
+        width: 300px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>API Key Status Test</h1>
+
+    <div class="test-section">
+      <h3>1. Check Development API Key</h3>
+      <button onclick="checkDevKey()">Check Development Key Status</button>
+      <div id="dev-key-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>2. Test Your Own API Key</h3>
+      <input type="password" id="user-api-key" placeholder="Enter your API key to test" />
+      <button onclick="checkUserKey()">Test Your Key</button>
+      <div id="user-key-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>3. Quick API Key Validation</h3>
+      <button onclick="validateKeyFormat()">Validate Key Format</button>
+      <div id="format-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>4. Test Simple Request</h3>
+      <div style="margin-bottom: 10px">
+        <label for="model-select">Select Model:</label>
+        <select
+          id="model-select"
+          style="
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            width: 200px;
+          "
+        >
+          <option value="gemini-1.5-flash">Gemini 1.5 Flash (Fastest)</option>
+          <option value="gemini-1.5-pro">Gemini 1.5 Pro (Most Capable)</option>
+          <option value="gemini-1.0-pro">Gemini 1.0 Pro (Balanced)</option>
+          <option value="gemini-1.0-flash">Gemini 1.0 Flash (Quick Tasks)</option>
+        </select>
+      </div>
+      <button onclick="testSimpleRequest()">Test Simple API Request</button>
+      <div id="request-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>5. Test Model-Specific Quotas</h3>
+      <div style="margin-bottom: 10px">
+        <label for="quota-model-select">Select Model for Quota Test:</label>
+        <select
+          id="quota-model-select"
+          style="
+            padding: 8px;
+            margin: 5px;
+            border: 1px solid #ccc;
+            border-radius: 3px;
+            width: 200px;
+          "
+        >
+          <option value="gemini-1.5-flash">Gemini 1.5 Flash (50/day)</option>
+          <option value="gemini-1.5-pro">Gemini 1.5 Pro (50/day)</option>
+          <option value="gemini-1.0-pro">Gemini 1.0 Pro (50/day)</option>
+          <option value="gemini-1.0-flash">Gemini 1.0 Flash (50/day)</option>
+        </select>
+      </div>
+      <button onclick="testModelQuota()">Test Model Quota</button>
+      <div id="quota-result" class="result"></div>
+    </div>
+
+    <script>
+      async function checkDevKey() {
+        const resultDiv = document.getElementById('dev-key-result');
+        resultDiv.innerHTML = 'Checking development key...';
+
+        try {
+          const response = await fetch('/api/chat/api-key-status');
+          const data = await response.json();
+
+          let statusClass = 'status-error';
+          if (data.status === 'valid') statusClass = 'status-valid';
+          else if (data.status === 'invalid') statusClass = 'status-invalid';
+          else if (data.status === 'rate_limited') statusClass = 'status-rate-limited';
+
+          resultDiv.className = `result ${statusClass}`;
+          resultDiv.innerHTML = `
+                    <strong>Status:</strong> ${data.status}<br>
+                    <strong>Message:</strong> ${data.message}<br>
+                    <strong>Key Type:</strong> ${data.key_type || 'development'}<br>
+                    <strong>Masked Key:</strong> ${data.masked_key || 'N/A'}<br>
+                    ${data.error ? `<strong>Error:</strong> ${data.error}` : ''}
+                `;
+        } catch (error) {
+          resultDiv.className = 'result status-error';
+          resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+        }
+      }
+
+      async function checkUserKey() {
+        const userKey = document.getElementById('user-api-key').value.trim();
+        const resultDiv = document.getElementById('user-key-result');
+
+        if (!userKey) {
+          resultDiv.className = 'result status-error';
+          resultDiv.innerHTML = '<strong>Error:</strong> Please enter an API key';
+          return;
+        }
+
+        resultDiv.innerHTML = 'Testing your API key...';
+
+        try {
+          const response = await fetch(
+            `/api/chat/api-key-status?user_key=${encodeURIComponent(userKey)}`,
+          );
+          const data = await response.json();
+
+          let statusClass = 'status-error';
+          if (data.status === 'valid') statusClass = 'status-valid';
+          else if (data.status === 'invalid') statusClass = 'status-invalid';
+          else if (data.status === 'rate_limited') statusClass = 'status-rate-limited';
+
+          resultDiv.className = `result ${statusClass}`;
+          resultDiv.innerHTML = `
+                    <strong>Status:</strong> ${data.status}<br>
+                    <strong>Message:</strong> ${data.message}<br>
+                    <strong>Key Type:</strong> ${data.key_type || 'user'}<br>
+                    <strong>Masked Key:</strong> ${data.masked_key || 'N/A'}<br>
+                    ${data.error ? `<strong>Error:</strong> ${data.error}` : ''}
+                `;
+        } catch (error) {
+          resultDiv.className = 'result status-error';
+          resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+        }
+      }
+
+      function validateKeyFormat() {
+        const userKey = document.getElementById('user-api-key').value.trim();
+        const resultDiv = document.getElementById('format-result');
+
+        if (!userKey) {
+          resultDiv.className = 'result status-error';
+          resultDiv.innerHTML = '<strong>Error:</strong> Please enter an API key first';
+          return;
+        }
+
+        // Basic format validation
+        const isValidFormat = userKey.startsWith('AIza') && userKey.length >= 35;
+        const hasValidChars = /^[A-Za-z0-9_-]+$/.test(userKey);
+
+        resultDiv.className = `result ${isValidFormat && hasValidChars ? 'status-valid' : 'status-invalid'}`;
+        resultDiv.innerHTML = `
+                <strong>Format Check:</strong><br>
+                • Starts with "AIza": ${userKey.startsWith('AIza') ? '✅' : '❌'}<br>
+                • Length (≥35 chars): ${userKey.length >= 35 ? '✅' : '❌'} (${userKey.length} chars)<br>
+                • Valid characters: ${hasValidChars ? '✅' : '❌'}<br>
+                <strong>Overall:</strong> ${isValidFormat && hasValidChars ? 'Valid format' : 'Invalid format'}
+            `;
+      }
+
+      async function testSimpleRequest() {
+        const resultDiv = document.getElementById('request-result');
+        const selectedModel = document.getElementById('model-select').value;
+        resultDiv.innerHTML = `Testing simple API request with ${selectedModel}...`;
+
+        try {
+          const response = await fetch('/api/chat/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: 'Hello, this is a test message.',
+              model: selectedModel,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            resultDiv.className = 'result status-valid';
+            resultDiv.innerHTML = `
+                        <strong>✅ API Request Successful!</strong><br>
+                        <strong>Model:</strong> ${selectedModel}<br>
+                        <strong>Response:</strong> ${data.response.substring(0, 100)}${data.response.length > 100 ? '...' : ''}<br>
+                        <strong>Timestamp:</strong> ${data.timestamp}<br>
+                        <strong>Mode:</strong> ${data.mode || 'unknown'}
+                    `;
+          } else {
+            resultDiv.className = 'result status-error';
+            resultDiv.innerHTML = `
+                        <strong>❌ API Request Failed</strong><br>
+                        <strong>Model:</strong> ${selectedModel}<br>
+                        <strong>Error:</strong> ${data.error}<br>
+                        <strong>Timestamp:</strong> ${data.timestamp}
+                    `;
+          }
+        } catch (error) {
+          resultDiv.className = 'result status-error';
+          resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+        }
+      }
+
+      async function testModelQuota() {
+        const resultDiv = document.getElementById('quota-result');
+        const selectedModel = document.getElementById('quota-model-select').value;
+        resultDiv.innerHTML = `Testing quota for ${selectedModel}...`;
+
+        try {
+          const response = await fetch('/api/chat/send', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message: 'This is a quota test message to check rate limits.',
+              model: selectedModel,
+            }),
+          });
+
+          const data = await response.json();
+
+          if (data.success) {
+            resultDiv.className = 'result status-valid';
+            resultDiv.innerHTML = `
+                        <strong>✅ Quota Test Successful!</strong><br>
+                        <strong>Model:</strong> ${selectedModel}<br>
+                        <strong>Response:</strong> ${data.response.substring(0, 100)}${data.response.length > 100 ? '...' : ''}<br>
+                        <strong>Timestamp:</strong> ${data.timestamp}<br>
+                        <strong>Mode:</strong> ${data.mode || 'unknown'}<br>
+                        <strong>Note:</strong> This model has a 50 requests per day limit
+                    `;
+          } else {
+            resultDiv.className = 'result status-error';
+            resultDiv.innerHTML = `
+                        <strong>❌ Quota Test Failed</strong><br>
+                        <strong>Model:</strong> ${selectedModel}<br>
+                        <strong>Error:</strong> ${data.error}<br>
+                        <strong>Timestamp:</strong> ${data.timestamp}<br>
+                        <strong>Note:</strong> This might be due to rate limiting or quota exhaustion
+                    `;
+          }
+        } catch (error) {
+          resultDiv.className = 'result status-error';
+          resultDiv.innerHTML = `<strong>Error:</strong> ${error.message}`;
+        }
+      }
+    </script>
+  </body>
+</html>

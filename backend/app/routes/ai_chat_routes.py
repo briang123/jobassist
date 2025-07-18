@@ -16,42 +16,32 @@ def send_chat_message():
     try:
         data = request.get_json()
 
-        # Handle API key based on environment
-        if os.getenv('FLASK_ENV') == 'development':
-            user_api_key = os.getenv('GEMINI_API_KEY_DEV')
-            if not user_api_key:
-                # Try to decrypt API key if provided
-                encrypted_api_key = data.get('encrypted_api_key')
-                if encrypted_api_key:
-                    try:
-                        user_api_key = encryption_service.decrypt(encrypted_api_key)
-                    except ValueError as e:
-                        return jsonify({'error': f'Invalid encrypted API key: {str(e)}'}), 400
-                else:
-                    user_api_key = data.get('api_key')  # Fallback to plain text
-            if not user_api_key:
-                return jsonify({'error': 'API key required'}), 400
+        # Handle API key - user key takes precedence over development key
+        user_api_key = None
+        
+        # Try to get user's API key first (encrypted or plain text)
+        encrypted_api_key = data.get('encrypted_api_key')
+        if encrypted_api_key:
+            try:
+                user_api_key = encryption_service.decrypt(encrypted_api_key)
+            except ValueError as e:
+                return jsonify({'error': f'Invalid encrypted API key: {str(e)}'}), 400
         else:
-            # In production, always expect encrypted API key
-            encrypted_api_key = data.get('encrypted_api_key')
-            if encrypted_api_key:
-                try:
-                    user_api_key = encryption_service.decrypt(encrypted_api_key)
-                except ValueError as e:
-                    return jsonify({'error': f'Invalid encrypted API key: {str(e)}'}), 400
-            else:
-                return jsonify({'error': 'Encrypted API key required'}), 400
-
-        # Validate API key (skip validation for development key)
-        if os.getenv('FLASK_ENV') != 'development' and user_api_key:
-            validation = ai_service.validate_api_key(user_api_key)
-            if not validation['valid']:
-                return jsonify({'error': 'Invalid API key'}), 400
+            user_api_key = data.get('api_key')  # Fallback to plain text
+        
+        # If no user key provided, fall back to development key in development mode
+        if not user_api_key and os.getenv('FLASK_ENV') == 'development':
+            user_api_key = os.getenv('GEMINI_API_KEY_DEV')
+        
+        if not user_api_key:
+            return jsonify({'error': 'API key required'}), 400
 
         # Use appropriate key for the request
+        # Handle both 'context' and 'shared_context' for backward compatibility
+        user_context = data.get('shared_context') or data.get('context')
         response = ai_service.send_message(
             message=data['message'],
-            user_context=data.get('context'),
+            user_context=user_context,
             user_api_key=user_api_key
         )
         return jsonify(response)
@@ -67,37 +57,25 @@ def send_chat_message_with_file():
         message = request.form.get('message', '')
         file = request.files.get('file')
 
-        # Handle API key based on environment
-        if os.getenv('FLASK_ENV') == 'development':
-            user_api_key = os.getenv('GEMINI_API_KEY_DEV')
-            if not user_api_key:
-                # Try to decrypt API key if provided
-                encrypted_api_key = request.form.get('encrypted_api_key')
-                if encrypted_api_key:
-                    try:
-                        user_api_key = encryption_service.decrypt(encrypted_api_key)
-                    except ValueError as e:
-                        return jsonify({'error': f'Invalid encrypted API key: {str(e)}'}), 400
-                else:
-                    user_api_key = request.form.get('api_key')  # Fallback to plain text
-            if not user_api_key:
-                return jsonify({'error': 'API key required'}), 400
+        # Handle API key - user key takes precedence over development key
+        user_api_key = None
+        
+        # Try to get user's API key first (encrypted or plain text)
+        encrypted_api_key = request.form.get('encrypted_api_key')
+        if encrypted_api_key:
+            try:
+                user_api_key = encryption_service.decrypt(encrypted_api_key)
+            except ValueError as e:
+                return jsonify({'error': f'Invalid encrypted API key: {str(e)}'}), 400
         else:
-            # In production, always expect encrypted API key
-            encrypted_api_key = request.form.get('encrypted_api_key')
-            if encrypted_api_key:
-                try:
-                    user_api_key = encryption_service.decrypt(encrypted_api_key)
-                except ValueError as e:
-                    return jsonify({'error': f'Invalid encrypted API key: {str(e)}'}), 400
-            else:
-                return jsonify({'error': 'Encrypted API key required'}), 400
-
-        # Validate API key (skip validation for development key)
-        if os.getenv('FLASK_ENV') != 'development' and user_api_key:
-            validation = ai_service.validate_api_key(user_api_key)
-            if not validation['valid']:
-                return jsonify({'error': 'Invalid API key'}), 400
+            user_api_key = request.form.get('api_key')  # Fallback to plain text
+        
+        # If no user key provided, fall back to development key in development mode
+        if not user_api_key and os.getenv('FLASK_ENV') == 'development':
+            user_api_key = os.getenv('GEMINI_API_KEY_DEV')
+        
+        if not user_api_key:
+            return jsonify({'error': 'API key required'}), 400
 
         # Process file if provided
         file_content = ""
@@ -197,6 +175,76 @@ def get_development_key():
             return jsonify({'success': False, 'message': 'Not in development mode', 'isDev': False})
     except Exception as e:
         return jsonify({'success': False, 'message': str(e)})
+
+@ai_chat_bp.route('/api-key-status', methods=['GET'])
+def get_api_key_status():
+    """Check the status of the current API key"""
+    try:
+        # Get the current API key being used
+        dev_key = os.getenv('GEMINI_API_KEY_DEV')
+        user_key = request.args.get('user_key')  # Optional user key to test
+        
+        # Determine which key to test
+        test_key = user_key if user_key else dev_key
+        
+        if not test_key:
+            return jsonify({
+                'success': False,
+                'status': 'no_key',
+                'message': 'No API key available'
+            })
+        
+        # Test the API key with a simple request
+        try:
+            import google.genai as genai
+            client = genai.Client(api_key=test_key)
+            response = client.models.generate_content(
+                model='gemini-1.5-flash',
+                contents=[{"parts": [{"text": "Hello"}]}]
+            )
+            
+            return jsonify({
+                'success': True,
+                'status': 'valid',
+                'message': 'API key is valid and working',
+                'key_type': 'user' if user_key else 'development',
+                'masked_key': test_key[:4] + '****' + test_key[-4:] if len(test_key) >= 8 else '********'
+            })
+            
+        except Exception as api_error:
+            error_str = str(api_error)
+            
+            if 'API key' in error_str or 'INVALID_ARGUMENT' in error_str:
+                return jsonify({
+                    'success': False,
+                    'status': 'invalid',
+                    'message': 'API key is invalid',
+                    'key_type': 'user' if user_key else 'development',
+                    'error': error_str
+                })
+            elif 'rate limit' in error_str.lower() or 'quota' in error_str.lower():
+                return jsonify({
+                    'success': False,
+                    'status': 'rate_limited',
+                    'message': 'API key is valid but rate limited',
+                    'key_type': 'user' if user_key else 'development',
+                    'error': error_str
+                })
+            else:
+                return jsonify({
+                    'success': False,
+                    'status': 'error',
+                    'message': 'API key test failed',
+                    'key_type': 'user' if user_key else 'development',
+                    'error': error_str
+                })
+                
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'status': 'error',
+            'message': f'Failed to check API key status: {str(e)}'
+        })
 
 @ai_chat_bp.route('/encryption-key', methods=['GET'])
 def get_encryption_key():

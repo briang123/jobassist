@@ -1630,3 +1630,20 @@ main {
 .theme-dark .model-description {
   color: #a0aec0;
 }
+
+/* Model info links styling */
+.radio-label a {
+  font-size: 11px;
+  color: #007bff;
+  text-decoration: none;
+  margin-left: 8px;
+  transition: text-decoration 0.2s ease;
+}
+
+.radio-label a:hover {
+  text-decoration: underline;
+}
+
+.theme-dark .radio-label a {
+  color: #63b3ed;
+}
