@@ -16,23 +16,27 @@ def send_chat_message():
     try:
         data = request.get_json()
 
-        # Handle API key - user key takes precedence over development key
+        # Handle API key - in development mode with dev key, skip decryption
         user_api_key = None
         
-        # Try to get user's API key first (encrypted or plain text)
-        encrypted_api_key = data.get('encrypted_api_key')
-        if encrypted_api_key:
-            try:
-                user_api_key = encryption_service.decrypt(encrypted_api_key)
-            except ValueError as e:
-                return jsonify({'error': f'Invalid encrypted API key: {str(e)}'}), 400
-        else:
-            user_api_key = data.get('api_key')  # Fallback to plain text
-        
-        # If no user key provided, fall back to development key in development mode
-        if not user_api_key and os.getenv('FLASK_ENV') == 'development':
+        # Check if we're in development mode with dev key available
+        if os.getenv('FLASK_ENV') == 'development' and os.getenv('GEMINI_API_KEY_DEV'):
+            # In development mode with dev key, use it directly
             user_api_key = os.getenv('GEMINI_API_KEY_DEV')
+        else:
+            # Try to get user's API key (encrypted or plain text)
+            encrypted_api_key = data.get('encrypted_api_key')
+            if encrypted_api_key:
+                try:
+                    user_api_key = encryption_service.decrypt(encrypted_api_key)
+                except ValueError as e:
+                    return jsonify({'error': f'Invalid encrypted API key: {str(e)}'}), 400
+            else:
+                user_api_key = data.get('api_key')  # Fallback to plain text
         
+        if user_api_key == "null" or user_api_key is None:
+            user_api_key = None
+
         if not user_api_key:
             return jsonify({'error': 'API key required'}), 400
 

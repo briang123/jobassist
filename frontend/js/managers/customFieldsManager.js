@@ -662,8 +662,6 @@ export class CustomFieldsManager {
    * Force reload from localStorage (useful for debugging)
    */
   forceReloadFromLocalStorage() {
-    console.log('Force reloading custom fields from localStorage...');
     this.loadFromLocalStorage();
-    console.log('Force reload complete. Current customFields:', this.customFields);
   }
 }

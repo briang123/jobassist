@@ -5,19 +5,13 @@ from .routes.static_files import static_bp
 from .routes.ai_chat_routes import ai_chat_bp
 from .error_handlers import register_error_handlers
 import os
-from dotenv import load_dotenv
 from .config import DevelopmentConfig, ProductionConfig
 
 # Load environment variables from appropriate .env file
-env = os.getenv("FLASK_ENV", "development")
-if env == "production":
-    load_dotenv('.env.production')
-else:
-    load_dotenv('.env.development')
 
 def create_app():
     app = Flask(__name__, static_folder=None)
-    if env == "production":
+    if os.getenv("FLASK_ENV") == "production":
         app.config.from_object(ProductionConfig)
     else:
         app.config.from_object(DevelopmentConfig)

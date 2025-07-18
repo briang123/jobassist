@@ -369,10 +369,8 @@ class JobAutoFiller {
    * Force reload custom fields from localStorage (for debugging)
    */
   forceReloadCustomFields() {
-    console.log('Force reloading custom fields...');
+    // Force reload custom fields from localStorage
     this.managers.customFields.forceReloadFromLocalStorage();
-    this.managers.customFields.renderCustomFields();
-    console.log('Force reload complete');
   }
 
   /**

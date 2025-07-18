@@ -324,7 +324,6 @@ export class DataImportExportManager {
   }
 
   handleResumeImport(data) {
-    console.log('handleResumeImport called');
     if (this.app.currentProfile && this.app.profiles[this.app.currentProfile]) {
       this.app.loadProfileData();
       this.app.updateProfileDisplay();
