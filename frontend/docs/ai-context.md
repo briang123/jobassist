@@ -19,15 +19,13 @@ This feature allows users to selectively share specific context from their app d
 ## User Experience
 
 - **Settings Panel Section:**
-
-  - A new section titled **"Share App Context with AI"** is added to the chat settings panel, below the model selection area.
-  - The section displays available context items (keys from `jobAppData`) as cards in a 2-column grid, styled similarly to the model selection cards.
-  - All cards are deselected by default. Clicking a card toggles its selection. No checkboxes are visible; selection is indicated by card styling (highlighted border/background).
-  - The cards are responsive and fit their content height.
-
-- **Selection State:**
-  - As the user selects/deselects context items, the selected keys are stored in sessionStorage under a new key (e.g., `ai_shared_context_keys`).
-  - The value is a JSON array of selected keys.
+  - The context sharing UI is now a **tree view** of `jobAppData`, replacing the previous card grid.
+  - Users can expand/collapse any object or array to drill down into nested data.
+  - **Multi-select:** Any combination of nodes (at any depth) can be selected.
+  - **Parent selection:** Selecting a parent node (e.g., a top-level object) selects all its children; deselecting a parent deselects all children.
+  - **Child selection:** Selecting a child node auto-creates the path in the resulting context object.
+  - **No visible checkboxes:** Selection is indicated by highlight, not checkboxes.
+  - **Live Preview:** A formatted JSON preview of the resulting context object is shown below the tree, updating as selections change.
 
 ---
 
@@ -35,15 +33,16 @@ This feature allows users to selectively share specific context from their app d
 
 1. **Context Discovery:**
 
-   - The app reads the `jobAppData` object from localStorage and lists its top-level keys as available context items.
+   - The app reads the `jobAppData` object from localStorage and displays it as a tree.
 
 2. **User Selection:**
 
-   - Users select one or more context items to share with the AI. The UI updates the selection state and syncs it to sessionStorage.
+   - Users select/deselect any node in the tree. The UI updates the selection state and syncs the selected paths to sessionStorage.
+   - The resulting context object (`jobAppDataAIContext`) is built from the selected paths, preserving the structure.
 
 3. **Message Sending:**
-   - When the user sends a message, the app checks for selected context items in sessionStorage.
-   - If any are selected, the corresponding data from `jobAppData` is included in the request payload to the backend (e.g., as a `shared_context` field).
+   - When the user sends a message, the app checks for selected paths in sessionStorage.
+   - If any are selected, the corresponding data from `jobAppData` is included in the request payload as a `shared_context` field.
    - The backend and AI can then use this context to provide more meaningful replies.
 
 ---
@@ -52,17 +51,18 @@ This feature allows users to selectively share specific context from their app d
 
 - **UI:**
 
-  - The new section is implemented as a 2-column grid of cards, styled to match the model selection area.
-  - Selection is managed via card styling, not checkboxes.
+  - The context sharing section is implemented as a tree view, allowing expand/collapse and multi-select at any depth (including arrays of objects).
+  - Selection is managed via highlight, not checkboxes.
+  - A live preview of the resulting context object is shown below the tree.
 
 - **State Management:**
 
-  - Selected context keys are stored in sessionStorage (`ai_shared_context_keys`).
-  - The app reads and updates this key as the user interacts with the context cards.
+  - Selected context paths are stored in sessionStorage (e.g., `["experience[2].company", "personalInfo.address"]`).
+  - The app reads and updates this key as the user interacts with the tree.
 
 - **Context Sharing:**
-  - On message send, the app reads the selected keys and fetches the corresponding values from `jobAppData` in localStorage.
-  - The selected context is sent to the backend as part of the chat request payload.
+  - On message send, the app reads the selected paths and builds the resulting context object from `jobAppData`.
+  - The selected context is sent to the backend as part of the chat request payload as `shared_context`.
 
 ---
 
@@ -72,20 +72,33 @@ Suppose `jobAppData` contains:
 
 ```json
 {
-  "personalInfo": { ... },
-  "experience": [ ... ],
-  "skills": [ ... ],
-  "education": [ ... ]
+  "personalInfo": { "name": "Alice", "address": "123 Main St" },
+  "experience": [{ "company": "A" }, { "company": "B" }],
+  "skills": ["JavaScript", "Python"]
 }
 ```
 
-If the user selects "experience" and "skills", the app will store:
+If the user selects:
+
+- `personalInfo.address`
+- `experience[1].company`
+- `skills`
+
+The app will store:
 
 ```json
-["experience", "skills"]
+["personalInfo.address", "experience[1].company", "skills"]
 ```
 
-in sessionStorage under `ai_shared_context_keys`, and include the corresponding data in the next chat request.
+And the resulting context object will be:
+
+```json
+{
+  "personalInfo": { "address": "123 Main St" },
+  "experience": [null, { "company": "B" }],
+  "skills": ["JavaScript", "Python"]
+}
+```
 
 ---
 
@@ -94,6 +107,8 @@ in sessionStorage under `ai_shared_context_keys`, and include the corresponding 
 - **User Control:** Users decide what information the AI can access, enhancing privacy and relevance.
 - **Better Responses:** The AI can provide more tailored and meaningful replies using the shared context.
 - **Flexible:** Users can update their selections at any time.
+- **Granular:** Users can select as much or as little as they want, at any depth.
+- **Live Feedback:** Users see a live preview of what will be shared.
 
 ---
 
@@ -102,7 +117,7 @@ in sessionStorage under `ai_shared_context_keys`, and include the corresponding 
 This feature is designed to be self-contained and have minimal impact on other areas of the app. The following strategies are used to ensure this:
 
 - **Encapsulation:** All logic, UI, and state management for the context sharing feature are grouped together in a dedicated section within `ai-chat.js`, following the file's organization conventions.
-- **No Side Effects:** The feature does not alter or interfere with existing chat, model selection, or storage logic. It only reads from `jobAppData` in localStorage and writes the selected keys to a new sessionStorage key (`ai_shared_context_keys`).
+- **No Side Effects:** The feature does not alter or interfere with existing chat, model selection, or storage logic. It only reads from `jobAppData` in localStorage and writes the selected paths to a new sessionStorage key.
 - **UI Isolation:** The new section is added to the settings panel only, with its own event listeners and styles, and does not affect other UI components.
 - **Payload Extension Only:** When sending a chat message, the feature only adds a `shared_context` field to the request payload if context items are selected. No changes are made to the core message sending logic or backend API structure.
 - **No Global State Pollution:** No global variables or functions are introduced outside the context sharing feature’s scope.

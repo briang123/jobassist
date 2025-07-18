@@ -2677,6 +2677,12 @@
                   <span class="radio-label">
                     <strong>Gemini 1.5 Flash</strong>
                     <small>Fast resume reviews, cover letter help, quick career advice</small>
+                    <a
+                      href="https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-1.5-flash-002"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >More info</a
+                    >
                   </span>
                 </label>
                 <label class="radio-option" data-model="gemini-1.5-pro">
@@ -2684,6 +2690,12 @@
                   <span class="radio-label">
                     <strong>Gemini 1.5 Pro</strong>
                     <small>Detailed resume analysis, complex interview prep, career strategy</small>
+                    <a
+                      href="https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-1.5-pro-002"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >More info</a
+                    >
                   </span>
                 </label>
                 <label class="radio-option" data-model="gemini-1.0-pro">
@@ -2691,16 +2703,37 @@
                   <span class="radio-label">
                     <strong>Gemini 1.0 Pro</strong>
                     <small>Balanced job search help, moderate complexity tasks</small>
-                  </span>
-                </label>
-                <label class="radio-option" data-model="gemini-1.0-flash">
-                  <input type="radio" name="ai-model" value="gemini-1.0-flash" />
-                  <span class="radio-label">
-                    <strong>Gemini 1.0 Flash</strong>
-                    <small>Quick job application tips, simple career questions</small>
+                    <a
+                      href="https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-pro"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      >More info</a
+                    >
                   </span>
                 </label>
               </div>
+            </div>
+
+            <!-- Context Sharing Section -->
+            <div class="setting-group" id="context-sharing-section">
+              <label>Share App Context with AI</label>
+              <div style="font-size: 13px; color: #888; margin-bottom: 8px">
+                Select which parts of your app data you want the AI to use for more relevant
+                replies. (No data is shared unless selected.)
+              </div>
+              <div
+                id="context-tree-container"
+                style="
+                  max-height: 300px;
+                  overflow-y: auto;
+                  border: 1px solid #e9ecef;
+                  border-radius: 4px;
+                  padding: 8px;
+                  background: #f8f9fa;
+                  margin-bottom: 12px;
+                "
+              ></div>
+              <div id="context-preview-container" style="margin-top: 12px"></div>
             </div>
 
             <!-- Storage Method Selection -->
@@ -2748,6 +2781,36 @@
                   <span class="usage-label">Reset Time:</span>
                   <span id="reset-time" class="usage-value">-</span>
                 </div>
+              </div>
+            </div>
+
+            <!-- Help Links -->
+            <div id="gemini-status-link" style="margin-top: 24px">
+              <hr style="margin: 16px 0" />
+              <div style="font-size: 13px; color: #888">
+                <b>Having issues?</b><br />
+                Check
+                <a
+                  href="https://aistudio.google.com/app/apikey"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Google AI Studio</a
+                >
+                or
+                <a
+                  href="https://aistudio.google.com/status"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Gemini API Status</a
+                >
+                for service status and usage. Check out
+                <a
+                  href="https://ai.google.dev/gemini-api/docs/rate-limits"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  >Gemini API Rate Limits</a
+                >
+                for more information.
               </div>
             </div>
           </div>

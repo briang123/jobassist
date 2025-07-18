@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Context Sharing Test</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 20px;
+      }
+      .test-section {
+        margin: 20px 0;
+        padding: 15px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+      .result {
+        background: #f0f0f0;
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 3px;
+      }
+      button {
+        padding: 8px 16px;
+        margin: 5px;
+        background: #007bff;
+        color: white;
+        border: none;
+        border-radius: 3px;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #0056b3;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Context Sharing Test</h1>
+
+    <div class="test-section">
+      <h3>1. Setup Test Data</h3>
+      <button onclick="setupTestData()">Setup Test Data in localStorage</button>
+      <div id="test-data-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>2. Test Context Selection</h3>
+      <button onclick="testContextSelection()">Test Context Selection</button>
+      <div id="selection-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>3. Test Context Building</h3>
+      <button onclick="testContextBuilding()">Test Context Building</button>
+      <div id="building-result" class="result"></div>
+    </div>
+
+    <div class="test-section">
+      <h3>4. Test Network Request</h3>
+      <button onclick="testNetworkRequest()">Test Network Request</button>
+      <div id="network-result" class="result"></div>
+    </div>
+
+    <script>
+      // Mock AIContextSharing for testing
+      const AIContextSharing = {
+        CONTEXT_KEY: 'ai_shared_context_paths',
+
+        getJobAppData() {
+          try {
+            const data = localStorage.getItem('jobAppData');
+            return data ? JSON.parse(data) : {};
+          } catch (e) {
+            return {};
+          }
+        },
+
+        getSelectedPaths() {
+          try {
+            const paths = sessionStorage.getItem(this.CONTEXT_KEY);
+            return paths ? JSON.parse(paths) : [];
+          } catch (e) {
+            return [];
+          }
+        },
+
+        setSelectedPaths(paths) {
+          sessionStorage.setItem(this.CONTEXT_KEY, JSON.stringify(paths));
+        },
+
+        getValueAtPath(data, path) {
+          if (!path) return data;
+          const parts = path.split(/[\.\[\]]/).filter((p) => p !== '');
+          let current = data;
+          for (const part of parts) {
+            if (current && typeof current === 'object') {
+              current = current[part];
+            } else {
+              return undefined;
+            }
+          }
+          return current;
+        },
+
+        setValueAtPath(result, path, value) {
+          if (!path) return;
+          const parts = path.split(/[\.\[\]]/).filter((p) => p !== '');
+          let current = result;
+          for (let i = 0; i < parts.length - 1; i++) {
+            const part = parts[i];
+            const nextPart = parts[i + 1];
+            if (!current[part]) {
+              current[part] = !isNaN(nextPart) ? [] : {};
+            }
+            current = current[part];
+          }
+          const lastPart = parts[parts.length - 1];
+          current[lastPart] = value;
+        },
+
+        buildContextObject() {
+          const data = this.getJobAppData();
+          const selectedPaths = this.getSelectedPaths();
+          const result = {};
+          selectedPaths.forEach((path) => {
+            const value = this.getValueAtPath(data, path);
+            if (value !== undefined) {
+              this.setValueAtPath(result, path, value);
+            }
+          });
+          return result;
+        },
+      };
+
+      function setupTestData() {
+        const testData = {
+          personalInfo: {
+            name: 'John Doe',
+            email: 'john@example.com',
+            phone: '555-1234',
+          },
+          experience: [
+            {
+              company: 'Tech Corp',
+              position: 'Software Engineer',
+              duration: '2020-2023',
+            },
+            {
+              company: 'Startup Inc',
+              position: 'Developer',
+              duration: '2018-2020',
+            },
+          ],
+          skills: ['JavaScript', 'Python', 'React'],
+          education: {
+            degree: 'Computer Science',
+            university: 'State University',
+            year: '2018',
+          },
+        };
+
+        localStorage.setItem('jobAppData', JSON.stringify(testData));
+        document.getElementById('test-data-result').innerHTML =
+          '<strong>Test data set:</strong><br>' + JSON.stringify(testData, null, 2);
+      }
+
+      function testContextSelection() {
+        // Select some paths
+        const paths = ['personalInfo.name', 'experience[0].company', 'skills'];
+        AIContextSharing.setSelectedPaths(paths);
+
+        document.getElementById('selection-result').innerHTML =
+          '<strong>Selected paths:</strong><br>' + JSON.stringify(paths, null, 2);
+      }
+
+      function testContextBuilding() {
+        const contextObject = AIContextSharing.buildContextObject();
+
+        document.getElementById('building-result').innerHTML =
+          '<strong>Built context object:</strong><br>' + JSON.stringify(contextObject, null, 2);
+      }
+
+      async function testNetworkRequest() {
+        const contextObject = AIContextSharing.buildContextObject();
+
+        const requestData = {
+          message: 'Test message with context',
+          shared_context: contextObject,
+        };
+
+        document.getElementById('network-result').innerHTML =
+          '<strong>Request data:</strong><br>' +
+          JSON.stringify(requestData, null, 2) +
+          '<br><br><strong>Note:</strong> This would be sent to /api/chat/send';
+      }
+    </script>
+  </body>
+</html>
