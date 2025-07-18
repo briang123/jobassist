@@ -387,8 +387,16 @@ const StorageManager = {
   },
 };
 
-// Development mode detection
+// Global cache for development mode status
+let developmentModeCache = null;
+
+// Development mode detection with caching
 async function isDevelopmentMode() {
+  // Return cached result if available
+  if (developmentModeCache !== null) {
+    return developmentModeCache;
+  }
+
   // Check backend for development mode status
   let backendIsDev = null;
   try {
@@ -408,6 +416,9 @@ async function isDevelopmentMode() {
 
   // Use backend decision if available, otherwise fall back to client logic
   const finalIsDev = backendIsDev !== null ? backendIsDev : clientIsDev;
+
+  // Cache the result
+  developmentModeCache = finalIsDev;
 
   return finalIsDev;
 }
