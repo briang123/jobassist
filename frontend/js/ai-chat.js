@@ -213,7 +213,7 @@ const UsageTracker = {
 
   getRemaining: function (model) {
     const used = this.getUsage(model);
-    return Math.max(0, 1500 - used); // 1500 requests per day limit
+    return Math.max(0, 50 - used); // 50 requests per day limit
   },
 
   getResetTime: function () {
@@ -789,15 +789,15 @@ function clearKeyStatus() {
 }
 
 function updateUsageInfo() {
-  document.getElementById('rate-limit').textContent = '1500 requests per day (Free tier)';
+  document.getElementById('rate-limit').textContent = '50 requests per day (Free tier)';
 
-  // Calculate reset time in user's timezone
+  // Calculate reset time as midnight UTC, then convert to local timezone
   const now = new Date();
-  const tomorrow = new Date(now);
-  tomorrow.setDate(tomorrow.getDate() + 1);
-  tomorrow.setHours(0, 0, 0, 0);
+  const tomorrowUTC = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0, 0),
+  );
 
-  const resetTime = tomorrow.toLocaleString('en-US', {
+  const resetTime = tomorrowUTC.toLocaleString('en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -805,7 +805,7 @@ function updateUsageInfo() {
     timeZoneName: 'short',
   });
 
-  document.getElementById('reset-time').textContent = `Resets daily at ${resetTime}`;
+  document.getElementById('reset-time').textContent = `Resets daily at about ${resetTime}`;
 }
 
 async function updateKeyStatus() {
@@ -2158,7 +2158,7 @@ function parseErrorMessage(error) {
           rateLimitMessage += "You've hit the daily limit for this specific model. ";
         }
       } else {
-        rateLimitMessage += "You've hit the free tier daily limit (1500 requests per day). ";
+        rateLimitMessage += "You've hit the free tier daily limit (50 requests per day). ";
       }
     }
 
