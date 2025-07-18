@@ -814,10 +814,6 @@ Sincerely,
       placeholders.push(...this.app.managers.customFields.getCustomFieldPlaceholders());
     }
 
-    // Debug: Log the placeholders to see what's available
-    console.log('Available placeholders:', placeholders);
-    console.log('Generic replacements:', genericReplacements);
-
     return placeholders.sort();
   }
 

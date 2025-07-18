@@ -11,4 +11,5 @@ Werkzeug==2.3.7
 google-genai>=1.0.0
 Pillow>=9.0.0
 pytesseract>=0.3.10
-cryptography>=41.0.0 
+cryptography>=41.0.0
+requests>=2.31.0 

@@ -99,7 +99,6 @@ class EncryptionService:
             
             # Decrypt data
             plaintext = decryptor.update(ciphertext) + decryptor.finalize()
-            
             return plaintext.decode()
         except Exception as e:
             raise ValueError(f"Failed to decrypt data: {str(e)}")

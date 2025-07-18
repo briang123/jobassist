@@ -25,17 +25,18 @@ import dateutil.parser
 from app import create_app
 from dotenv import load_dotenv
 from pathlib import Path
+import sys
 
 backend_dir = Path(__file__).parent
 
-load_dotenv(backend_dir / '.env', override=False)
-
-def mask_api_key(key):
-    if not key or len(key) < 8:
-        return '********'
-    return key[:4] + '****' + key[-4:]
-
-print(' * ENV:', mask_api_key(os.getenv('GEMINI_API_KEY_DEV')))
+# Decide which env file to load based on FLASK_ENV
+env = os.getenv('FLASK_ENV', 'development')
+if env == 'production':
+    load_dotenv(backend_dir / '.env.production', override=True)
+elif env == 'development':
+    load_dotenv(backend_dir / '.env.development', override=True)
+else:
+    load_dotenv(backend_dir / '.env', override=True)
 
 app = create_app()
 

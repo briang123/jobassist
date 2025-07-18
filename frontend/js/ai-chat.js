@@ -265,10 +265,8 @@ const StorageManager = {
 
   // Save API key based on selected method (encrypted)
   saveApiKey: async function (key, method) {
-    // Use the passed method parameter, with fallback to radio button selection
     const selectedRadio = document.querySelector('input[name="storage-method"]:checked');
     const selectedValue = method || (selectedRadio ? selectedRadio.value : 'sessionStorage');
-    console.log('StorageManager.saveApiKey called with:', { method, selectedValue });
 
     try {
       let encryptedKey = key;
@@ -276,9 +274,6 @@ const StorageManager = {
       // Encrypt the API key if encryption service is available
       if (window.EncryptionService && window.EncryptionService.isAvailable()) {
         encryptedKey = await window.EncryptionService.encryptApiKey(key);
-        console.log('API key encrypted before storage');
-      } else {
-        console.log('Encryption service not available, storing in clear text');
       }
 
       if (selectedValue === 'sessionStorage') {
@@ -287,7 +282,6 @@ const StorageManager = {
         sessionStorage.setItem('gemini_api_key_method', 'sessionStorage');
         sessionStorage.setItem('gemini_api_key_timestamp', new Date().toISOString());
         this.memoryStorage.setKey(null, 'sessionStorage'); // clear memory
-        console.log('API key saved to sessionStorage (encrypted)');
       } else {
         // Memory-only storage: only save method in sessionStorage, key in memory
         sessionStorage.removeItem('gemini_api_key');
@@ -295,7 +289,6 @@ const StorageManager = {
         sessionStorage.setItem('gemini_api_key_method', 'memory');
         sessionStorage.removeItem('gemini_api_key_timestamp');
         this.memoryStorage.setKey(encryptedKey, 'memory');
-        console.log('API key saved to memory (encrypted)');
       }
     } catch (error) {
       console.error('Failed to encrypt API key for storage:', error);
@@ -306,14 +299,12 @@ const StorageManager = {
         sessionStorage.setItem('gemini_api_key_method', 'sessionStorage');
         sessionStorage.setItem('gemini_api_key_timestamp', new Date().toISOString());
         this.memoryStorage.setKey(null, 'sessionStorage');
-        console.log('API key saved to sessionStorage (clear text fallback)');
       } else {
         sessionStorage.removeItem('gemini_api_key');
         sessionStorage.removeItem('gemini_api_key_valid');
         sessionStorage.setItem('gemini_api_key_method', 'memory');
         sessionStorage.removeItem('gemini_api_key_timestamp');
         this.memoryStorage.setKey(key, 'memory');
-        console.log('API key saved to memory (clear text fallback)');
       }
     }
   },
@@ -337,10 +328,8 @@ const StorageManager = {
       // Try to decrypt the API key if encryption service is available
       if (window.EncryptionService && window.EncryptionService.isAvailable()) {
         const decryptedKey = await window.EncryptionService.decryptApiKey(encryptedKey);
-        console.log('API key decrypted from storage');
         return decryptedKey;
       } else {
-        console.log('Encryption service not available, returning as-is');
         return encryptedKey;
       }
     } catch (error) {
@@ -420,12 +409,6 @@ async function isDevelopmentMode() {
   // Use backend decision if available, otherwise fall back to client logic
   const finalIsDev = backendIsDev !== null ? backendIsDev : clientIsDev;
 
-  console.log('Development mode check:', {
-    hostname: window.location.hostname,
-    clientIsDev: clientIsDev,
-    backendIsDev: backendIsDev,
-    isDev: finalIsDev,
-  });
   return finalIsDev;
 }
 
@@ -545,24 +528,12 @@ async function openSettings() {
 }
 
 function closeSettings() {
-  console.log('Closing settings panel...');
   const messagesArea = document.getElementById('chat-messages');
   const settingsPanel = document.getElementById('chat-settings-panel');
+  if (!messagesArea || !settingsPanel) return;
 
-  console.log('Messages area:', messagesArea);
-  console.log('Settings panel:', settingsPanel);
-
-  if (!messagesArea || !settingsPanel) {
-    console.error('Required elements not found');
-    return;
-  }
-
-  // Show messages and hide settings panel
   messagesArea.style.display = 'block';
   settingsPanel.style.display = 'none';
-
-  console.log('Settings panel display style:', settingsPanel.style.display);
-  console.log('Settings panel closed successfully');
 }
 
 function maskApiKey(key) {
@@ -663,60 +634,45 @@ async function loadCurrentSettings() {
 }
 
 async function validateAndSaveKey() {
-  const apiKey = document.getElementById('api-key-input').value.trim();
-  const storageMethod = document.querySelector('input[name="storage-method"]:checked').value;
-  const selectedModel = document.querySelector('input[name="ai-model"]:checked').value;
+  const apiKeyInput = document.getElementById('api-key-input');
+  const key = apiKeyInput.value.trim();
 
-  // Frontend validation
-  if (!apiKey.startsWith('AIza')) {
-    showKeyStatus('error', 'API key must start with "AIza"');
+  if (!key) {
+    showKeyStatus('error', 'Please enter an API key');
     return;
   }
 
-  // Show loading state
+  // Show loading status
   showKeyStatus('loading', 'Validating API key...');
 
   try {
-    // Prepare request body with encrypted API key if encryption is available
-    let requestBody = {};
-
-    if (window.EncryptionService && window.EncryptionService.isAvailable()) {
-      try {
-        const encryptedApiKey = await window.EncryptionService.encryptApiKey(apiKey);
-        requestBody = { encrypted_api_key: encryptedApiKey };
-      } catch (encryptionError) {
-        console.error('Encryption failed, falling back to plain text:', encryptionError);
-        requestBody = { api_key: apiKey };
-      }
-    } else {
-      // Fallback to plain text if encryption is not available
-      requestBody = { api_key: apiKey };
-    }
-
-    // Send to backend for validation
+    // Validate the key with the backend
     const response = await fetch('/api/chat/validate-key', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(requestBody),
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        api_key: key,
+        model: getCurrentModel(),
+      }),
     });
 
-    const data = await response.json();
+    const result = await response.json();
 
-    if (data.valid) {
-      // Save key and model using selected method
-      console.log('Saving API key with storage method:', storageMethod);
-      await StorageManager.saveApiKey(apiKey, storageMethod);
-      StorageManager.setModel(selectedModel);
-      showKeyStatus('success', `API key saved using ${storageMethod} storage`);
-      updateUsageInfo(selectedModel);
-      closeSettings();
-      enableChat(); // Enable chat functionality
+    if (result.valid) {
+      // Save the key using the selected storage method
+      const storageMethod = getSelectedStorageMethod();
+      await StorageManager.saveApiKey(key, storageMethod);
+
+      showKeyStatus('success', 'API key saved successfully!');
+      updateKeyStatus();
     } else {
-      showKeyStatus('error', data.message || 'Invalid API key');
+      showKeyStatus('error', result.message || 'Invalid API key');
     }
   } catch (error) {
-    console.error('Validation error:', error);
-    showKeyStatus('error', 'Failed to validate API key');
+    console.error('Failed to validate API key:', error);
+    showKeyStatus('error', 'Failed to validate API key. Please try again.');
   }
 }
 
@@ -1322,10 +1278,9 @@ async function sendMessage(options = {}) {
     let model = options.model || StorageManager.getModel();
     if (model) requestData.model = model;
 
-    // Add shared context if provided
+    // Add shared context if available
     if (options.shared_context) {
       requestData.shared_context = options.shared_context;
-      console.log('Including shared context in request:', options.shared_context);
     }
 
     const apiKey = await StorageManager.getApiKey();
@@ -1722,15 +1677,8 @@ function setupStorageMethodListeners() {
               apiKeyInput.focus();
               apiKeyInput.click(); // Sometimes needed for some browsers
               apiKeyInput.select(); // Select any existing text
-              console.log('Focus set on API key input');
             } else {
-              console.log('Could not focus API key input:', {
-                element: !!apiKeyInput,
-                disabled: apiKeyInput ? apiKeyInput.disabled : 'no element',
-                devMasked: apiKeyInput
-                  ? apiKeyInput.classList.contains('dev-masked')
-                  : 'no element',
-              });
+              // Could not focus API key input
             }
           }, 100);
         }
@@ -1866,7 +1814,6 @@ function updateSettingsPanelUI() {
     if (clearBtn) clearBtn.style.display = 'none';
     if (clearApiKeyBtn) {
       clearApiKeyBtn.style.display = 'none';
-      console.log('Clear button visibility (dev mode): hide - key managed by server');
     }
   } else {
     if (storageSection) storageSection.style.display = '';
@@ -1905,24 +1852,16 @@ function setupSettingsPanelListeners() {
   const apiKeyInput = document.getElementById('api-key-input');
   const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
 
-  console.log('Setting up settings panel listeners:', {
-    apiKeyInput: !!apiKeyInput,
-    clearApiKeyBtn: !!clearApiKeyBtn,
-  });
-
   // Toggle clear (X) button on input
   if (apiKeyInput && clearApiKeyBtn) {
     // Listen for multiple events to catch all input changes
     apiKeyInput.addEventListener('input', function () {
-      console.log('API key input changed (input event):', this.value);
       updateSettingsPanelUI(); // Call the main UI update function
     });
 
     apiKeyInput.addEventListener('paste', function () {
-      console.log('API key pasted (paste event):', this.value);
       // Use setTimeout to ensure the value is updated
       setTimeout(() => {
-        console.log('API key after paste:', this.value);
         updateSettingsPanelUI();
         // Auto-mask after 3 seconds
         const inputRef = this;
@@ -1936,7 +1875,6 @@ function setupSettingsPanelListeners() {
     });
 
     apiKeyInput.addEventListener('change', function () {
-      console.log('API key changed (change event):', this.value);
       updateSettingsPanelUI();
     });
 
@@ -1965,8 +1903,6 @@ function setupSettingsPanelListeners() {
       // Update UI
       updateSettingsPanelUI();
       apiKeyInput.focus();
-
-      console.log('API key cleared from input and storage');
     });
   }
   // Listen for storage method changes
@@ -2262,7 +2198,6 @@ document.addEventListener('DOMContentLoaded', async function () {
   // Initialize encryption service
   try {
     await window.EncryptionService.initialize();
-    console.log('Encryption service initialized:', window.EncryptionService.getStatus());
   } catch (error) {
     console.error('Failed to initialize encryption service:', error);
   }
@@ -2272,15 +2207,6 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // Initialize chat panel draggable functionality
   ChatPanelDragger.init();
-
-  // Set up API key toggle button
-  const toggleBtn = document.getElementById('toggle-api-key');
-  if (toggleBtn) {
-    console.log('Toggle button found:', toggleBtn);
-    // Note: We're using onclick attribute in HTML, so no need for addEventListener
-  } else {
-    console.log('Toggle button not found');
-  }
 
   // Set up event listeners
   const chatInput = document.getElementById('chat-input');
@@ -2377,17 +2303,14 @@ async function getDecryptedDevelopmentKey() {
   try {
     const encryptedKey = sessionStorage.getItem('encrypted_dev_key');
     if (!encryptedKey) {
-      console.log('No encrypted development key found');
       return null;
     }
 
     if (!window.EncryptionService || !window.EncryptionService.isAvailable()) {
-      console.log('Encryption service not available');
       return null;
     }
 
     const decryptedKey = await window.EncryptionService.decryptApiKey(encryptedKey);
-    console.log('Development key decrypted successfully');
     return decryptedKey;
   } catch (error) {
     console.error('Failed to decrypt development key:', error);
@@ -2445,18 +2368,14 @@ const AIContextSharing = {
 
   // Toggle selection of a path
   togglePath(path) {
-    console.log('Toggling path:', path);
     const selected = this.getSelectedPaths();
     const idx = selected.indexOf(path);
     if (idx === -1) {
       selected.push(path);
-      console.log('Added path:', path);
     } else {
       selected.splice(idx, 1);
-      console.log('Removed path:', path);
     }
     this.setSelectedPaths(selected);
-    console.log('Current selected paths:', selected);
     this.renderTree();
     this.updatePreview();
   },
@@ -2862,7 +2781,6 @@ sendMessage = async function (options = {}) {
   const contextObject = AIContextSharing.buildContextObject();
   if (Object.keys(contextObject).length > 0) {
     options.shared_context = contextObject;
-    console.log('Adding shared context to request:', contextObject);
   }
 
   // Call the original sendMessage function
