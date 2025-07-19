@@ -415,20 +415,7 @@ main {
     font-size: 16px;
   }
 
-  .profile-management-section .btn {
-    width: 100%;
-    margin-bottom: 10px;
-  }
-
-  .profile-management-section .form-control {
-    font-size: 16px;
-    padding: 12px 16px;
-  }
-
-  .profile-management-section .form-label {
-    font-size: 16px;
-    margin-bottom: 8px;
-  }
+  /* Profile management styling now handled by refined styles */
 
   .btn-group {
     flex-direction: column;
@@ -762,20 +749,7 @@ main {
     font-size: 16px;
   }
 
-  .profile-management-section .btn {
-    width: 100%;
-    margin-bottom: 10px;
-  }
-
-  .profile-management-section .form-control {
-    font-size: 16px;
-    padding: 12px 16px;
-  }
-
-  .profile-management-section .form-label {
-    font-size: 16px;
-    margin-bottom: 8px;
-  }
+  /* Profile management styling now handled by refined styles */
 
   .btn-group {
     flex-direction: column;
@@ -2230,4 +2204,235 @@ main {
   background: #d1ecf1 !important;
   box-sizing: border-box !important;
   color: #0c5460 !important;
+}
+
+/* Profile Management Button Styling - Refined */
+.profile-management-section {
+  margin-bottom: 2rem;
+}
+
+.profile-management-section .btn {
+  font-size: 0.9rem;
+  padding: 0.5rem 1rem;
+  border-radius: 6px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+  border-width: 1px;
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.profile-management-section .btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.profile-management-section .btn:active {
+  transform: translateY(0);
+}
+
+/* Specific button styling */
+.profile-management-section .btn-primary {
+  background-color: #007bff;
+  border-color: #007bff;
+  color: white;
+}
+
+.profile-management-section .btn-primary:hover {
+  background-color: #0056b3;
+  border-color: #0056b3;
+}
+
+.profile-management-section .btn-outline-secondary {
+  background-color: transparent;
+  border-color: #6c757d;
+  color: #6c757d;
+}
+
+.profile-management-section .btn-outline-secondary:hover {
+  background-color: #6c757d;
+  border-color: #6c757d;
+  color: white;
+}
+
+.profile-management-section .btn-danger {
+  background-color: #dc3545;
+  border-color: #dc3545;
+  color: white;
+}
+
+.profile-management-section .btn-danger:hover {
+  background-color: #c82333;
+  border-color: #bd2130;
+}
+
+/* Button group layout improvements */
+.profile-management-section .d-grid {
+  gap: 0.75rem;
+}
+
+.profile-management-section .d-grid.d-md-flex {
+  gap: 0.5rem;
+}
+
+/* Form control styling */
+.profile-management-section .form-control {
+  border-radius: 6px;
+  border: 1px solid #ced4da;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.9rem;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.profile-management-section .form-control:focus {
+  border-color: #007bff;
+  box-shadow: 0 0 0 0.2rem rgba(0, 123, 255, 0.15);
+}
+
+.profile-management-section .form-label {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #495057;
+  margin-bottom: 0.5rem;
+}
+
+/* Mobile optimizations */
+@media (max-width: 767px) {
+  .profile-management-section .btn {
+    width: 100%;
+    margin-bottom: 0.5rem;
+    font-size: 0.85rem;
+    padding: 0.6rem 1rem;
+    min-height: 42px;
+  }
+
+  .profile-management-section .d-grid {
+    gap: 0.5rem;
+  }
+
+  .profile-management-section .form-control {
+    font-size: 16px; /* Prevent zoom on iOS */
+    padding: 0.6rem 0.75rem;
+  }
+
+  .profile-management-section .form-label {
+    font-size: 0.9rem;
+  }
+}
+
+/* Tablet optimizations */
+@media (min-width: 768px) and (max-width: 991px) {
+  .profile-management-section .d-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+  }
+
+  .profile-management-section .btn {
+    min-height: 40px;
+    font-size: 0.85rem;
+  }
+}
+
+/* Desktop optimizations */
+@media (min-width: 992px) {
+  .profile-management-section .d-grid.d-md-flex {
+    gap: 0.75rem;
+  }
+
+  .profile-management-section .btn {
+    min-height: 36px;
+    font-size: 0.875rem;
+  }
+}
+
+/* Dark theme support */
+.theme-dark .profile-management-section .btn-outline-secondary {
+  border-color: #6c757d;
+  color: #adb5bd;
+}
+
+.theme-dark .profile-management-section .btn-outline-secondary:hover {
+  background-color: #6c757d;
+  border-color: #6c757d;
+  color: white;
+}
+
+.theme-dark .profile-management-section .form-control {
+  background-color: #343a40;
+  border-color: #495057;
+  color: #e9ecef;
+}
+
+.theme-dark .profile-management-section .form-control:focus {
+  background-color: #343a40;
+  border-color: #007bff;
+  color: #e9ecef;
+}
+
+.theme-dark .profile-management-section .form-label {
+  color: #e9ecef;
+}
+
+/* Profile Actions Container Styling */
+.profile-actions-container {
+  margin-top: 1.5rem;
+}
+
+.profile-actions-container .row {
+  margin: 0;
+}
+
+.profile-actions-container .col-12 {
+  padding: 0.5rem;
+}
+
+.profile-actions-container .btn {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.profile-actions-container .btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+}
+
+.profile-actions-container .btn:active {
+  transform: translateY(0);
+}
+
+/* Mobile optimizations for profile actions */
+@media (max-width: 767px) {
+  .profile-actions-container .col-12 {
+    padding: 0.25rem;
+  }
+
+  .profile-actions-container .btn {
+    height: 48px;
+    font-size: 0.9rem;
+  }
+}
+
+/* Tablet optimizations */
+@media (min-width: 768px) and (max-width: 991px) {
+  .profile-actions-container .btn {
+    height: 44px;
+    font-size: 0.875rem;
+  }
+}
+
+/* Desktop optimizations */
+@media (min-width: 992px) {
+  .profile-actions-container .btn {
+    height: 40px;
+    font-size: 0.85rem;
+  }
 }

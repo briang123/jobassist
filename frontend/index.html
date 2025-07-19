@@ -107,7 +107,7 @@
             </a>
           </li>
           <li class="nav-item">
-            <a class="nav-link" href="#bookmarklets" data-tab="bookmarklets">
+            <a class="nav-link" href="#chrome-extension" data-tab="chrome-extension">
               <i class="fas fa-puzzle-piece"></i> Chrome Extension
             </a>
           </li>
@@ -182,19 +182,24 @@
                       placeholder="Enter profile name (e.g., Marketing Manager, Data Analyst)"
                     />
                   </div>
-                  <div class="d-grid gap-2 d-md-flex">
-                    <button class="btn btn-primary btn-lg flex-fill" id="createProfile">
-                      <i class="fas fa-plus me-2"></i>Create Profile
-                    </button>
-                    <button
-                      class="btn btn-outline-secondary btn-lg flex-fill"
-                      id="duplicateProfileMain"
-                    >
-                      <i class="fas fa-copy me-2"></i>Duplicate Current
-                    </button>
-                    <button class="btn btn-danger btn-lg flex-fill" id="deleteProfile">
-                      <i class="fas fa-trash me-2"></i>Delete Current
-                    </button>
+                  <div class="profile-actions-container">
+                    <div class="row g-3">
+                      <div class="col-12 col-md-4">
+                        <button class="btn btn-primary w-100" id="createProfile">
+                          <i class="fas fa-plus me-2"></i>Create Profile
+                        </button>
+                      </div>
+                      <div class="col-12 col-md-4">
+                        <button class="btn btn-outline-secondary w-100" id="duplicateProfileMain">
+                          <i class="fas fa-copy me-2"></i>Duplicate Current
+                        </button>
+                      </div>
+                      <div class="col-12 col-md-4">
+                        <button class="btn btn-danger w-100" id="deleteProfile">
+                          <i class="fas fa-trash me-2"></i>Delete Current
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </div>
               </div>
@@ -2397,7 +2402,7 @@
       </div>
 
       <!-- Chrome Extension Tab -->
-      <div id="bookmarklets-tab" class="tab-content">
+      <div id="chrome-extension-tab" class="tab-content">
         <div class="card">
           <div class="card-header">
             <h4><i class="fas fa-puzzle-piece"></i> Chrome Extension Integration</h4>
