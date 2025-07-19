@@ -3141,8 +3141,13 @@ const ContextToggleManager = {
 
     this.updateCustomTooltipContent(this.tooltipElement);
     this.updateTooltipTheme();
-    this.updateTooltipPosition();
+
+    // Show tooltip first to calculate its dimensions
     this.tooltipElement.style.display = 'block';
+    void this.tooltipElement.offsetWidth; // Force reflow
+
+    // Now position it correctly
+    this.updateTooltipPosition();
   },
 
   updateTooltipTheme() {
@@ -3167,22 +3172,32 @@ const ContextToggleManager = {
     const wrapperRect = this.tooltipWrapper.getBoundingClientRect();
     const tooltipRect = this.tooltipElement.getBoundingClientRect();
 
-    // Position above the toggle with gap
+    // Calculate center position
     let left = wrapperRect.left + wrapperRect.width / 2 - tooltipRect.width / 2;
-    let top = wrapperRect.top - tooltipRect.height - 50; // 50px gap
+    let top;
 
-    // Ensure tooltip stays within viewport
+    // Try to position above first, then below if not enough space
+    const spaceAbove = wrapperRect.top;
+    const spaceBelow = window.innerHeight - wrapperRect.bottom;
+    const tooltipHeight = tooltipRect.height;
+
+    if (spaceAbove >= tooltipHeight + 50) {
+      // Position above with gap
+      top = wrapperRect.top - tooltipHeight - 50;
+    } else if (spaceBelow >= tooltipHeight + 50) {
+      // Position below with gap
+      top = wrapperRect.bottom + 50;
+    } else {
+      // If neither fits, position above anyway and let it be clipped
+      top = wrapperRect.top - tooltipHeight - 50;
+    }
+
+    // Ensure tooltip stays within viewport horizontally
     const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
 
     if (left < 10) left = 10;
     if (left + tooltipRect.width > viewportWidth - 10) {
       left = viewportWidth - tooltipRect.width - 10;
-    }
-
-    if (top < 10) {
-      // If not enough space above, position below
-      top = wrapperRect.bottom + 50;
     }
 
     this.tooltipElement.style.left = `${left}px`;
