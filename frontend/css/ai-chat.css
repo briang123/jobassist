@@ -364,7 +364,7 @@
 
 /* Input Area */
 .chat-input-area {
-  padding: 20px;
+  padding: 15px 20px; /* Reduced top/bottom padding from 20px to 15px */
   border-top: 1px solid #dee2e6;
   background: #fff;
   margin-top: auto;
@@ -374,6 +374,226 @@
   background: #1a202c;
   border-top: 1px solid #4a5568;
   margin-top: auto;
+}
+
+/* Context Toggle Styles */
+.context-toggle-container {
+  margin-bottom: 8px; /* Reduced from 12px */
+  /* Ensure container has enough space for tooltip */
+  padding-top: 5px; /* Reduced from 10px */
+  padding-bottom: 5px; /* Reduced from 10px */
+}
+
+.context-toggle-wrapper {
+  position: relative;
+  display: inline-block;
+}
+
+.context-toggle-label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  user-select: none;
+  padding: 8px 12px;
+  border-radius: 20px;
+  background: rgba(0, 123, 255, 0.1);
+  border: 1px solid rgba(0, 123, 255, 0.2);
+  transition: all 0.3s ease;
+  font-size: 14px;
+  color: #007bff;
+}
+
+.context-toggle-label:hover {
+  background: rgba(0, 123, 255, 0.15);
+  border-color: rgba(0, 123, 255, 0.3);
+}
+
+.theme-dark .context-toggle-label {
+  background: rgba(99, 179, 237, 0.1);
+  border-color: rgba(99, 179, 237, 0.2);
+  color: #63b3ed;
+}
+
+.theme-dark .context-toggle-label:hover {
+  background: rgba(99, 179, 237, 0.15);
+  border-color: rgba(99, 179, 237, 0.3);
+}
+
+.context-toggle-text {
+  font-weight: 500;
+}
+
+.context-toggle-switch {
+  position: relative;
+  width: 44px;
+  height: 24px;
+}
+
+.context-toggle-input {
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.context-toggle-slider {
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: #ccc;
+  transition: 0.3s;
+  border-radius: 24px;
+}
+
+.context-toggle-slider:before {
+  position: absolute;
+  content: '';
+  height: 18px;
+  width: 18px;
+  left: 3px;
+  bottom: 3px;
+  background-color: white;
+  transition: 0.3s;
+  border-radius: 50%;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+
+.context-toggle-input:checked + .context-toggle-slider {
+  background-color: #007bff;
+}
+
+.theme-dark .context-toggle-input:checked + .context-toggle-slider {
+  background-color: #63b3ed;
+}
+
+.context-toggle-input:checked + .context-toggle-slider:before {
+  transform: translateX(20px);
+}
+
+.context-toggle-input:disabled + .context-toggle-slider {
+  background-color: #e9ecef;
+  cursor: not-allowed;
+}
+
+.theme-dark .context-toggle-input:disabled + .context-toggle-slider {
+  background-color: #4a5568;
+}
+
+.context-toggle-input:disabled ~ .context-toggle-text {
+  color: #6c757d;
+  cursor: not-allowed;
+}
+
+.theme-dark .context-toggle-input:disabled ~ .context-toggle-text {
+  color: #a0aec0;
+}
+
+/* Context Toggle Tooltip */
+.context-toggle-tooltip {
+  position: fixed;
+  background: #fff;
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  z-index: 10000;
+  width: 300px;
+  max-width: 90vw;
+  opacity: 0;
+  visibility: hidden;
+  transition: all 0.3s ease;
+  max-height: 150px;
+  overflow-y: auto;
+  word-wrap: break-word;
+  white-space: normal;
+  /* Remove default positioning */
+  bottom: auto;
+  left: auto;
+  top: auto;
+  right: auto;
+  transform: none;
+  margin: 0;
+}
+
+/* Adjust tooltip position to prevent cutoff */
+.context-toggle-wrapper {
+  position: relative;
+  display: inline-block;
+  /* Ensure wrapper has enough space for tooltip */
+  margin-bottom: 10px;
+}
+
+/* Tooltip arrow - removed since we're using fixed positioning */
+
+.theme-dark .context-toggle-tooltip {
+  background: #2d3748;
+  border-color: #4a5568;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.context-toggle-tooltip.show {
+  opacity: 1 !important;
+  visibility: visible !important;
+  display: block !important;
+}
+
+/* Tooltip visibility controlled by JavaScript */
+
+/* Removed arrow since we're using fixed positioning */
+
+.tooltip-content {
+  padding: 12px;
+}
+
+.tooltip-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-weight: 600;
+  color: #007bff;
+  font-size: 14px;
+}
+
+.theme-dark .tooltip-header {
+  color: #63b3ed;
+}
+
+.tooltip-body {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #6c757d;
+}
+
+.theme-dark .tooltip-body {
+  color: #a0aec0;
+}
+
+.context-data-preview {
+  margin-top: 8px;
+  padding: 8px;
+  background: #f8f9fa;
+  border-radius: 4px;
+  font-size: 12px;
+  max-height: 100px;
+  overflow-y: auto;
+  border: 1px solid #e9ecef;
+}
+
+.theme-dark .context-data-preview {
+  background: #374151;
+  border-color: #4a5568;
+}
+
+.context-data-preview.empty {
+  font-style: italic;
+  color: #6c757d;
+}
+
+.theme-dark .context-data-preview.empty {
+  color: #a0aec0;
 }
 
 .chat-input-container {
@@ -1858,4 +2078,147 @@ main {
 
 .theme-dark .radio-label a {
   color: #63b3ed;
+}
+
+/* Custom Bootstrap Popover Styling */
+.popover {
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
+  max-width: 350px;
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.popover .popover-header {
+  background: #f8f9fa;
+  border-bottom: 1px solid #dee2e6;
+  border-radius: 7px 7px 0 0;
+  padding: 8px 12px;
+  font-weight: 600;
+  font-size: 14px;
+  color: #495057;
+}
+
+.popover .popover-body {
+  padding: 12px;
+  color: #6c757d;
+}
+
+/* Dark theme popover styling */
+.theme-dark .popover {
+  background: #2d3748;
+  border-color: #4a5568;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+}
+
+.theme-dark .popover .popover-header {
+  background: #1a202c;
+  border-bottom-color: #4a5568;
+  color: #e2e8f0;
+}
+
+.theme-dark .popover .popover-body {
+  color: #a0aec0;
+}
+
+/* Popover arrow styling */
+.popover .popover-arrow {
+  display: none; /* Hide the arrow completely */
+}
+
+.popover .popover-arrow::before {
+  display: none; /* Hide the arrow completely */
+}
+
+.theme-dark .popover .popover-arrow::before {
+  display: none; /* Hide the arrow completely */
+}
+
+/* Context data preview styling within popover */
+.popover .context-data-preview {
+  margin-top: 8px;
+  padding: 8px;
+  background: #f8f9fa;
+  border-radius: 4px;
+  font-size: 12px;
+  max-height: 120px;
+  overflow-y: auto;
+  border: 1px solid #e9ecef;
+  line-height: 1.3;
+}
+
+.popover .context-data-preview::-webkit-scrollbar {
+  width: 6px;
+}
+
+.popover .context-data-preview::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.popover .context-data-preview::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.popover .context-data-preview::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+.theme-dark .popover .context-data-preview {
+  background: #374151;
+  border-color: #4a5568;
+}
+
+.theme-dark .popover .context-data-preview::-webkit-scrollbar-track {
+  background: #2d3748;
+}
+
+.theme-dark .popover .context-data-preview::-webkit-scrollbar-thumb {
+  background: #4a5568;
+}
+
+.theme-dark .popover .context-data-preview::-webkit-scrollbar-thumb:hover {
+  background: #718096;
+}
+
+.popover .context-data-preview.empty {
+  font-style: italic;
+  color: #6c757d;
+}
+
+.theme-dark .popover .context-data-preview.empty {
+  color: #a0aec0;
+}
+
+/* Popover close button styling */
+.popover-close-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  background: none;
+  border: none;
+  color: #6c757d;
+  cursor: pointer;
+  font-size: 16px;
+  font-weight: bold;
+  line-height: 1;
+  padding: 2px 6px;
+  border-radius: 3px;
+  transition: all 0.2s ease;
+}
+
+.popover-close-btn:hover {
+  color: #495057;
+  background-color: rgba(0, 0, 0, 0.1);
+}
+
+.theme-dark .popover-close-btn {
+  color: #a0aec0;
+}
+
+.theme-dark .popover-close-btn:hover {
+  color: #e2e8f0;
+  background-color: rgba(255, 255, 255, 0.1);
 }

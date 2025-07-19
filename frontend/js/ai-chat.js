@@ -1294,9 +1294,15 @@ async function sendMessage(options = {}) {
     let model = options.model || StorageManager.getModel();
     if (model) requestData.model = model;
 
-    // Add shared context if available
+    // Add shared context if available and toggle is enabled
     if (options.shared_context) {
       requestData.shared_context = options.shared_context;
+    } else {
+      // Get context from toggle manager if not explicitly provided
+      const contextData = ContextToggleManager.getContextForMessage();
+      if (contextData) {
+        requestData.shared_context = contextData;
+      }
     }
 
     const apiKey = await StorageManager.getApiKey();
@@ -2473,6 +2479,9 @@ document.addEventListener('DOMContentLoaded', async function () {
 
   // Setup expand/collapse chat button listeners
   setupChatExpandCollapseListeners();
+
+  // Initialize context toggle manager
+  ContextToggleManager.init();
 });
 
 /**
@@ -2563,6 +2572,11 @@ const AIContextSharing = {
     this.setSelectedPaths(selected);
     this.renderTree();
     this.updatePreview();
+
+    // Update context toggle state
+    if (ContextToggleManager && ContextToggleManager.updateToggleState) {
+      ContextToggleManager.updateToggleState();
+    }
   },
 
   // Get all child paths of a given path
@@ -2972,3 +2986,321 @@ sendMessage = async function (options = {}) {
   return await origSendMessage.call(this, options);
 };
 // ================= END AI Context Sharing Feature =================
+
+// Context Toggle Manager
+const ContextToggleManager = {
+  CONTEXT_KEY: 'ai_shared_context_paths',
+
+  init() {
+    this.setupToggle();
+    this.updateToggleState();
+    this.setupTooltip();
+  },
+
+  setupToggle() {
+    const toggle = document.getElementById('context-toggle');
+    const textElement = document.querySelector('.context-toggle-text');
+
+    if (!toggle || !textElement) {
+      return;
+    }
+
+    // Update initial state
+    this.updateToggleState();
+
+    // Add change event listener
+    toggle.addEventListener('change', () => {
+      this.updateToggleState();
+      // Update popover content when toggle changes
+      const wrapper = document.getElementById('context-toggle-wrapper');
+      if (wrapper && this.popoverInstance) {
+        this.updatePopoverContent(wrapper);
+      }
+    });
+  },
+
+  setupTooltip() {
+    const wrapper = document.getElementById('context-toggle-wrapper');
+    const tooltip = document.getElementById('context-toggle-tooltip');
+
+    if (!wrapper || !tooltip) {
+      return;
+    }
+
+    // Remove the old tooltip element since we'll use Bootstrap popover
+    if (tooltip) {
+      tooltip.remove();
+    }
+
+    // Update popover content first
+    this.updatePopoverContent(wrapper);
+
+    // Initialize Bootstrap popover with manual trigger
+    const popover = new bootstrap.Popover(wrapper, {
+      trigger: 'manual',
+      placement: 'top',
+      container: 'body',
+      html: true,
+      sanitize: false,
+      offset: [0, 50],
+      popperConfig: {
+        modifiers: [
+          {
+            name: 'flip',
+            options: {
+              fallbackPlacements: ['bottom', 'left', 'right'],
+            },
+          },
+        ],
+      },
+    });
+
+    // Store popover instance for updates
+    this.popoverInstance = popover;
+
+    // Add hover behavior - show on enter
+    wrapper.addEventListener('mouseenter', () => {
+      popover.show();
+    });
+
+    // Keep popover open when hovering over it
+    document.addEventListener('mouseenter', (e) => {
+      if (e.target.closest('.popover')) {
+        popover.show();
+      }
+    });
+
+    // Add click handler for close button and click outside
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('popover-close-btn')) {
+        popover.hide();
+        return;
+      }
+
+      // Close popover when clicking outside of it and the toggle
+      const popoverElement = document.querySelector('.popover');
+      const wrapperElement = document.getElementById('context-toggle-wrapper');
+
+      if (
+        popoverElement &&
+        !popoverElement.contains(e.target) &&
+        !wrapperElement.contains(e.target)
+      ) {
+        popover.hide();
+      }
+    });
+
+    // Prevent auto-closing on mouseleave
+    wrapper.addEventListener('mouseleave', (e) => {
+      // Don't hide - let user manually close
+    });
+  },
+
+  updatePopoverContent(wrapper) {
+    const selectedPaths = this.getSelectedPaths();
+    const contextObject = this.buildContextObject();
+
+    let content = '<div class="popover-header">Context Information</div>';
+    content += '<div class="popover-body">';
+
+    if (selectedPaths.length > 0) {
+      content += '<p>Currently sharing the following job data with AI:</p>';
+      content += '<div class="context-data-preview" style="max-height: 120px; overflow-y: auto;">';
+
+      // Show all items from the context with scroll
+      Object.entries(contextObject).forEach(([key, value]) => {
+        content += `<div style="margin-bottom: 4px;"><strong>${key}:</strong> ${JSON.stringify(value).substring(0, 100)}...</div>`;
+      });
+
+      content += '</div>';
+    } else {
+      content += '<p>No job data is currently selected to share.</p>';
+      content += '<div class="context-data-preview empty">';
+      content +=
+        '<i class="fas fa-info-circle"></i> Go to chat settings to select job data to share with AI.';
+      content += '</div>';
+    }
+
+    content += '<div style="margin-top: 8px; font-size: 11px; color: #6c757d;">';
+    content +=
+      '<i class="fas fa-lightbulb"></i> Toggle off to ask general questions without sharing your job data.';
+    content += '</div>';
+    content +=
+      '<button type="button" class="popover-close-btn" style="position: absolute; top: 8px; right: 8px; background: none; border: none; color: #6c757d; cursor: pointer; font-size: 14px;">×</button>';
+    content += '</div>';
+
+    wrapper.setAttribute('data-bs-content', content);
+
+    // Reinitialize popover if it exists to ensure it works after content changes
+    if (this.popoverInstance) {
+      this.popoverInstance.dispose();
+      this.setupTooltip();
+    }
+  },
+
+  // Bootstrap popover handles positioning automatically
+
+  updateToggleState() {
+    const toggle = document.getElementById('context-toggle');
+    const textElement = document.querySelector('.context-toggle-text');
+    const wrapper = document.getElementById('context-toggle-wrapper');
+
+    if (!toggle || !textElement) {
+      return;
+    }
+
+    const selectedPaths = this.getSelectedPaths();
+    const hasContext = selectedPaths.length > 0;
+
+    if (hasContext) {
+      toggle.disabled = false;
+      textElement.textContent = 'Share my job data';
+    } else {
+      toggle.disabled = true;
+      textElement.textContent = 'No job data to share';
+    }
+
+    // Update popover content when toggle state changes
+    if (wrapper) {
+      this.updatePopoverContent(wrapper);
+      // Ensure popover is properly initialized
+      this.ensurePopoverInitialized();
+    }
+  },
+
+  ensurePopoverInitialized() {
+    const wrapper = document.getElementById('context-toggle-wrapper');
+    if (!wrapper) return;
+
+    // If popover instance doesn't exist or is disposed, reinitialize
+    if (!this.popoverInstance || !this.popoverInstance._element) {
+      this.setupTooltip();
+    }
+  },
+
+  formatContextPreview(data) {
+    if (!data || Object.keys(data).length === 0) {
+      return '<span class="empty">No data selected</span>';
+    }
+
+    const preview = [];
+    const maxItems = 2; // Reduced from 3 to make tooltip even more compact
+    let itemCount = 0;
+
+    const addToPreview = (obj, prefix = '') => {
+      for (const [key, value] of Object.entries(obj)) {
+        if (itemCount >= maxItems) {
+          preview.push('<span class="empty">... and more</span>');
+          return;
+        }
+
+        const fullKey = prefix ? `${prefix}.${key}` : key;
+        if (typeof value === 'object' && value !== null && !Array.isArray(value)) {
+          addToPreview(value, fullKey);
+        } else {
+          const displayValue = Array.isArray(value)
+            ? `[${value.length} items]`
+            : typeof value === 'string'
+              ? `"${value.substring(0, 20)}${value.length > 20 ? '...' : ''}"`
+              : String(value);
+          preview.push(
+            `<div style="margin-bottom: 4px;"><strong>${fullKey}:</strong> ${displayValue}</div>`,
+          );
+          itemCount++;
+        }
+      }
+    };
+
+    addToPreview(data);
+    return preview.join('');
+  },
+
+  getSelectedPaths() {
+    try {
+      const paths = sessionStorage.getItem(this.CONTEXT_KEY);
+      return paths ? JSON.parse(paths) : [];
+    } catch (e) {
+      return [];
+    }
+  },
+
+  buildContextObject() {
+    const data = this.getJobAppData();
+    const selectedPaths = this.getSelectedPaths();
+    const result = {};
+
+    selectedPaths.forEach((path) => {
+      const value = this.getValueAtPath(data, path);
+      if (value !== undefined) {
+        this.setValueAtPath(result, path, value);
+      }
+    });
+
+    return result;
+  },
+
+  getJobAppData() {
+    try {
+      const data = localStorage.getItem('jobAppData');
+      return data ? JSON.parse(data) : {};
+    } catch (e) {
+      return {};
+    }
+  },
+
+  getValueAtPath(data, path) {
+    if (!path) return data;
+
+    const parts = path.split(/[\.\[\]]/).filter((p) => p !== '');
+    let current = data;
+
+    for (const part of parts) {
+      if (current && typeof current === 'object') {
+        current = current[part];
+      } else {
+        return undefined;
+      }
+    }
+
+    return current;
+  },
+
+  setValueAtPath(result, path, value) {
+    if (!path) return;
+
+    const parts = path.split(/[\.\[\]]/).filter((p) => p !== '');
+    let current = result;
+
+    for (let i = 0; i < parts.length - 1; i++) {
+      const part = parts[i];
+      const nextPart = parts[i + 1];
+
+      if (!current[part]) {
+        current[part] = !isNaN(nextPart) ? [] : {};
+      }
+
+      current = current[part];
+    }
+
+    const lastPart = parts[parts.length - 1];
+    current[lastPart] = value;
+  },
+
+  isContextEnabled() {
+    const toggle = document.getElementById('context-toggle');
+    return toggle ? toggle.checked : false;
+  },
+
+  getContextForMessage() {
+    if (!this.isContextEnabled()) {
+      return null;
+    }
+
+    const selectedPaths = this.getSelectedPaths();
+    if (selectedPaths.length === 0) {
+      return null;
+    }
+
+    return this.buildContextObject();
+  },
+};
