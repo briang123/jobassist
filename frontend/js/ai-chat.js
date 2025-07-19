@@ -877,8 +877,7 @@ async function openSettings() {
   messagesArea.style.display = 'none';
   settingsPanel.style.display = 'block';
 
-  // Set default model based on MODEL_INFO
-  setDefaultModel();
+  // Model selection is handled by loadCurrentSettings()
 
   // === DEV MODE UI LOGIC (EXCLUSIVE, EARLY RETURN) ===
   const isDevMode = await isDevelopmentMode();
