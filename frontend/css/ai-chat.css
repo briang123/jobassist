@@ -1402,6 +1402,7 @@
     border-color 0.2s,
     box-shadow 0.2s;
   position: relative;
+  min-height: 70px;
 }
 .radio-option.selected {
   border-color: #007bff;
@@ -1421,6 +1422,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  width: 100%;
 }
 
 .radio-label strong {
@@ -2052,17 +2054,7 @@ main {
   color: #a0aec0;
 }
 
-/* Model header with right-aligned links */
-.model-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  width: 100%;
-}
-
-.model-header strong {
-  margin: 0;
-}
+/* Model header with right-aligned links - removed duplicate */
 
 /* Model info links styling */
 .radio-label a {
@@ -2509,17 +2501,23 @@ main {
   justify-content: space-between;
   align-items: center;
   width: 100%;
+  min-height: 20px;
 }
 
 .model-header strong {
   flex: 1;
+  margin-right: 8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .model-header a {
-  margin-left: auto;
+  flex-shrink: 0;
   text-decoration: none;
   color: #007bff;
   font-size: 12px;
+  white-space: nowrap;
 }
 
 .theme-dark .model-header a {
