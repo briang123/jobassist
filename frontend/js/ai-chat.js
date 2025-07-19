@@ -3023,93 +3023,185 @@ const ContextToggleManager = {
     const wrapper = document.getElementById('context-toggle-wrapper');
     const tooltip = document.getElementById('context-toggle-tooltip');
 
-    if (!wrapper || !tooltip) {
+    if (!wrapper) {
       return;
     }
 
-    // Remove the old tooltip element since we'll use Bootstrap popover
+    // Remove old tooltip if it exists
     if (tooltip) {
       tooltip.remove();
     }
 
-    // Update popover content first
-    this.updatePopoverContent(wrapper);
+    // Create custom tooltip element
+    const customTooltip = document.createElement('div');
+    customTooltip.id = 'context-toggle-tooltip';
+    customTooltip.className = 'custom-tooltip';
 
-    // Initialize Bootstrap popover with manual trigger
-    const popover = new bootstrap.Popover(wrapper, {
-      trigger: 'manual',
-      placement: 'top',
-      container: 'body',
-      html: true,
-      sanitize: false,
-      offset: [0, 50],
-      popperConfig: {
-        modifiers: [
-          {
-            name: 'flip',
-            options: {
-              fallbackPlacements: ['bottom', 'left', 'right'],
-            },
-          },
-        ],
-      },
-    });
+    // Add theme class if dark theme is active
+    if (document.body.classList.contains('theme-dark')) {
+      customTooltip.classList.add('theme-dark');
+    }
 
-    // Store popover instance for updates
-    this.popoverInstance = popover;
+    customTooltip.style.cssText = `
+      position: absolute;
+      z-index: 9999;
+      border-radius: 8px;
+      max-width: 350px;
+      font-size: 13px;
+      line-height: 1.4;
+      display: none;
+      pointer-events: auto;
+    `;
 
-    // Add hover behavior - show on enter
+    document.body.appendChild(customTooltip);
+
+    // Update tooltip content
+    this.updateCustomTooltipContent(customTooltip);
+
+    // Store references
+    this.tooltipElement = customTooltip;
+    this.tooltipWrapper = wrapper;
+
+    // Add event listeners
+    let hideTimeout;
+
     wrapper.addEventListener('mouseenter', () => {
-      popover.show();
+      clearTimeout(hideTimeout);
+      this.showTooltip();
     });
 
-    // Keep popover open when hovering over it
-    document.addEventListener('mouseenter', (e) => {
-      if (e.target.closest('.popover')) {
-        popover.show();
-      }
-    });
-
-    // Add click handler for close button and click outside
-    document.addEventListener('click', (e) => {
-      if (e.target.classList.contains('popover-close-btn')) {
-        popover.hide();
+    wrapper.addEventListener('mouseleave', (e) => {
+      // Check if moving to tooltip
+      if (customTooltip.contains(e.relatedTarget)) {
         return;
       }
 
-      // Close popover when clicking outside of it and the toggle
-      const popoverElement = document.querySelector('.popover');
-      const wrapperElement = document.getElementById('context-toggle-wrapper');
+      hideTimeout = setTimeout(() => {
+        if (!customTooltip.matches(':hover') && !wrapper.matches(':hover')) {
+          this.hideTooltip();
+        }
+      }, 300);
+    });
 
-      if (
-        popoverElement &&
-        !popoverElement.contains(e.target) &&
-        !wrapperElement.contains(e.target)
-      ) {
-        popover.hide();
+    // Keep tooltip open when hovering over it
+    customTooltip.addEventListener('mouseenter', () => {
+      clearTimeout(hideTimeout);
+    });
+
+    customTooltip.addEventListener('mouseleave', (e) => {
+      if (!wrapper.contains(e.relatedTarget)) {
+        hideTimeout = setTimeout(() => {
+          this.hideTooltip();
+        }, 200);
       }
     });
 
-    // Prevent auto-closing on mouseleave
-    wrapper.addEventListener('mouseleave', (e) => {
-      // Don't hide - let user manually close
+    // Close on click outside
+    document.addEventListener('click', (e) => {
+      if (e.target.classList.contains('tooltip-close-btn')) {
+        this.hideTooltip();
+        return;
+      }
+
+      if (!customTooltip.contains(e.target) && !wrapper.contains(e.target)) {
+        this.hideTooltip();
+      }
     });
+
+    // Update position on scroll/resize
+    window.addEventListener('resize', () => this.updateTooltipPosition());
+    window.addEventListener('scroll', () => this.updateTooltipPosition(), true);
+
+    // Listen for theme changes
+    const observer = new MutationObserver((mutations) => {
+      mutations.forEach((mutation) => {
+        if (mutation.type === 'attributes' && mutation.attributeName === 'class') {
+          if (this.tooltipElement) {
+            if (document.body.classList.contains('theme-dark')) {
+              this.tooltipElement.classList.add('theme-dark');
+            } else {
+              this.tooltipElement.classList.remove('theme-dark');
+            }
+          }
+        }
+      });
+    });
+
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
   },
 
-  updatePopoverContent(wrapper) {
+  showTooltip() {
+    if (!this.tooltipElement || !this.tooltipWrapper) return;
+
+    // Don't show tooltip if toggle is OFF
+    const toggle = document.getElementById('context-toggle');
+    if (toggle && !toggle.checked) {
+      return;
+    }
+
+    this.updateCustomTooltipContent(this.tooltipElement);
+    this.updateTooltipTheme();
+    this.updateTooltipPosition();
+    this.tooltipElement.style.display = 'block';
+  },
+
+  updateTooltipTheme() {
+    if (!this.tooltipElement) return;
+
+    if (document.body.classList.contains('theme-dark')) {
+      this.tooltipElement.classList.add('theme-dark');
+    } else {
+      this.tooltipElement.classList.remove('theme-dark');
+    }
+  },
+
+  hideTooltip() {
+    if (this.tooltipElement) {
+      this.tooltipElement.style.display = 'none';
+    }
+  },
+
+  updateTooltipPosition() {
+    if (!this.tooltipElement || !this.tooltipWrapper) return;
+
+    const wrapperRect = this.tooltipWrapper.getBoundingClientRect();
+    const tooltipRect = this.tooltipElement.getBoundingClientRect();
+
+    // Position above the toggle with gap
+    let left = wrapperRect.left + wrapperRect.width / 2 - tooltipRect.width / 2;
+    let top = wrapperRect.top - tooltipRect.height - 50; // 50px gap
+
+    // Ensure tooltip stays within viewport
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    if (left < 10) left = 10;
+    if (left + tooltipRect.width > viewportWidth - 10) {
+      left = viewportWidth - tooltipRect.width - 10;
+    }
+
+    if (top < 10) {
+      // If not enough space above, position below
+      top = wrapperRect.bottom + 50;
+    }
+
+    this.tooltipElement.style.left = `${left}px`;
+    this.tooltipElement.style.top = `${top}px`;
+  },
+
+  updateCustomTooltipContent(tooltipElement) {
     const selectedPaths = this.getSelectedPaths();
     const contextObject = this.buildContextObject();
 
-    let content = '<div class="popover-header">Context Information</div>';
-    content += '<div class="popover-body">';
+    let content = '<div class="tooltip-header">Context Information</div>';
+    content += '<div class="tooltip-body">';
 
     if (selectedPaths.length > 0) {
       content += '<p>Currently sharing the following job data with AI:</p>';
-      content += '<div class="context-data-preview" style="max-height: 120px; overflow-y: auto;">';
+      content += '<div class="context-data-preview">';
 
-      // Show all items from the context with scroll
       Object.entries(contextObject).forEach(([key, value]) => {
-        content += `<div style="margin-bottom: 4px;"><strong>${key}:</strong> ${JSON.stringify(value).substring(0, 100)}...</div>`;
+        content += `<div style="margin-bottom: 6px; word-break: break-word;"><strong>${key}:</strong> ${JSON.stringify(value).substring(0, 100)}...</div>`;
       });
 
       content += '</div>';
@@ -3121,20 +3213,20 @@ const ContextToggleManager = {
       content += '</div>';
     }
 
-    content += '<div style="margin-top: 8px; font-size: 11px; color: #6c757d;">';
+    content += '<div class="tooltip-footer">';
     content +=
       '<i class="fas fa-lightbulb"></i> Toggle off to ask general questions without sharing your job data.';
     content += '</div>';
-    content +=
-      '<button type="button" class="popover-close-btn" style="position: absolute; top: 8px; right: 8px; background: none; border: none; color: #6c757d; cursor: pointer; font-size: 14px;">×</button>';
+    content += '<button type="button" class="tooltip-close-btn">×</button>';
     content += '</div>';
 
-    wrapper.setAttribute('data-bs-content', content);
+    tooltipElement.innerHTML = content;
 
-    // Reinitialize popover if it exists to ensure it works after content changes
-    if (this.popoverInstance) {
-      this.popoverInstance.dispose();
-      this.setupTooltip();
+    // Update theme class if needed
+    if (document.body.classList.contains('theme-dark')) {
+      tooltipElement.classList.add('theme-dark');
+    } else {
+      tooltipElement.classList.remove('theme-dark');
     }
   },
 
@@ -3143,7 +3235,6 @@ const ContextToggleManager = {
   updateToggleState() {
     const toggle = document.getElementById('context-toggle');
     const textElement = document.querySelector('.context-toggle-text');
-    const wrapper = document.getElementById('context-toggle-wrapper');
 
     if (!toggle || !textElement) {
       return;
@@ -3160,11 +3251,9 @@ const ContextToggleManager = {
       textElement.textContent = 'No job data to share';
     }
 
-    // Update popover content when toggle state changes
-    if (wrapper) {
-      this.updatePopoverContent(wrapper);
-      // Ensure popover is properly initialized
-      this.ensurePopoverInitialized();
+    // Update tooltip content when toggle state changes
+    if (this.tooltipElement) {
+      this.updateCustomTooltipContent(this.tooltipElement);
     }
   },
 

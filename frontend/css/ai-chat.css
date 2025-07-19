@@ -2080,17 +2080,22 @@ main {
   color: #63b3ed;
 }
 
-/* Custom Bootstrap Popover Styling */
-.popover {
+/* Custom Tooltip Styling */
+.custom-tooltip {
+  position: absolute;
+  z-index: 9999;
+  background: white;
   border: 1px solid #dee2e6;
   border-radius: 8px;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
   max-width: 350px;
   font-size: 13px;
   line-height: 1.4;
+  display: none;
+  pointer-events: auto;
 }
 
-.popover .popover-header {
+.custom-tooltip .tooltip-header {
   background: #f8f9fa;
   border-bottom: 1px solid #dee2e6;
   border-radius: 7px 7px 0 0;
@@ -2100,100 +2105,40 @@ main {
   color: #495057;
 }
 
-.popover .popover-body {
+.custom-tooltip .tooltip-body {
   padding: 12px;
   color: #6c757d;
 }
 
-/* Dark theme popover styling */
-.theme-dark .popover {
+.custom-tooltip .tooltip-footer {
+  margin-top: 12px;
+  font-size: 11px;
+  color: #6c757d;
+}
+
+/* Dark theme tooltip styling */
+.theme-dark .custom-tooltip {
   background: #2d3748;
   border-color: #4a5568;
   box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
 }
 
-.theme-dark .popover .popover-header {
+.theme-dark .custom-tooltip .tooltip-header {
   background: #1a202c;
   border-bottom-color: #4a5568;
   color: #e2e8f0;
 }
 
-.theme-dark .popover .popover-body {
+.theme-dark .custom-tooltip .tooltip-body {
   color: #a0aec0;
 }
 
-/* Popover arrow styling */
-.popover .popover-arrow {
-  display: none; /* Hide the arrow completely */
-}
-
-.popover .popover-arrow::before {
-  display: none; /* Hide the arrow completely */
-}
-
-.theme-dark .popover .popover-arrow::before {
-  display: none; /* Hide the arrow completely */
-}
-
-/* Context data preview styling within popover */
-.popover .context-data-preview {
-  margin-top: 8px;
-  padding: 8px;
-  background: #f8f9fa;
-  border-radius: 4px;
-  font-size: 12px;
-  max-height: 120px;
-  overflow-y: auto;
-  border: 1px solid #e9ecef;
-  line-height: 1.3;
-}
-
-.popover .context-data-preview::-webkit-scrollbar {
-  width: 6px;
-}
-
-.popover .context-data-preview::-webkit-scrollbar-track {
-  background: #f1f1f1;
-  border-radius: 3px;
-}
-
-.popover .context-data-preview::-webkit-scrollbar-thumb {
-  background: #c1c1c1;
-  border-radius: 3px;
-}
-
-.popover .context-data-preview::-webkit-scrollbar-thumb:hover {
-  background: #a8a8a8;
-}
-
-.theme-dark .popover .context-data-preview {
-  background: #374151;
-  border-color: #4a5568;
-}
-
-.theme-dark .popover .context-data-preview::-webkit-scrollbar-track {
-  background: #2d3748;
-}
-
-.theme-dark .popover .context-data-preview::-webkit-scrollbar-thumb {
-  background: #4a5568;
-}
-
-.theme-dark .popover .context-data-preview::-webkit-scrollbar-thumb:hover {
-  background: #718096;
-}
-
-.popover .context-data-preview.empty {
-  font-style: italic;
-  color: #6c757d;
-}
-
-.theme-dark .popover .context-data-preview.empty {
+.theme-dark .custom-tooltip .tooltip-footer {
   color: #a0aec0;
 }
 
-/* Popover close button styling */
-.popover-close-btn {
+/* Tooltip close button styling */
+.tooltip-close-btn {
   position: absolute;
   top: 8px;
   right: 8px;
@@ -2209,16 +2154,73 @@ main {
   transition: all 0.2s ease;
 }
 
-.popover-close-btn:hover {
+.tooltip-close-btn:hover {
   color: #495057;
   background-color: rgba(0, 0, 0, 0.1);
 }
 
-.theme-dark .popover-close-btn {
+.theme-dark .tooltip-close-btn {
   color: #a0aec0;
 }
 
-.theme-dark .popover-close-btn:hover {
+.theme-dark .tooltip-close-btn:hover {
   color: #e2e8f0;
   background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Context data preview styling within tooltip */
+.custom-tooltip .context-data-preview {
+  margin-top: 8px;
+  padding: 8px;
+  background: #f8f9fa;
+  border-radius: 4px;
+  font-size: 12px;
+  max-height: 120px;
+  overflow-y: auto;
+  border: 1px solid #e9ecef;
+  line-height: 1.3;
+}
+
+.custom-tooltip .context-data-preview::-webkit-scrollbar {
+  width: 6px;
+}
+
+.custom-tooltip .context-data-preview::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.custom-tooltip .context-data-preview::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+}
+
+.custom-tooltip .context-data-preview::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+.theme-dark .custom-tooltip .context-data-preview {
+  background: #374151;
+  border-color: #4a5568;
+}
+
+.theme-dark .custom-tooltip .context-data-preview::-webkit-scrollbar-track {
+  background: #2d3748;
+}
+
+.theme-dark .custom-tooltip .context-data-preview::-webkit-scrollbar-thumb {
+  background: #4a5568;
+}
+
+.theme-dark .custom-tooltip .context-data-preview::-webkit-scrollbar-thumb:hover {
+  background: #718096;
+}
+
+.custom-tooltip .context-data-preview.empty {
+  font-style: italic;
+  color: #6c757d;
+}
+
+.theme-dark .custom-tooltip .context-data-preview.empty {
+  color: #a0aec0;
 }
