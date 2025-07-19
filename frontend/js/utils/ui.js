@@ -1,7 +1,5 @@
 // UI utility functions for JobAutoFiller
 
-import { getCurrentIsoTimestamp } from './utils.js';
-
 /**
  * Show a toast notification
  * @param {string} message
@@ -47,7 +45,12 @@ export function addCopyButtonsToTextareas(copyToClipboardFn) {
     const textareas = document.querySelectorAll('textarea');
     textareas.forEach((textarea) => {
       const copyButton = textarea.parentElement.querySelector('.btn[title="Copy to clipboard"]');
-      if (copyButton && !copyButton.dataset.listenerAdded) {
+      if (
+        copyButton &&
+        !copyButton.dataset.listenerAdded &&
+        !copyButton.classList.contains('copy-description') &&
+        !copyButton.classList.contains('copy-btn')
+      ) {
         copyButton.addEventListener('click', () => copyToClipboardFn(textarea));
         copyButton.dataset.listenerAdded = 'true';
       }

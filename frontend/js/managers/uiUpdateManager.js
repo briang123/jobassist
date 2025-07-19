@@ -180,7 +180,12 @@ export class UIUpdateManager {
       const textareas = document.querySelectorAll('textarea');
       textareas.forEach((textarea) => {
         const copyButton = textarea.parentElement.querySelector('.btn[title="Copy to clipboard"]');
-        if (copyButton && !copyButton.dataset.listenerAdded) {
+        if (
+          copyButton &&
+          !copyButton.dataset.listenerAdded &&
+          !copyButton.classList.contains('copy-description') &&
+          !copyButton.classList.contains('copy-btn')
+        ) {
           copyButton.addEventListener('click', () => this.app.copyToClipboard(textarea));
           copyButton.dataset.listenerAdded = 'true';
         }
@@ -206,5 +211,12 @@ export class UIUpdateManager {
         console.error('Failed to copy: ', err);
         this.app.showToast('Failed to copy to clipboard', 'error');
       });
+  }
+
+  copyTextareaToClipboard(fieldId) {
+    const textarea = document.getElementById(fieldId);
+    if (textarea) {
+      this.copyToClipboard(textarea);
+    }
   }
 }

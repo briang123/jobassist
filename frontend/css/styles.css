@@ -1,5 +1,45 @@
 /* Custom styles for Job Application Auto-Filler */
 
+/* Overlay copy button styling */
+.position-relative .copy-btn,
+.position-relative .copy-description {
+  transition: all 0.2s ease;
+  opacity: 0.8;
+  border: none !important;
+  border-radius: 4px !important;
+}
+
+.position-relative:hover .copy-btn,
+.position-relative:hover .copy-description {
+  opacity: 1;
+}
+
+.position-relative .copy-btn:hover,
+.position-relative .copy-description:hover {
+  background: rgba(255, 255, 255, 0.95) !important;
+  border: 1px solid #007bff !important;
+  color: #007bff !important;
+  transform: scale(1.05);
+  border-radius: 4px !important;
+}
+
+/* Dark mode support for overlay copy buttons */
+.theme-dark .position-relative .copy-btn,
+.theme-dark .position-relative .copy-description {
+  background: rgba(52, 58, 64, 0.9) !important;
+  border: none !important;
+  color: #adb5bd !important;
+  border-radius: 4px !important;
+}
+
+.theme-dark .position-relative .copy-btn:hover,
+.theme-dark .position-relative .copy-description:hover {
+  background: rgba(52, 58, 64, 0.95) !important;
+  border: 1px solid #007bff !important;
+  color: #007bff !important;
+  border-radius: 4px !important;
+}
+
 /* Experience item controls styling */
 .experience-controls {
   display: flex;

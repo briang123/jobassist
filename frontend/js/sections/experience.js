@@ -49,13 +49,13 @@ export function addExperienceEntry(appInstance) {
         </div>
       </div>
       <div class="mt-3">
-        <label class="form-label">
-          Job Description
-          <button type="button" class="btn btn-sm btn-outline-secondary ms-2 copy-description" title="Copy to clipboard">
-            <i class="fas fa-clipboard"></i>
+        <label class="form-label">Job Description</label>
+        <div class="position-relative">
+          <textarea class="form-control job-description" rows="4" placeholder="• Describe your key responsibilities, achievements, and impact..." style="padding-right: 40px;"></textarea>
+          <button type="button" class="btn btn-sm btn-outline-secondary copy-description" title="Copy job description" style="position: absolute; top: 8px; right: 12px; z-index: 10; background: rgba(255,255,255,0.9); border: none; padding: 4px 8px; border-radius: 4px;">
+            <i class="fas fa-clipboard" style="font-size: 14px;"></i>
           </button>
-        </label>
-        <textarea class="form-control job-description" rows="4" placeholder="• Describe your key responsibilities, achievements, and impact..."></textarea>
+        </div>
       </div>
     </div>
   `;

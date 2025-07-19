@@ -431,26 +431,40 @@
       <div id="experience-tab" class="tab-content">
         <!-- Professional Summary Section -->
         <div class="card mb-4">
-          <div class="card-header d-flex justify-content-between align-items-center">
+          <div class="card-header">
             <h4><i class="fas fa-user-tie"></i> Professional Summary</h4>
-            <button
-              type="button"
-              class="btn btn-sm btn-outline-primary copy-btn"
-              onclick="app.copyTextareaToClipboard('professionalSummary')"
-            >
-              <i class="fas fa-clipboard"></i> Copy
-            </button>
           </div>
           <div class="card-body">
             <div class="mb-3">
               <label for="professionalSummary" class="form-label">Professional Summary</label>
-              <textarea
-                class="form-control"
-                id="professionalSummary"
-                name="professionalSummary"
-                rows="4"
-                placeholder="Write a compelling professional summary that highlights your key achievements, core competencies, and career objectives in 3-4 sentences. Tailor this to your target role and industry."
-              ></textarea>
+              <div class="position-relative">
+                <textarea
+                  class="form-control"
+                  id="professionalSummary"
+                  name="professionalSummary"
+                  rows="4"
+                  placeholder="Write a compelling professional summary that highlights your key achievements, core competencies, and career objectives in 3-4 sentences. Tailor this to your target role and industry."
+                  style="padding-right: 40px"
+                ></textarea>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary copy-btn"
+                  onclick="app.copyTextareaToClipboard('professionalSummary')"
+                  style="
+                    position: absolute;
+                    top: 8px;
+                    right: 12px;
+                    z-index: 10;
+                    background: rgba(255, 255, 255, 0.9);
+                    border: none;
+                    padding: 4px 8px;
+                    border-radius: 4px;
+                  "
+                  title="Copy professional summary"
+                >
+                  <i class="fas fa-clipboard" style="font-size: 14px"></i>
+                </button>
+              </div>
               <div class="form-text">
                 <i class="fas fa-lightbulb text-warning"></i>
                 This summary is unique to this profile and should be tailored for the specific role

@@ -1,9 +1,7 @@
 import {
-  addCopyButtonsToTextareas,
   addInitialEducation,
   addInitialExperience,
   callManagerMethod,
-  copyToClipboard,
   CoverLetterManager,
   CustomFieldsManager,
   CustomPlaceholderManager,
@@ -20,7 +18,6 @@ import {
   ProfileManager,
   ProfileOperations,
   ServerDataManager,
-  showToast,
   ThemeManager,
   UIUpdateCoordinator,
   UIUpdateManager,
@@ -135,6 +132,7 @@ class JobAutoFiller {
           switchTab: 'uiUpdate',
           addCopyButtonsToTextareas: 'uiUpdate',
           copyToClipboard: 'uiUpdate',
+          copyTextareaToClipboard: 'uiUpdate',
 
           // Export methods
           populateExportProfileSelector: 'export',
@@ -296,7 +294,6 @@ class JobAutoFiller {
     this.managers.coverLetter.renderCoverLetters();
     this.managers.coverLetter.renderCoverLetterTemplates();
     this.managers.coverLetter.populateTemplateSelector();
-    addCopyButtonsToTextareas((el) => copyToClipboard(el, showToast));
 
     // Ensure all UI sections are up to date after initialization
     this.updateAllSections();
