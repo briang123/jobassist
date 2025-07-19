@@ -7,6 +7,7 @@ import docx
 from PIL import Image
 import pytesseract
 import io
+from flask import session
 
 class AIChatService:
     def __init__(self, model: str = 'gemini-1.5-flash'):
@@ -47,15 +48,48 @@ class AIChatService:
             # Configure with current API key
             client = genai.Client(api_key=api_key)
 
+            # Check if system prompt has been sent in this session
+            system_prompt_sent = session.get('system_prompt_sent', False)
+            print(f"Session cache status: system_prompt_sent = {system_prompt_sent}")
+            
+            # Track whether system prompt was sent in this specific request
+            system_prompt_sent_this_request = False
+            
             # Build context-aware prompt
-            system_prompt = self.get_system_prompt()
             if user_context:
                 # Format the shared context as a readable string
                 context_str = self.format_context_for_prompt(user_context)
                 context_info = f"User's Application Data:\n{context_str}"
-                full_prompt = f"{system_prompt}\n\n{context_info}\n\nUser: {message}"
+                
+                if not system_prompt_sent:
+                    # First request in session - include system prompt
+                    system_prompt = self.get_system_prompt()
+                    full_prompt = f"{system_prompt}\n\n{context_info}\n\nUser: {message}"
+                    # Mark system prompt as sent for this session
+                    session['system_prompt_sent'] = True
+                    system_prompt_sent_this_request = True
+                    print("System prompt sent and cached for this session")
+                    print(f"DEBUG - Full prompt length: {len(full_prompt)} characters")
+                else:
+                    # Subsequent requests - skip system prompt to save tokens
+                    full_prompt = f"{context_info}\n\nUser: {message}"
+                    print("System prompt skipped (cached) - saving tokens")
+                    print(f"DEBUG - Full prompt length: {len(full_prompt)} characters")
             else:
-                full_prompt = f"{system_prompt}\n\nUser: {message}"
+                if not system_prompt_sent:
+                    # First request in session - include system prompt
+                    system_prompt = self.get_system_prompt()
+                    full_prompt = f"{system_prompt}\n\nUser: {message}"
+                    # Mark system prompt as sent for this session
+                    session['system_prompt_sent'] = True
+                    system_prompt_sent_this_request = True
+                    print("System prompt sent and cached for this session")
+                    print(f"DEBUG - Full prompt length: {len(full_prompt)} characters")
+                else:
+                    # Subsequent requests - skip system prompt to save tokens
+                    full_prompt = f"User: {message}"
+                    print("System prompt skipped (cached) - saving tokens")
+                    print(f"DEBUG - Full prompt length: {len(full_prompt)} characters")
 
             # Generate response with retry logic
             max_retries = 3
@@ -66,12 +100,26 @@ class AIChatService:
                         contents=[{"parts": [{"text": full_prompt}]}]
                     )
                     
-                    return {
-                        "success": True,
-                        "response": response.candidates[0].content.parts[0].text,
-                        "timestamp": datetime.now().isoformat(),
-                        "mode": "development" if self.dev_api_key else "production"
-                    }
+                    # Check if response is valid
+                    if (response and 
+                        response.candidates and 
+                        len(response.candidates) > 0 and
+                        response.candidates[0].content and
+                        response.candidates[0].content.parts and
+                        len(response.candidates[0].content.parts) > 0):
+                        return {
+                            "success": True,
+                            "response": response.candidates[0].content.parts[0].text,
+                            "timestamp": datetime.now().isoformat(),
+                            "mode": "development" if self.dev_api_key else "production",
+                            "system_prompt_sent": system_prompt_sent_this_request
+                        }
+                    else:
+                        return {
+                            "success": False,
+                            "error": "Invalid response from AI model",
+                            "timestamp": datetime.now().isoformat()
+                        }
                 except Exception as api_error:
                     error_str = str(api_error)
                     
@@ -122,6 +170,10 @@ class AIChatService:
                 "error": str(e),
                 "timestamp": datetime.now().isoformat()
             }
+
+    def clear_session_cache(self) -> None:
+        """Clear the session cache for system prompt"""
+        session.pop('system_prompt_sent', None)
 
     def validate_api_key(self, api_key: str) -> Dict:
         """Validate API key by making a simple test request"""
