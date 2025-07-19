@@ -1504,8 +1504,34 @@ function quickAction(action) {
   const message = messages[action];
   if (message) {
     document.getElementById('chat-input').value = message;
-    sendMessage();
+    // Focus the input field so user can modify the message before sending
+    const chatInput = document.getElementById('chat-input');
+    chatInput.focus();
+    chatInput.setSelectionRange(chatInput.value.length, chatInput.value.length);
   }
+}
+
+// Prompts Menu Functions
+function togglePromptsMenu() {
+  const promptsMenu = document.getElementById('prompts-menu');
+  console.log('togglePromptsMenu called, menu element:', promptsMenu);
+  if (promptsMenu.classList.contains('show')) {
+    promptsMenu.classList.remove('show');
+    console.log('Hiding prompts menu');
+  } else {
+    promptsMenu.classList.add('show');
+    console.log('Showing prompts menu');
+  }
+}
+
+function selectPrompt(promptText) {
+  document.getElementById('chat-input').value = promptText;
+  // Focus the input field so user can modify the message before sending
+  const chatInput = document.getElementById('chat-input');
+  chatInput.focus();
+  chatInput.setSelectionRange(chatInput.value.length, chatInput.value.length);
+  // Close the prompts menu
+  togglePromptsMenu();
 }
 
 // Chat controls
@@ -2185,6 +2211,40 @@ window.handleFileSelect = handleFileSelect;
 window.removeFile = removeFile;
 window.sendMessage = sendMessage;
 window.quickAction = quickAction;
+window.togglePromptsMenu = togglePromptsMenu;
+window.selectPrompt = selectPrompt;
+
+// Add event listeners for prompt badges
+document.addEventListener('DOMContentLoaded', function () {
+  console.log('DOMContentLoaded - setting up prompts menu');
+
+  const promptsBtn = document.getElementById('prompts-btn');
+  const promptsMenu = document.getElementById('prompts-menu');
+  console.log('Prompts button:', promptsBtn);
+  console.log('Prompts menu:', promptsMenu);
+
+  const promptBadges = document.querySelectorAll('.prompt-badge');
+  console.log('Found prompt badges:', promptBadges.length);
+
+  promptBadges.forEach((badge) => {
+    badge.addEventListener('click', function () {
+      const promptText = this.getAttribute('data-prompt');
+      selectPrompt(promptText);
+    });
+  });
+
+  // Close prompts menu when clicking outside
+  document.addEventListener('click', function (event) {
+    const promptsMenu = document.getElementById('prompts-menu');
+    const promptsBtn = document.getElementById('prompts-btn');
+
+    if (promptsMenu && promptsMenu.classList.contains('show')) {
+      if (!promptsMenu.contains(event.target) && !promptsBtn.contains(event.target)) {
+        promptsMenu.classList.remove('show');
+      }
+    }
+  });
+});
 window.toggleApiKeyVisibility = toggleApiKeyVisibility;
 
 // Utility: Remove all dev API keys from sessionStorage

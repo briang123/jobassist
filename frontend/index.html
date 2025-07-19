@@ -2847,12 +2847,22 @@
       <!-- Input Area -->
       <div class="chat-input-area">
         <div class="chat-input-container">
-          <textarea
-            id="chat-input"
-            class="chat-input"
-            placeholder="Type your message..."
-            rows="3"
-          ></textarea>
+          <div class="textarea-wrapper">
+            <textarea
+              id="chat-input"
+              class="chat-input"
+              placeholder="Type your message..."
+              rows="3"
+            ></textarea>
+            <button
+              id="prompts-btn"
+              class="prompts-btn"
+              onclick="togglePromptsMenu()"
+              title="Show prompts"
+            >
+              <i class="fas fa-lightbulb"></i>
+            </button>
+          </div>
           <div class="input-actions">
             <button
               id="attach-btn"
@@ -2865,6 +2875,197 @@
             <button id="send-btn" class="send-btn" onclick="sendMessage()">
               <i class="fas fa-paper-plane"></i>
             </button>
+          </div>
+
+          <!-- Prompts Dropup Menu -->
+          <div id="prompts-menu" class="prompts-menu">
+            <div class="prompts-header">
+              <h4>Prompts</h4>
+              <button class="close-prompts-btn" onclick="togglePromptsMenu()">
+                <i class="fas fa-times"></i>
+              </button>
+            </div>
+            <div class="prompts-content">
+              <div class="prompt-category">
+                <h5>Interview Preparation</h5>
+                <div class="prompt-badges">
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me prepare answers for common behavioral interview questions"
+                    title="Help me prepare answers for common behavioral interview questions"
+                    >Behavioral Questions</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Create a list of questions to ask the interviewer"
+                    title="Create a list of questions to ask the interviewer"
+                    >Questions to Ask</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me prepare for a technical interview"
+                    title="Help me prepare for a technical interview"
+                    >Technical Prep</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me practice salary negotiation responses"
+                    title="Help me practice salary negotiation responses"
+                    >Salary Negotiation</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Prepare me for a panel interview"
+                    title="Prepare me for a panel interview"
+                    >Panel Interview</span
+                  >
+                </div>
+              </div>
+
+              <div class="prompt-category">
+                <h5>Resume & Application</h5>
+                <div class="prompt-badges">
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me tailor my resume for a specific role position"
+                    title="Help me tailor my resume for a specific role position"
+                    >Tailor Resume</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Review my resume for ATS optimization and keyword matching"
+                    title="Review my resume for ATS optimization and keyword matching"
+                    >ATS Optimization</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me write a compelling professional summary"
+                    title="Help me write a compelling professional summary"
+                    >Professional Summary</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Can you review what I wrote in my work experiences descriptions and help me elevate it?"
+                    title="Can you review what I wrote in my work experiences descriptions and help me elevate it?"
+                    >Improve Descriptions</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me format my resume for a federal government position"
+                    title="Help me format my resume for a federal government position"
+                    >Government Format</span
+                  >
+                </div>
+              </div>
+
+              <div class="prompt-category">
+                <h5>Job Search Strategy</h5>
+                <div class="prompt-badges">
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me identify relevant job titles for my skills"
+                    title="Help me identify relevant job titles for my skills"
+                    >Job Titles</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Suggest networking strategies for my industry"
+                    title="Suggest networking strategies for my industry"
+                    >Networking</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me optimize my LinkedIn profile"
+                    title="Help me optimize my LinkedIn profile"
+                    >LinkedIn Profile</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Create a job search action plan"
+                    title="Create a job search action plan"
+                    >Action Plan</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Are there any jobs in my area based on my experience and the roles I'm looking for?"
+                    title="Are there any jobs in my area based on my experience and the roles I'm looking for?"
+                    >Local Opportunities</span
+                  >
+                </div>
+              </div>
+
+              <div class="prompt-category">
+                <h5>Career Development</h5>
+                <div class="prompt-badges">
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me identify skills to develop for career advancement"
+                    title="Help me identify skills to develop for career advancement"
+                    >Skill Development</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Suggest certifications relevant to my field"
+                    title="Suggest certifications relevant to my field"
+                    >Certifications</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me create a career development plan"
+                    title="Help me create a career development plan"
+                    >Career Plan</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Advise on transitioning to a new industry"
+                    title="Advise on transitioning to a new industry"
+                    >Industry Transition</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Based on the information I'm sharing with you, are there any areas that could use improving and what would you suggest?"
+                    title="Based on the information I'm sharing with you, are there any areas that could use improving and what would you suggest?"
+                    >Improvement Areas</span
+                  >
+                </div>
+              </div>
+
+              <div class="prompt-category">
+                <h5>AI Assistance</h5>
+                <div class="prompt-badges">
+                  <span
+                    class="prompt-badge"
+                    data-prompt="What are some additional questions I can ask you that will 10x my job hunting readiness?"
+                    title="What are some additional questions I can ask you that will 10x my job hunting readiness?"
+                    >10x Questions</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me write a follow-up email after submitting an application"
+                    title="Help me write a follow-up email after submitting an application"
+                    >Follow-up Email</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me fill out a complex job application form"
+                    title="Help me fill out a complex job application form"
+                    >Application Help</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Guide me through creating a portfolio website"
+                    title="Guide me through creating a portfolio website"
+                    >Portfolio Website</span
+                  >
+                  <span
+                    class="prompt-badge"
+                    data-prompt="Help me prepare references and recommendations"
+                    title="Help me prepare references and recommendations"
+                    >References</span
+                  >
+                </div>
+              </div>
+            </div>
           </div>
         </div>
 
