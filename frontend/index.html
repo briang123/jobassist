@@ -2861,6 +2861,30 @@
 
       <!-- Input Area -->
       <div class="chat-input-area">
+        <!-- Context Toggle -->
+        <div class="context-toggle-container">
+          <div class="context-toggle-wrapper" id="context-toggle-wrapper">
+            <label class="context-toggle-label" for="context-toggle">
+              <span class="context-toggle-text">Share my job data</span>
+              <div class="context-toggle-switch">
+                <input type="checkbox" id="context-toggle" class="context-toggle-input" checked />
+                <span class="context-toggle-slider"></span>
+              </div>
+            </label>
+            <div class="context-toggle-tooltip" id="context-toggle-tooltip">
+              <div class="tooltip-content">
+                <div class="tooltip-header">
+                  <i class="fas fa-info-circle"></i>
+                  <span>Context Information</span>
+                </div>
+                <div class="tooltip-body" id="context-tooltip-content">
+                  <!-- Tooltip content will be populated by JavaScript -->
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="chat-input-container">
           <div class="textarea-wrapper">
             <textarea

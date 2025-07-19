@@ -291,10 +291,13 @@ def get_encrypted_development_key():
 def clear_chat_history():
     """Clear chat history"""
     try:
+        # Clear the session cache for system prompt
+        ai_service.clear_session_cache()
+        
         # For now, just return success - can be extended with database storage
         return jsonify({
             'success': True,
-            'message': 'Chat history cleared'
+            'message': 'Chat history and session cache cleared'
         })
     except Exception as e:
         return jsonify({'error': str(e)}), 500 

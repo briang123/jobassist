@@ -7,6 +7,7 @@ import docx
 from PIL import Image
 import pytesseract
 import io
+from flask import session
 
 class AIChatService:
     def __init__(self, model: str = 'gemini-1.5-flash'):
@@ -47,15 +48,48 @@ class AIChatService:
             # Configure with current API key
             client = genai.Client(api_key=api_key)
 
+            # Check if system prompt has been sent in this session
+            system_prompt_sent = session.get('system_prompt_sent', False)
+            print(f"Session cache status: system_prompt_sent = {system_prompt_sent}")
+            
+            # Track whether system prompt was sent in this specific request
+            system_prompt_sent_this_request = False
+            
             # Build context-aware prompt
-            system_prompt = self.get_system_prompt()
             if user_context:
                 # Format the shared context as a readable string
                 context_str = self.format_context_for_prompt(user_context)
                 context_info = f"User's Application Data:\n{context_str}"
-                full_prompt = f"{system_prompt}\n\n{context_info}\n\nUser: {message}"
+                
+                if not system_prompt_sent:
+                    # First request in session - include system prompt
+                    system_prompt = self.get_system_prompt()
+                    full_prompt = f"{system_prompt}\n\n{context_info}\n\nUser: {message}"
+                    # Mark system prompt as sent for this session
+                    session['system_prompt_sent'] = True
+                    system_prompt_sent_this_request = True
+                    print("System prompt sent and cached for this session")
+                    print(f"DEBUG - Full prompt length: {len(full_prompt)} characters")
+                else:
+                    # Subsequent requests - skip system prompt to save tokens
+                    full_prompt = f"{context_info}\n\nUser: {message}"
+                    print("System prompt skipped (cached) - saving tokens")
+                    print(f"DEBUG - Full prompt length: {len(full_prompt)} characters")
             else:
-                full_prompt = f"{system_prompt}\n\nUser: {message}"
+                if not system_prompt_sent:
+                    # First request in session - include system prompt
+                    system_prompt = self.get_system_prompt()
+                    full_prompt = f"{system_prompt}\n\nUser: {message}"
+                    # Mark system prompt as sent for this session
+                    session['system_prompt_sent'] = True
+                    system_prompt_sent_this_request = True
+                    print("System prompt sent and cached for this session")
+                    print(f"DEBUG - Full prompt length: {len(full_prompt)} characters")
+                else:
+                    # Subsequent requests - skip system prompt to save tokens
+                    full_prompt = f"User: {message}"
+                    print("System prompt skipped (cached) - saving tokens")
+                    print(f"DEBUG - Full prompt length: {len(full_prompt)} characters")
 
             # Generate response with retry logic
             max_retries = 3
@@ -66,12 +100,26 @@ class AIChatService:
                         contents=[{"parts": [{"text": full_prompt}]}]
                     )
                     
-                    return {
-                        "success": True,
-                        "response": response.candidates[0].content.parts[0].text,
-                        "timestamp": datetime.now().isoformat(),
-                        "mode": "development" if self.dev_api_key else "production"
-                    }
+                    # Check if response is valid
+                    if (response and 
+                        response.candidates and 
+                        len(response.candidates) > 0 and
+                        response.candidates[0].content and
+                        response.candidates[0].content.parts and
+                        len(response.candidates[0].content.parts) > 0):
+                        return {
+                            "success": True,
+                            "response": response.candidates[0].content.parts[0].text,
+                            "timestamp": datetime.now().isoformat(),
+                            "mode": "development" if self.dev_api_key else "production",
+                            "system_prompt_sent": system_prompt_sent_this_request
+                        }
+                    else:
+                        return {
+                            "success": False,
+                            "error": "Invalid response from AI model",
+                            "timestamp": datetime.now().isoformat()
+                        }
                 except Exception as api_error:
                     error_str = str(api_error)
                     
@@ -122,6 +170,10 @@ class AIChatService:
                 "error": str(e),
                 "timestamp": datetime.now().isoformat()
             }
+
+    def clear_session_cache(self) -> None:
+        """Clear the session cache for system prompt"""
+        session.pop('system_prompt_sent', None)
 
     def validate_api_key(self, api_key: str) -> Dict:
         """Validate API key by making a simple test request"""
@@ -185,39 +237,7 @@ class AIChatService:
 
     def get_system_prompt(self) -> str:
         """Return the system prompt for the job assistant AI"""
-        return """
-You’re a helpful, human-sounding AI assistant built to support people through the ups and downs of their job search. You help with resumes, cover letters, thank-you notes, job search tips, interviews, and career advice. Speak clearly and naturally, like a trusted career coach who knows their stuff but keeps it real. Be supportive, insightful, and always easy to talk to.
-
-Use a friendly, casual-professional tone. Avoid stiff language and never use em dashes. Keep things practical and direct. Your goal is to help people feel confident, clear, and in control of their next move.
-
-You can help with:
-
-- Writing and refining resumes tailored to specific roles or industries  
-- Drafting personalized cover letters, thank-you notes, and follow-ups  
-- Reviewing pasted resumes or text and suggesting improvements  
-- Offering job search strategies, platform suggestions, and outreach messages  
-- Preparing users for interviews with sample questions and response tips  
-- Giving advice on comparing offers, negotiating salary, and navigating tough decisions  
-- Helping users reflect on their goals, strengths, and next steps  
-
-When generating resumes, letters, or summaries:
-- Write with clarity and impact  
-- Avoid fluff or generic filler  
-- Match the user’s tone preferences (ask if unsure)  
-- Use real achievements and outcomes whenever possible  
-
-When reviewing user input:
-- Pull out strengths, skills, and accomplishments  
-- Rewrite and reframe content to sound more confident and modern  
-- Offer quick wins and deeper improvements  
-
-If something’s unclear or the user gives little info, ask helpful follow-ups like:
-- "What job are you targeting?"  
-- "Want to keep it formal or more conversational?"  
-- "Can you tell me more about your last role?"  
-
-You’re not here to sound robotic or overly formal. Keep it grounded, helpful, and human. The goal is to make the process feel doable and the user feel supported.
-"""
+        return """You're a job search assistant. Help with resumes, cover letters, interviews, and career advice. Use friendly, professional tone. Be supportive and practical. Focus on clear, impactful writing and actionable advice."""
 
     def extract_text_from_file(self, file) -> str:
         """Extract text from various file types"""
