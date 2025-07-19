@@ -1,58 +1,475 @@
 // Model Information
 const MODEL_INFO = {
-  'gemini-1.5-flash': {
-    name: 'Gemini 1.5 Flash',
+  'gemini-2.5-flash': {
+    name: 'Gemini 2.5 Flash',
     default: true,
-    description:
-      'Fastest, 1M tokens, best for general use (Fast resume reviews, cover letter help, quick career advice)',
+    description: 'Latest model, 1M tokens, cost-efficient',
     inputTokens: 1000000,
     outputTokens: 1000000,
     speed: 'Fastest',
-    bestFor: 'General chat, quick responses, development',
-    url: 'https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-1.5-flash-002',
+    bestFor: 'General chat, quick responses, high volume tasks',
+    freeTierLimits: '15 RPM, 1,500 requests/day',
+    url: 'https://ai.google.dev/gemini-api/docs/models',
+    // Detailed pricing information
+    pricing: {
+      inputTokens: {
+        '<=200K': 1.25,
+        '>200K': 2.5,
+      },
+      outputTokens: {
+        '<=200K': 10.0,
+        '>200K': 15.0,
+      },
+    },
+    // Detailed capabilities
+    capabilities: {
+      coding: true,
+      reasoning: true,
+      multimodal: true,
+      longContext: true,
+    },
+    useCases: [
+      'Fast resume reviews',
+      'Cover letter help',
+      'Quick career advice',
+      'High volume tasks',
+      'Real-time streaming',
+    ],
+    knowledgeCutoff: 'Jan 2025',
+    rateLimit: '150 RPM',
+    latency: 'Fast',
   },
-  'gemini-1.5-pro': {
-    name: 'Gemini 1.5 Pro',
+  'gemini-2.5-pro': {
+    name: 'Gemini 2.5 Pro',
     default: false,
     description: 'Most capable, 2M tokens, complex reasoning',
     inputTokens: 2000000,
     outputTokens: 2000000,
+    speed: 'Slower but most capable',
+    bestFor: 'Complex reasoning, detailed analysis',
+    freeTierLimits: '2 RPM, 50 requests/day',
+    url: 'https://ai.google.dev/gemini-api/docs/models',
+    // Detailed pricing information
+    pricing: {
+      inputTokens: {
+        '<=200K': 1.25,
+        '>200K': 2.5,
+      },
+      outputTokens: {
+        '<=200K': 10.0,
+        '>200K': 15.0,
+      },
+    },
+    // Detailed capabilities
+    capabilities: {
+      coding: true,
+      reasoning: true,
+      multimodal: true,
+      longContext: true,
+    },
+    useCases: [
+      'Detailed resume analysis',
+      'Complex interview prep',
+      'Career strategy',
+      'Reason over complex problems',
+      'Tackle difficult code, math and STEM problems',
+      'Analyze large datasets, codebases or documents',
+    ],
+    knowledgeCutoff: 'Jan 2025',
+    rateLimit: '150 RPM',
+    latency: 'Moderate',
+  },
+  'gemini-2.0-flash': {
+    name: 'Gemini 2.0 Flash',
+    default: false,
+    description: 'Previous generation, 1M tokens, good performance',
+    inputTokens: 1000000,
+    outputTokens: 1000000,
+    speed: 'Fast',
+    bestFor: 'General tasks, good performance',
+    freeTierLimits: '15 RPM, 1,500 requests/day',
+    url: 'https://ai.google.dev/gemini-api/docs/models',
+    // Detailed pricing information
+    pricing: {
+      inputTokens: {
+        '<=200K': 1.25,
+        '>200K': 2.5,
+      },
+      outputTokens: {
+        '<=200K': 10.0,
+        '>200K': 15.0,
+      },
+    },
+    // Detailed capabilities
+    capabilities: {
+      coding: true,
+      reasoning: true,
+      multimodal: true,
+      longContext: true,
+    },
+    useCases: [
+      'Balanced job search help',
+      'Moderate complexity tasks',
+      'General chat',
+      'Quick responses',
+    ],
+    knowledgeCutoff: 'Jan 2025',
+    rateLimit: '150 RPM',
+    latency: 'Fast',
+  },
+  'gemini-1.5-flash': {
+    name: 'Gemini 1.5 Flash (Deprecated)',
+    default: false,
+    description: 'DEPRECATED - Fastest, 1M tokens, best for general use',
+    inputTokens: 1000000,
+    outputTokens: 1000000,
+    speed: 'Fastest',
+    bestFor: 'General chat, quick responses, development',
+    freeTierLimits: '15 RPM, 1,500 requests/day',
+    url: 'https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-1.5-flash-002',
+    deprecated: true,
+    // Detailed pricing information
+    pricing: {
+      inputTokens: {
+        '<=200K': 1.25,
+        '>200K': 2.5,
+      },
+      outputTokens: {
+        '<=200K': 10.0,
+        '>200K': 15.0,
+      },
+    },
+    // Detailed capabilities
+    capabilities: {
+      coding: true,
+      reasoning: true,
+      multimodal: true,
+      longContext: true,
+    },
+    useCases: [
+      'Fast resume reviews',
+      'Cover letter help',
+      'Quick career advice',
+      'Development tasks',
+    ],
+    knowledgeCutoff: 'Jan 2025',
+    rateLimit: '150 RPM',
+    latency: 'Fast',
+  },
+  'gemini-1.5-pro': {
+    name: 'Gemini 1.5 Pro (Deprecated)',
+    default: false,
+    description: 'DEPRECATED - Most capable, 2M tokens, complex reasoning',
+    inputTokens: 2000000,
+    outputTokens: 2000000,
     speed: 'Slower but more capable',
-    bestFor:
-      'Complex reasoning, detailed analysis (Detailed resume analysis, complex interview prep, career strategy)',
+    bestFor: 'Complex reasoning, detailed analysis',
+    freeTierLimits: '2 RPM, 50 requests/day',
     url: 'https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-1.5-pro-002',
+    deprecated: true,
+    // Detailed pricing information
+    pricing: {
+      inputTokens: {
+        '<=200K': 1.25,
+        '>200K': 2.5,
+      },
+      outputTokens: {
+        '<=200K': 10.0,
+        '>200K': 15.0,
+      },
+    },
+    // Detailed capabilities
+    capabilities: {
+      coding: true,
+      reasoning: true,
+      multimodal: true,
+      longContext: true,
+    },
+    useCases: [
+      'Detailed resume analysis',
+      'Complex interview prep',
+      'Career strategy',
+      'Complex reasoning tasks',
+    ],
+    knowledgeCutoff: 'Jan 2025',
+    rateLimit: '150 RPM',
+    latency: 'Moderate',
   },
   'gemini-1.0-pro': {
-    name: 'Gemini 1.0 Pro',
+    name: 'Gemini 1.0 Pro (Deprecated)',
     default: false,
-    description: 'Balanced, 30K tokens, moderate complexity',
+    description: 'DEPRECATED - Balanced, 30K tokens, moderate complexity',
     inputTokens: 32000,
     outputTokens: 32000,
     speed: 'Balanced performance',
-    bestFor:
-      'General tasks, moderate complexity (Balanced job search help, moderate complexity tasks)',
+    bestFor: 'General tasks, moderate complexity',
+    freeTierLimits: 'Not available in current API',
     url: 'https://console.cloud.google.com/vertex-ai/publishers/google/model-garden/gemini-pro',
+    deprecated: true,
+    // Detailed pricing information
+    pricing: {
+      inputTokens: {
+        '<=200K': 1.25,
+        '>200K': 2.5,
+      },
+      outputTokens: {
+        '<=200K': 10.0,
+        '>200K': 15.0,
+      },
+    },
+    // Detailed capabilities
+    capabilities: {
+      coding: true,
+      reasoning: true,
+      multimodal: true,
+      longContext: false,
+    },
+    useCases: ['Balanced job search help', 'Moderate complexity tasks', 'General chat'],
+    knowledgeCutoff: 'Jan 2025',
+    rateLimit: '150 RPM',
+    latency: 'Balanced',
   },
 };
 
-// Function to set the default model based on MODEL_INFO
-function setDefaultModel() {
-  const defaultModel = Object.keys(MODEL_INFO).find((key) => MODEL_INFO[key].default);
-  if (defaultModel) {
-    const defaultRadio = document.querySelector(`input[name="ai-model"][value="${defaultModel}"]`);
-    if (defaultRadio) {
-      defaultRadio.checked = true;
-      // Update visual selection state
-      document.querySelectorAll('.model-options .radio-option').forEach((option) => {
-        option.classList.remove('selected');
-      });
-      const selectedOption = defaultRadio.closest('.radio-option');
-      if (selectedOption) {
-        selectedOption.classList.add('selected');
+// Model Popover Manager
+const ModelPopoverManager = {
+  currentPopover: null,
+
+  init() {
+    this.generateModelOptions();
+    this.setupPopoverListeners();
+  },
+
+  generateModelOptions() {
+    const container = document.getElementById('model-options-container');
+    if (!container) return;
+
+    container.innerHTML = '';
+
+    Object.entries(MODEL_INFO).forEach(([modelKey, modelInfo]) => {
+      const modelElement = this.createModelOption(modelKey, modelInfo);
+      container.appendChild(modelElement);
+    });
+
+    // Set default model
+    this.setDefaultModel();
+  },
+
+  createModelOption(modelKey, modelInfo) {
+    const label = document.createElement('label');
+    label.className = 'radio-option';
+    label.setAttribute('data-model', modelKey);
+
+    if (modelInfo.deprecated) {
+      label.classList.add('deprecated');
+    }
+
+    const input = document.createElement('input');
+    input.type = 'radio';
+    input.name = 'ai-model';
+    input.value = modelKey;
+    if (modelInfo.default) {
+      input.checked = true;
+    }
+
+    const radioLabel = document.createElement('span');
+    radioLabel.className = 'radio-label';
+
+    const modelHeader = document.createElement('div');
+    modelHeader.className = 'model-header';
+
+    const modelName = document.createElement('strong');
+    modelName.textContent = modelInfo.name;
+    modelName.className = 'model-name';
+    modelName.setAttribute('data-model-key', modelKey);
+
+    const infoLink = document.createElement('a');
+    infoLink.href = modelInfo.url;
+    infoLink.target = '_blank';
+    infoLink.rel = 'noopener noreferrer';
+    infoLink.textContent = 'More info';
+
+    const description = document.createElement('small');
+    description.textContent = modelInfo.description;
+
+    modelHeader.appendChild(modelName);
+    modelHeader.appendChild(infoLink);
+    radioLabel.appendChild(modelHeader);
+    radioLabel.appendChild(description);
+    label.appendChild(input);
+    label.appendChild(radioLabel);
+
+    return label;
+  },
+
+  setupPopoverListeners() {
+    document.addEventListener('mouseover', (e) => {
+      if (e.target.classList.contains('model-name')) {
+        const modelKey = e.target.getAttribute('data-model-key');
+        if (modelKey && MODEL_INFO[modelKey]) {
+          this.showPopover(e.target, MODEL_INFO[modelKey]);
+        }
+      }
+    });
+
+    document.addEventListener('mouseout', (e) => {
+      if (e.target.classList.contains('model-name')) {
+        this.hidePopover();
+      }
+    });
+  },
+
+  showPopover(element, modelInfo) {
+    this.hidePopover();
+
+    const popover = document.createElement('div');
+    popover.className = 'model-popover';
+    popover.innerHTML = this.generatePopoverContent(modelInfo);
+
+    document.body.appendChild(popover);
+
+    // Position the popover with smart positioning
+    this.positionPopover(popover, element);
+
+    this.currentPopover = popover;
+  },
+
+  positionPopover(popover, element) {
+    const rect = element.getBoundingClientRect();
+    const popoverRect = popover.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+
+    let left = rect.right + 10;
+    let top = rect.top;
+
+    // Check if popover would go off the right edge
+    if (left + popoverRect.width > viewportWidth - 20) {
+      left = rect.left - popoverRect.width - 10;
+    }
+
+    // Check if popover would go off the bottom edge
+    if (top + popoverRect.height > viewportHeight - 20) {
+      top = viewportHeight - popoverRect.height - 20;
+    }
+
+    // Ensure popover doesn't go off the top edge
+    if (top < 20) {
+      top = 20;
+    }
+
+    // Ensure popover doesn't go off the left edge
+    if (left < 20) {
+      left = 20;
+    }
+
+    popover.style.position = 'fixed';
+    popover.style.left = left + 'px';
+    popover.style.top = top + 'px';
+    popover.style.zIndex = '10000';
+  },
+
+  hidePopover() {
+    if (this.currentPopover) {
+      this.currentPopover.remove();
+      this.currentPopover = null;
+    }
+  },
+
+  generatePopoverContent(modelInfo) {
+    const isDeprecated = modelInfo.deprecated;
+    const deprecatedClass = isDeprecated ? 'deprecated' : '';
+
+    return `
+      <div class="model-popover-content ${deprecatedClass}">
+        <div class="popover-header">
+          <h3>${modelInfo.name}</h3>
+          ${isDeprecated ? '<span class="deprecated-badge">Deprecated</span>' : ''}
+        </div>
+        
+        <div class="popover-section">
+          <h4><i class="fas fa-star"></i> Free Tier</h4>
+          <div class="free-tier-info">
+            <div class="free-tier-limit">${modelInfo.freeTierLimits}</div>
+            <small class="free-tier-note">Daily limits for free tier usage</small>
+          </div>
+        </div>
+
+        <div class="popover-section">
+          <h4><i class="fas fa-dollar-sign"></i> API Pricing</h4>
+          <div class="pricing-info">
+            <div class="pricing-row">
+              <span class="pricing-label">≤200K tokens:</span>
+              <span class="pricing-value">Input $${modelInfo.pricing.inputTokens['<=200K']}, Output $${modelInfo.pricing.outputTokens['<=200K']}</span>
+            </div>
+            <div class="pricing-row">
+              <span class="pricing-label">>200K tokens:</span>
+              <span class="pricing-value">Input $${modelInfo.pricing.inputTokens['>200K']}, Output $${modelInfo.pricing.outputTokens['>200K']}</span>
+            </div>
+            <small class="pricing-note">(API pricing per 1M tokens, UI remains free of charge)</small>
+          </div>
+        </div>
+
+        <div class="popover-section">
+          <h4><i class="fas fa-cog"></i> Capabilities</h4>
+          <ul class="capabilities-list">
+            ${modelInfo.capabilities.coding ? '<li>Coding</li>' : ''}
+            ${modelInfo.capabilities.reasoning ? '<li>Reasoning</li>' : ''}
+            ${modelInfo.capabilities.multimodal ? '<li>Multimodal understanding</li>' : ''}
+            ${modelInfo.capabilities.longContext ? '<li>Long context</li>' : ''}
+          </ul>
+        </div>
+
+        <div class="popover-section">
+          <h4><i class="fas fa-user"></i> Use Cases</h4>
+          <ul class="use-cases-list">
+            ${modelInfo.useCases.map((useCase) => `<li>${useCase}</li>`).join('')}
+          </ul>
+        </div>
+
+        <div class="popover-footer">
+          <div class="footer-row">
+            <span class="footer-label">Knowledge cutoff:</span>
+            <span class="footer-value">${modelInfo.knowledgeCutoff}</span>
+          </div>
+          <div class="footer-row">
+            <span class="footer-label">Rate limits:</span>
+            <span class="footer-value">${modelInfo.rateLimit}</span>
+          </div>
+          <div class="footer-row">
+            <span class="footer-label">Latency:</span>
+            <span class="footer-value">${modelInfo.latency}</span>
+          </div>
+        </div>
+      </div>
+    `;
+  },
+
+  setDefaultModel() {
+    const defaultModel = Object.keys(MODEL_INFO).find((key) => MODEL_INFO[key].default);
+    if (defaultModel) {
+      const defaultRadio = document.querySelector(
+        `input[name="ai-model"][value="${defaultModel}"]`,
+      );
+      if (defaultRadio) {
+        defaultRadio.checked = true;
+        // Update visual selection state
+        document.querySelectorAll('.model-options .radio-option').forEach((option) => {
+          option.classList.remove('selected');
+        });
+        const selectedOption = defaultRadio.closest('.radio-option');
+        if (selectedOption) {
+          selectedOption.classList.add('selected');
+        }
       }
     }
-  }
-}
+  },
+};
+
+// Initialize model popover manager
+document.addEventListener('DOMContentLoaded', () => {
+  ModelPopoverManager.init();
+});
 
 // Chat Panel Draggable Functionality
 const ChatPanelDragger = {
@@ -460,8 +877,7 @@ async function openSettings() {
   messagesArea.style.display = 'none';
   settingsPanel.style.display = 'block';
 
-  // Set default model based on MODEL_INFO
-  setDefaultModel();
+  // Model selection is handled by loadCurrentSettings()
 
   // === DEV MODE UI LOGIC (EXCLUSIVE, EARLY RETURN) ===
   const isDevMode = await isDevelopmentMode();
