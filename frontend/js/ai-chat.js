@@ -59,7 +59,7 @@ const ChatPanelDragger = {
   isDragging: false,
   startX: 0,
   startWidth: 0,
-  minWidth: 300,
+  minWidth: 375, // Updated to 375px
   maxWidth: 800, // Allow up to 800px
 
   init: function () {
@@ -1568,6 +1568,114 @@ function expandChat() {
   }
 }
 
+// Add smooth expand/collapse functionality for the arrow buttons
+function expandChatToMax() {
+  const chatPanel = document.getElementById('chat-panel');
+
+  if (!chatPanel) {
+    console.error('Chat panel not found');
+    return;
+  }
+
+  if (window.innerWidth <= 768) {
+    // Mobile behavior - no expansion needed
+    return;
+  }
+
+  // Use the existing ChatPanelDragger system
+  const maxWidth = ChatPanelDragger.maxWidth; // 800px
+  chatPanel.style.width = maxWidth + 'px';
+
+  // Update grid template columns like the existing system does
+  if (window.innerWidth >= 768) {
+    document.body.style.gridTemplateColumns = `240px 1fr ${maxWidth}px`;
+  }
+
+  // Save the width using the existing system
+  ChatPanelDragger.saveWidth(maxWidth);
+
+  // Remove any collapsed state
+  chatPanel.classList.remove('collapsed');
+
+  console.log('Chat expanded to max width:', maxWidth + 'px');
+}
+
+function collapseChatToMin() {
+  const chatPanel = document.getElementById('chat-panel');
+
+  if (!chatPanel) {
+    console.error('Chat panel not found');
+    return;
+  }
+
+  if (window.innerWidth <= 768) {
+    // Mobile behavior - no collapse needed
+    return;
+  }
+
+  // Use 375px as the minimum width
+  const minWidth = 375;
+  chatPanel.style.width = minWidth + 'px';
+
+  // Update grid template columns like the existing system does
+  if (window.innerWidth >= 768) {
+    document.body.style.gridTemplateColumns = `240px 1fr ${minWidth}px`;
+  }
+
+  // Save the width using the existing system
+  ChatPanelDragger.saveWidth(minWidth);
+
+  // Remove any collapsed state
+  chatPanel.classList.remove('collapsed');
+
+  console.log('Chat collapsed to min width:', minWidth + 'px');
+}
+
+// Setup event listeners for expand/collapse buttons
+function setupChatExpandCollapseListeners() {
+  const expandBtn = document.getElementById('expand-chat-btn');
+  const collapseBtn = document.getElementById('collapse-chat-btn');
+
+  if (expandBtn) {
+    expandBtn.addEventListener('click', expandChatToMax);
+  }
+
+  if (collapseBtn) {
+    collapseBtn.addEventListener('click', collapseChatToMin);
+  }
+}
+
+// Reset chat panel to default width
+function resetChatWidth() {
+  const chatPanel = document.getElementById('chat-panel');
+
+  if (!chatPanel) {
+    console.error('Chat panel not found');
+    return;
+  }
+
+  if (window.innerWidth <= 768) {
+    return;
+  }
+
+  // Reset to default width (500px - middle between min and max)
+  const defaultWidth = 500;
+  chatPanel.style.width = defaultWidth + 'px';
+
+  // Update grid template columns like the existing system does
+  if (window.innerWidth >= 768) {
+    document.body.style.gridTemplateColumns = `240px 1fr ${defaultWidth}px`;
+  }
+
+  // Save the width using the existing system
+  ChatPanelDragger.saveWidth(defaultWidth);
+
+  // Remove any collapsed state
+  chatPanel.classList.remove('collapsed');
+
+  console.log('Chat reset to default width:', defaultWidth + 'px');
+}
+
 function enableChat() {
   // Enable chat input and buttons
   document.getElementById('chat-input').disabled = false;
@@ -2362,6 +2470,9 @@ document.addEventListener('DOMContentLoaded', async function () {
   if (chatMessages) {
     chatMessages.style.userSelect = 'text';
   }
+
+  // Setup expand/collapse chat button listeners
+  setupChatExpandCollapseListeners();
 });
 
 /**
@@ -2389,6 +2500,11 @@ async function getDecryptedDevelopmentKey() {
 
 // Make function globally available
 window.getDecryptedDevelopmentKey = getDecryptedDevelopmentKey;
+
+// Make chat control functions globally available
+window.expandChatToMax = expandChatToMax;
+window.collapseChatToMin = collapseChatToMin;
+window.resetChatWidth = resetChatWidth;
 
 // ================= AI Context Sharing Feature =================
 

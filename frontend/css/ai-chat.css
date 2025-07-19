@@ -1762,13 +1762,13 @@ main {
   width: 32px;
   height: 32px;
   line-height: 1;
-  margin-right: 2px;
 }
 
 .chat-header-btn:hover {
   color: #007bff;
   background-color: rgba(0, 123, 255, 0.1);
 }
+
 .theme-dark .chat-header-btn:hover {
   color: #63b3ed;
   background-color: rgba(99, 179, 237, 0.1);
