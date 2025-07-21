@@ -923,8 +923,7 @@ async function openSettings() {
       const copyApiKeyBtn = document.getElementById('copy-api-key-btn');
       if (clearApiKeyBtn) clearApiKeyBtn.style.display = 'none';
       if (copyApiKeyBtn) copyApiKeyBtn.style.display = 'none';
-      // Update usage info in dev mode
-      updateUsageInfo();
+
       // Prevent further UI logic from running
       return;
     }
@@ -1025,7 +1024,6 @@ async function loadCurrentSettings() {
       clearKeyStatus();
     }
     setModelSelection(currentModel);
-    updateUsageInfo(currentModel);
     updateStorageOptionsUI('none');
     return;
   }
@@ -1066,7 +1064,6 @@ async function loadCurrentSettings() {
     clearKeyStatus();
   }
   setModelSelection(currentModel);
-  updateUsageInfo(currentModel);
 }
 
 async function validateAndSaveKey() {
@@ -1180,26 +1177,6 @@ function clearKeyStatus() {
   }
 }
 
-function updateUsageInfo() {
-  document.getElementById('rate-limit').textContent = '50 requests per day (Free tier)';
-
-  // Calculate reset time as midnight UTC, then convert to local timezone
-  const now = new Date();
-  const tomorrowUTC = new Date(
-    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1, 0, 0, 0, 0),
-  );
-
-  const resetTime = tomorrowUTC.toLocaleString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-    timeZoneName: 'short',
-  });
-
-  document.getElementById('reset-time').textContent = `Resets daily at about ${resetTime}`;
-}
-
 async function updateKeyStatus() {
   const isDev = await isDevelopmentMode();
   if (isDev) {
@@ -1247,7 +1224,6 @@ document.addEventListener('change', function (e) {
   if (e.target.name === 'ai-model') {
     const selectedModel = e.target.value;
     StorageManager.setModel(selectedModel);
-    updateUsageInfo(selectedModel);
   }
 });
 
@@ -1270,7 +1246,6 @@ document.addEventListener('click', function (e) {
 
       // Save the model selection
       StorageManager.setModel(modelValue);
-      updateUsageInfo(modelValue);
     }
   }
 });
@@ -2357,13 +2332,6 @@ function showRateLimitStatus(message, duration = 5000) {
     }
   }, duration);
 }
-
-// Patch into model/usage update flows
-const origUpdateUsageInfo = updateUsageInfo;
-updateUsageInfo = function (model) {
-  origUpdateUsageInfo(model);
-  updateModelUsageBadge();
-};
 
 // === Settings Panel UI Logic ===
 // Group: Settings UI helpers
