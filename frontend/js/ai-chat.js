@@ -1098,6 +1098,8 @@ async function validateAndSaveKey() {
 
       showKeyStatus('success', 'API key saved successfully!');
       updateKeyStatus();
+      enableChat(); // Enable chat input and send button immediately after saving a valid key
+      updateSettingsPanelUI(); // Ensure all UI elements are updated
     } else {
       showKeyStatus('error', result.message || 'Invalid API key');
     }
@@ -2193,6 +2195,7 @@ function setupStorageMethodListeners() {
     if (keyStatus) {
       showKeyStatus('success', `API key saved using ${storageMethod} storage`);
     }
+    enableChat(); // Enable chat input and send button immediately after saving a valid key
     // REMOVE devModeInfo logic
     // enableChat();
   });
