@@ -1929,13 +1929,10 @@ function quickAction(action) {
 // Prompts Menu Functions
 function togglePromptsMenu() {
   const promptsMenu = document.getElementById('prompts-menu');
-  console.log('togglePromptsMenu called, menu element:', promptsMenu);
   if (promptsMenu.classList.contains('show')) {
     promptsMenu.classList.remove('show');
-    console.log('Hiding prompts menu');
   } else {
     promptsMenu.classList.add('show');
-    console.log('Showing prompts menu');
   }
 }
 
@@ -2011,8 +2008,6 @@ function expandChatToMax() {
 
   // Remove any collapsed state
   chatPanel.classList.remove('collapsed');
-
-  console.log('Chat expanded to max width:', maxWidth + 'px');
 }
 
 function collapseChatToMin() {
@@ -2042,8 +2037,6 @@ function collapseChatToMin() {
 
   // Remove any collapsed state
   chatPanel.classList.remove('collapsed');
-
-  console.log('Chat collapsed to min width:', minWidth + 'px');
 }
 
 // Setup event listeners for expand/collapse buttons
@@ -2087,8 +2080,6 @@ function resetChatWidth() {
 
   // Remove any collapsed state
   chatPanel.classList.remove('collapsed');
-
-  console.log('Chat reset to default width:', defaultWidth + 'px');
 }
 
 function enableChat() {
@@ -2733,15 +2724,7 @@ window.selectPrompt = selectPrompt;
 
 // Add event listeners for prompt badges
 document.addEventListener('DOMContentLoaded', function () {
-  console.log('DOMContentLoaded - setting up prompts menu');
-
-  const promptsBtn = document.getElementById('prompts-btn');
-  const promptsMenu = document.getElementById('prompts-menu');
-  console.log('Prompts button:', promptsBtn);
-  console.log('Prompts menu:', promptsMenu);
-
   const promptBadges = document.querySelectorAll('.prompt-badge');
-  console.log('Found prompt badges:', promptBadges.length);
 
   promptBadges.forEach((badge) => {
     badge.addEventListener('click', function () {
