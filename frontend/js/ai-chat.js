@@ -412,18 +412,22 @@ const ModelPopoverManager = {
 
         <div class="popover-section">
           <h4><i class="fas fa-cog"></i> Capabilities</h4>
-          <ul class="capabilities-list">
-            ${modelInfo.capabilities.coding ? '<li>Coding</li>' : ''}
-            ${modelInfo.capabilities.reasoning ? '<li>Reasoning</li>' : ''}
-            ${modelInfo.capabilities.multimodal ? '<li>Multimodal understanding</li>' : ''}
-            ${modelInfo.capabilities.longContext ? '<li>Long context</li>' : ''}
-          </ul>
+          <div class="capabilities-list">
+            ${[
+              modelInfo.capabilities.coding ? 'Coding' : '',
+              modelInfo.capabilities.reasoning ? 'Reasoning' : '',
+              modelInfo.capabilities.multimodal ? 'Multimodal understanding' : '',
+              modelInfo.capabilities.longContext ? 'Long context' : '',
+            ]
+              .filter(Boolean)
+              .join(', ')}
+          </div>
         </div>
 
         <div class="popover-section">
           <h4><i class="fas fa-user"></i> Use Cases</h4>
           <ul class="use-cases-list">
-            ${modelInfo.useCases.map((useCase) => `<li>${useCase}</li>`).join('')}
+            ${modelInfo.useCases.map((useCase) => `${useCase}`).join(', ')}
           </ul>
         </div>
 
