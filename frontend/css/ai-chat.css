@@ -1337,6 +1337,16 @@
   cursor: pointer !important;
 }
 
+.api-key-container form {
+  width: 100%;
+}
+
+.api-key-container input[type='password'],
+.api-key-container input[type='text'] {
+  width: 100%;
+  box-sizing: border-box;
+}
+
 .setting-group small {
   display: block;
   margin-top: 5px;

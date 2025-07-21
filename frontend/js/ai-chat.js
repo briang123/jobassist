@@ -811,15 +811,12 @@ const StorageManager = {
 // Global cache for development mode status and data
 let developmentModeCache = null;
 let developmentDataCache = null;
+let isDevModeGlobal = null;
+let devModeDataGlobal = null;
 
 // Development mode detection with caching
 async function isDevelopmentMode() {
-  // Return cached result if available
-  if (developmentModeCache !== null) {
-    return developmentModeCache;
-  }
-
-  // Check backend for development mode status
+  // Only used on page load now
   let backendIsDev = null;
   try {
     const response = await fetch('/api/chat/development-key');
@@ -827,25 +824,23 @@ async function isDevelopmentMode() {
       const data = await response.json();
       if (data.hasOwnProperty('isDev')) {
         backendIsDev = data.isDev;
-        // Cache the full response data for later use
-        developmentDataCache = data;
       }
     }
   } catch (err) {
     // If fetch fails, continue with normal logic
   }
-
   const clientIsDev =
     window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-
-  // Use backend decision if available, otherwise fall back to client logic
   const finalIsDev = backendIsDev !== null ? backendIsDev : clientIsDev;
-
-  // Cache the result
-  developmentModeCache = finalIsDev;
-
   return finalIsDev;
 }
+
+// On page load, fetch dev mode status and cache globally
+window.addEventListener('DOMContentLoaded', async () => {
+  isDevModeGlobal = await isDevelopmentMode();
+  devModeDataGlobal = developmentDataCache;
+  // ...rest of your init code (if any)...
+});
 
 // Get cached development data
 function getDevelopmentData() {
@@ -854,7 +849,7 @@ function getDevelopmentData() {
 
 // Initialize development mode
 async function initializeDevelopmentMode() {
-  const isDev = await isDevelopmentMode();
+  const isDev = window.isDevModeGlobal;
   if (isDev) {
     document.body.classList.add('development-mode');
     document.getElementById('dev-mode-indicator').style.display = 'flex';
@@ -884,48 +879,51 @@ async function openSettings() {
   // Model selection is handled by loadCurrentSettings()
 
   // === DEV MODE UI LOGIC (EXCLUSIVE, EARLY RETURN) ===
-  const isDevMode = await isDevelopmentMode();
+  const isDevMode = window.isDevModeGlobal;
+  const data = window.devModeDataGlobal;
   if (isDevMode) {
-    // Use cached development data for UI setup
-    const data = getDevelopmentData();
-    if (data) {
-      clearDevApiKeys();
-      // Set the masked key in the input
-      const apiKeyInput = document.getElementById('api-key-input');
-      const keyStatus = document.getElementById('key-status');
-      const storageSection = document.getElementById('storage-method-section');
-      if (apiKeyInput) {
-        if (data.masked_key) {
-          apiKeyInput.value = data.masked_key;
-          apiKeyInput.placeholder = '';
-        } else {
-          apiKeyInput.value = '';
-          apiKeyInput.placeholder = 'Missing managed API key';
-          if (keyStatus) {
-            showKeyStatus(
-              'error',
-              'No development API key found. Please set GEMINI_API_KEY_DEV in your .env file.',
-            );
-          }
-        }
+    clearDevApiKeys();
+    const apiKeyInput = document.getElementById('api-key-input');
+    const keyStatus = document.getElementById('key-status');
+    const storageSection = document.getElementById('storage-method-section');
+    if (apiKeyInput) {
+      if (data && data.masked_key) {
+        // Dev key present: mask and disable input, hide storage/eye/clear/copy
+        apiKeyInput.value = data.masked_key;
+        apiKeyInput.placeholder = '';
         apiKeyInput.type = 'text';
         apiKeyInput.classList.add('dev-masked');
         apiKeyInput.disabled = true;
+        if (keyStatus) showKeyStatus('success', 'Development API key is configured and valid');
+        if (storageSection) storageSection.style.display = 'none';
+        const toggleBtn = document.getElementById('toggle-api-key');
+        if (toggleBtn) toggleBtn.style.display = 'none';
+        const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
+        const copyApiKeyBtn = document.getElementById('copy-api-key-btn');
+        if (clearApiKeyBtn) clearApiKeyBtn.style.display = 'none';
+        if (copyApiKeyBtn) copyApiKeyBtn.style.display = 'none';
+        return;
+      } else {
+        // No dev key: enable and unmask input, show storage/eye/clear/copy
+        apiKeyInput.value = '';
+        apiKeyInput.placeholder = 'Enter your API key';
+        apiKeyInput.type = 'password';
+        apiKeyInput.classList.remove('dev-masked');
+        apiKeyInput.disabled = false;
+        if (keyStatus)
+          showKeyStatus(
+            'warning',
+            'Development API key not configured. Please enter your own API key.',
+          );
+        if (storageSection) storageSection.style.display = '';
+        const toggleBtn = document.getElementById('toggle-api-key');
+        if (toggleBtn) toggleBtn.style.display = '';
+        const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
+        const copyApiKeyBtn = document.getElementById('copy-api-key-btn');
+        if (clearApiKeyBtn) clearApiKeyBtn.style.display = '';
+        if (copyApiKeyBtn) copyApiKeyBtn.style.display = '';
+        // Do NOT return; continue to rest of settings logic
       }
-      if (storageSection) storageSection.style.display = 'none';
-      // Hide preview (eye) button in dev mode
-      const toggleBtn = document.getElementById('toggle-api-key');
-      if (toggleBtn) {
-        toggleBtn.style.display = 'none';
-      }
-      // Hide clear/copy buttons
-      const clearApiKeyBtn = document.getElementById('clear-api-key-btn');
-      const copyApiKeyBtn = document.getElementById('copy-api-key-btn');
-      if (clearApiKeyBtn) clearApiKeyBtn.style.display = 'none';
-      if (copyApiKeyBtn) copyApiKeyBtn.style.display = 'none';
-
-      // Prevent further UI logic from running
-      return;
     }
   }
 
@@ -1178,7 +1176,7 @@ function clearKeyStatus() {
 }
 
 async function updateKeyStatus() {
-  const isDev = await isDevelopmentMode();
+  const isDev = window.isDevModeGlobal;
   if (isDev) {
     // In development mode, check if we have a development API key
     if (window.devApiKey) {
@@ -2804,7 +2802,7 @@ function clearDevApiKeys() {
 
 document.addEventListener('DOMContentLoaded', async function () {
   // Clear dev keys on page load if in dev mode with a dev key
-  const isDevMode = await isDevelopmentMode();
+  const isDevMode = window.isDevModeGlobal;
   if (isDevMode) {
     clearDevApiKeys();
   }
@@ -2867,8 +2865,7 @@ document.addEventListener('DOMContentLoaded', async function () {
   });
 
   // Check if chat should be enabled
-  const isDev = await isDevelopmentMode();
-  if (isDev || StorageManager.isKeyValid()) {
+  if (isDevMode || StorageManager.isKeyValid()) {
     enableChat();
   } else {
     disableChat();
