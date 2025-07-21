@@ -22,11 +22,11 @@ author = "agent"
 
 [[workflows.workflow.tasks]]
 task = "shell.exec"
-args = "pip install flask werkzeug && python server.py"
+args = "pip install flask werkzeug && python backend/server.py"
 waitForPort = 5000
 
 [deployment]
-run = ["sh", "-c", "pip install flask werkzeug && python server.py"]
+run = ["sh", "-c", "pip install flask werkzeug && python backend/server.py"]
 deploymentTarget = "cloudrun"
 
 [[ports]]
