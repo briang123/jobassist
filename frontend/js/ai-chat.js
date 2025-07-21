@@ -1205,6 +1205,7 @@ function clearApiKey() {
 
 // Helper function to set model selection with visual state
 function setModelSelection(modelValue) {
+  // Update radio buttons
   const modelRadio = document.querySelector(`input[name="ai-model"][value="${modelValue}"]`);
   if (modelRadio) {
     modelRadio.checked = true;
@@ -1217,13 +1218,25 @@ function setModelSelection(modelValue) {
       selectedOption.classList.add('selected');
     }
   }
+  // Update model dropdown if present
+  const modelDropdown = document.getElementById('model-dropdown');
+  if (modelDropdown && modelDropdown.value !== modelValue) {
+    modelDropdown.value = modelValue;
+  }
+  // Update model description if present
+  const modelInfo = MODEL_INFO[modelValue];
+  const modelDescription = document.querySelector('.model-description');
+  if (modelDescription && modelInfo) {
+    modelDescription.textContent = modelInfo.description;
+  }
 }
 
-// Model selection change handler
+// Model selection change handler (radio buttons)
 document.addEventListener('change', function (e) {
   if (e.target.name === 'ai-model') {
     const selectedModel = e.target.value;
     StorageManager.setModel(selectedModel);
+    setModelSelection(selectedModel); // Ensure dropdown is updated
   }
 });
 
@@ -1246,6 +1259,7 @@ document.addEventListener('click', function (e) {
 
       // Save the model selection
       StorageManager.setModel(modelValue);
+      setModelSelection(modelValue); // Ensure dropdown is updated
     }
   }
 });
