@@ -3364,10 +3364,12 @@ loadCurrentSettings = async function () {
 // Patch sendMessage to include shared_context if any context is selected
 const origSendMessage = sendMessage;
 sendMessage = async function (options = {}) {
-  // Get selected context object
-  const contextObject = AIContextSharing.buildContextObject();
-  if (Object.keys(contextObject).length > 0) {
-    options.shared_context = contextObject;
+  // Only set shared_context if the context sharing toggle is enabled
+  if (ContextToggleManager.isContextEnabled()) {
+    const contextObject = AIContextSharing.buildContextObject();
+    if (Object.keys(contextObject).length > 0) {
+      options.shared_context = contextObject;
+    }
   }
 
   // Call the original sendMessage function
