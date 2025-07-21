@@ -2746,6 +2746,35 @@ document.addEventListener('DOMContentLoaded', function () {
       }
     }
   });
+
+  // Settings tab switching logic
+  const modelsTabBtn = document.getElementById('models-tab-btn');
+  const contextTabBtn = document.getElementById('context-tab-btn');
+  const modelsTabContent = document.getElementById('models-tab-content');
+  const contextTabContent = document.getElementById('context-tab-content');
+  if (modelsTabBtn && contextTabBtn && modelsTabContent && contextTabContent) {
+    function activateTab(tab) {
+      if (tab === 'models') {
+        modelsTabBtn.classList.add('active');
+        contextTabBtn.classList.remove('active');
+        modelsTabContent.style.display = 'block';
+        contextTabContent.style.display = 'none';
+      } else {
+        modelsTabBtn.classList.remove('active');
+        contextTabBtn.classList.add('active');
+        modelsTabContent.style.display = 'none';
+        contextTabContent.style.display = 'block';
+      }
+    }
+    modelsTabBtn.addEventListener('click', function () {
+      activateTab('models');
+    });
+    contextTabBtn.addEventListener('click', function () {
+      activateTab('context');
+    });
+    // Default to models tab
+    activateTab('models');
+  }
 });
 window.toggleApiKeyVisibility = toggleApiKeyVisibility;
 
