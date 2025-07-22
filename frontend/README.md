@@ -7,16 +7,21 @@ This directory contains the frontend application for the Job Application Assista
 ```
 frontend/
 ├── index.html              # Main application page
-├── favicon.ico            # Application icon
+├── favicon.ico             # Application icon
 ├── css/
-│   └── styles.css         # Application styles
-└── js/
-    ├── app.js             # Main application class
-    ├── index.js           # Module exports
-    ├── appInitializer.js  # Application initialization
-    ├── managers/          # Feature managers
-    ├── sections/          # Tab-specific functionality
-    └── utils/             # Utility functions
+│   └── styles.css          # Application styles
+├── js/
+│   ├── app.js              # Main application class
+│   ├── index.js            # Module exports
+│   ├── appInitializer.js   # Application initialization
+│   ├── managers/           # Feature managers
+│   ├── sections/           # Tab-specific functionality
+│   └── utils/              # Utility functions
+├── docs/
+│   ├── ai-context.md       # AI context sharing documentation
+│   └── DRAG_AND_DROP.md    # Drag-and-drop documentation
+├── ENCRYPTION_TEST_README.md # Encryption test documentation
+└── README.md               # This file
 ```
 
 ## 🏗️ Architecture Overview
@@ -124,365 +129,156 @@ Common utility functions:
 
 ## 🔄 Backend Integration
 
-### API Endpoints
+The frontend communicates with the backend via a set of RESTful API endpoints for all major features, including data persistence, file upload, export, chat, and encryption. Below is a summary of the key endpoints and their usage patterns.
 
-The frontend communicates with the backend through these endpoints:
+### API Endpoints
 
 #### Data Persistence
 
-```javascript
-// Save data to server
-POST /api/save-data
-Content-Type: application/json
+- **Save data to server**
+  ```http
+  POST /api/save-data
+  Content-Type: application/json
+  {
+    ... // profile and app data
+  }
+  ```
+- **Load data from server**
+  ```http
+  GET /api/load-data
+  ```
 
-// Load data from server
-GET /api/load-data
-```
+#### File Upload and Resume Import
 
-#### File Upload
-
-```javascript
-// Upload resume files
-POST /api/upload-resume
-Content-Type: multipart/form-data
-
-// Download files
-GET /api/download-file/<filename>
-```
+- **Upload resume file**
+  ```http
+  POST /api/upload-data
+  Content-Type: multipart/form-data
+  file=<resume.pdf|docx|json>
+  ```
+  - Returns extracted data and preview for user review.
 
 #### Export Generation
 
-```javascript
-// Generate PDF resume
-POST /api/export-resume-pdf
-Content-Type: application/json
+- **Export resume or cover letter**
+  ```http
+  POST /api/export/<format>
+  Content-Type: application/json
+  {
+    ... // profile data
+  }
+  ```
+  - `<format>` can be `pdf`, `docx`, or `md` for resumes, or `export-cover-letter/<format>` for cover letters.
 
-// Generate Word document
-POST /api/export-resume-docx
-Content-Type: application/json
+#### AI Chat and Context
 
-// Generate Markdown
-POST /api/export-resume-md
-Content-Type: application/json
-```
+- **Send chat message**
 
-### Data Flow
+  ```http
+  POST /api/chat/send
+  Content-Type: application/json
+  {
+    "message": "...",
+    "encrypted_api_key": "...", // or "api_key" in dev mode
+    "shared_context": { ... }    // optional, see ai-context.md
+  }
+  ```
 
-1. **Client-Side Storage**: All data is stored in localStorage for privacy
-2. **Server Communication**: Optional server-side persistence via API calls
-3. **File Processing**: Resume files uploaded to server for parsing
-4. **Export Generation**: Server generates formatted documents
-5. **Data Export**: JSON export for Chrome Extension compatibility
+  - Returns AI response and metadata.
 
-### Integration Points
+- **Send chat message with file**
 
-#### Resume Import
+  ```http
+  POST /api/chat/send-with-file
+  Content-Type: multipart/form-data
+  message=...&file=<file>&encrypted_api_key=...
+  ```
 
-```javascript
-// Frontend uploads file
-const formData = new FormData();
-formData.append('resume', file);
+- **Validate API key**
 
-// Backend processes and returns extracted data
-const response = await fetch('/api/upload-resume', {
-  method: 'POST',
-  body: formData,
-});
-```
+  ```http
+  POST /api/chat/validate-key
+  Content-Type: application/json
+  { "encrypted_api_key": "..." }
+  ```
 
-#### Data Export
+- **Get encryption public key**
+  ```http
+  GET /api/chat/encryption-key
+  ```
 
-```javascript
-// Frontend sends data for export
-const exportData = {
-  personal: personalData,
-  experience: experienceData,
-  education: educationData,
-  skills: skillsData,
-};
+#### Other Endpoints
 
-// Backend generates formatted document
-const response = await fetch('/api/export-resume-pdf', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify(exportData),
-});
-```
+- **Health check**
+  ```http
+  GET /api/health
+  ```
 
-## 🎨 UI Framework
+### Request/Response Patterns
 
-### Bootstrap 5 Integration
+- All endpoints return JSON responses with `success`, `error`, or data fields.
+- Encrypted API keys are required in production; see [ENCRYPTION_TEST_README.md](ENCRYPTION_TEST_README.md).
+- Context data is sent as `shared_context` in chat requests; see [docs/ai-context.md](docs/ai-context.md).
 
-- **Responsive Grid**: Mobile-first responsive design
-- **Components**: Cards, modals, forms, buttons
-- **Utilities**: Spacing, typography, colors
-- **JavaScript**: Collapse, dropdown, tooltip components
+### Notes
 
-### Custom Styling (`css/styles.css`)
+- The frontend adapts to backend mode (development/production) and `.env` configuration.
+- For full API details, see backend [api.md](../docs/api.md) and backend README.
+- For encryption and context payloads, see [ENCRYPTION_TEST_README.md](ENCRYPTION_TEST_README.md) and [docs/ai-context.md](docs/ai-context.md).
 
-- **Theme Customization**: Brand colors and typography
-- **Component Overrides**: Custom styling for Bootstrap components
-- **Responsive Design**: Mobile and tablet optimizations
-- **Accessibility**: High contrast and reduced motion support
+---
 
-### Icon System
+## 🤖 AI Context Sharing
 
-- **Font Awesome 6**: Comprehensive icon library
-- **Semantic Icons**: Meaningful icons for each section
-- **Interactive Icons**: Icons with hover and click states
+The frontend allows users to selectively share specific context from their app data (stored in `jobAppData` in localStorage) with the AI assistant. This is managed via a tree view in the settings panel, enabling granular control over what data is sent to the AI. See [docs/ai-context.md](docs/ai-context.md) for full details.
+
+- **Multi-select tree view** for context selection
+- **Live preview** of shared context
+- **Session storage** for selected paths
+- **No impact on other app features**
+
+## 🔑 API Key Encryption & Storage
+
+- API keys are encrypted in the browser before being sent to the backend.
+- Encryption is handled by `frontend/js/encryption.js` and tested via `encryption-test.html`.
+- See [ENCRYPTION_TEST_README.md](ENCRYPTION_TEST_README.md) for test instructions and troubleshooting.
+- Storage options: sessionStorage (default, more secure) or memory (for privacy-conscious users)
+- The UI adapts based on backend mode and `.env` configuration
+
+## 🖱️ Drag-and-Drop Reordering
+
+- Drag-and-drop is supported for reordering experience, education, skills, custom fields, cover letters, and templates.
+- Visual feedback and keyboard accessibility are provided.
+- See [docs/DRAG_AND_DROP.md](docs/DRAG_AND_DROP.md) for usage, tips, and troubleshooting.
 
 ## 🌙 Theme System
 
-### Light/Dark Mode Support
-
-The application includes a comprehensive theme system that supports both light and dark modes:
-
-#### Theme Features
-
-- **System Preference Detection**: Automatically detects user's system color scheme preference
-- **User Override**: Users can manually toggle between light and dark modes
-- **Persistent Settings**: Theme preference is saved in localStorage
-- **Bootstrap Integration**: Full Bootstrap 5 dark mode support
-- **Accessibility**: High contrast ratios maintained in both themes
-
-#### Theme Manager (`js/managers/themeManager.js`)
-
-The `ThemeManager` class handles all theme-related functionality:
-
-```javascript
-class ThemeManager {
-  constructor() {
-    this.currentTheme = 'auto'; // 'auto', 'light', 'dark'
-    this.themeKey = 'jobassist-theme';
-  }
-
-  // Get effective theme (resolves 'auto' to system preference)
-  getEffectiveTheme() {
-    if (this.currentTheme === 'auto') {
-      return this.getSystemPreference();
-    }
-    return this.currentTheme;
-  }
-
-  // Toggle between light and dark themes
-  toggleTheme() {
-    const effectiveTheme = this.getEffectiveTheme();
-    const newTheme = effectiveTheme === 'light' ? 'dark' : 'light';
-    this.setTheme(newTheme);
-  }
-}
-```
-
-#### Theme Controls
-
-- **Mobile Header**: Theme toggle button in mobile navigation
-- **Desktop Header**: Theme toggle button next to profile selector
-- **Icon States**: Moon icon for light mode, sun icon for dark mode
-- **Tooltips**: Clear indication of current theme and toggle action
-
-#### CSS Implementation
-
-Theme styles are implemented using CSS custom properties:
-
-```css
-.theme-dark {
-  --bs-body-bg: #1a1a1a;
-  --bs-body-color: #e9ecef;
-  --bs-card-bg: #2d2d2d;
-  --bs-form-bg: #2d2d2d;
-  /* ... additional variables */
-}
-```
-
-#### Supported Components
-
-All UI components are themed including:
-
-- **Navigation**: Sidebar and mobile header
-- **Cards**: All card components and headers
-- **Forms**: Input fields, selects, and buttons
-- **Modals**: Dialog boxes and overlays
-- **Tables**: Data tables and lists
-- **Alerts**: Notification messages
-- **Dropdowns**: Menu components
-- **Scrollbars**: Custom scrollbar styling
-
-#### Theme Switching
-
-Users can switch themes in three ways:
-
-1. **System Preference**: Automatically follows OS theme setting
-2. **Manual Toggle**: Click theme toggle button to switch
-3. **Persistent Choice**: Theme preference saved between sessions
-
-#### Accessibility Features
-
-- **High Contrast**: Maintains WCAG AA contrast ratios
-- **Focus Indicators**: Clear focus states in both themes
-- **Reduced Motion**: Respects user motion preferences
-- **Print Styles**: Proper printing in both themes
-
-## 🔧 Development
-
-### Local Development
-
-```bash
-# Start development server
-npm run dev
-
-# Access application
-http://localhost:5000
-```
-
-### Code Organization
-
-#### Manager Pattern
-
-Each manager follows a consistent pattern:
-
-```javascript
-class FeatureManager {
-  constructor(app) {
-    this.app = app;
-    this.data = {};
-  }
-
-  init() {
-    // Initialize manager
-  }
-
-  loadData() {
-    // Load data from storage
-  }
-
-  saveData() {
-    // Save data to storage
-  }
-
-  updateUI() {
-    // Update UI elements
-  }
-}
-```
-
-#### Event Handling
-
-Events are bound dynamically through the `EventBindingManager`:
-
-```javascript
-// Register event handlers
-this.app.managers.getManager('eventBinding').bindEvents();
-
-// Handle section-specific events
-this.app.managers.getManager('uiUpdate').updateSection('experience');
-```
-
-#### Data Flow
-
-1. **User Input** → Form fields trigger events
-2. **Event Handling** → Managers process events
-3. **Data Update** → Storage updated via UnifiedStorageManager
-4. **UI Update** → UIUpdateManager refreshes display
-5. **Validation** → Data validated before saving
-
-### Testing
-
-#### Manual Testing Checklist
-
-- [ ] All tabs load correctly
-- [ ] Data saves and loads properly
-- [ ] Profile switching works
-- [ ] Resume import functions
-- [ ] Export formats generate correctly
-- [ ] Mobile responsiveness
-- [ ] Browser compatibility
-
-#### Browser Testing
-
-- Chrome 90+
-- Firefox 88+
-- Safari 14+
-- Edge 90+
-
-## 🚀 Performance Considerations
-
-### Optimization Strategies
-
-- **Lazy Loading**: Managers initialized on demand
-- **Event Delegation**: Efficient event handling
-- **Local Storage**: Fast client-side data access
-- **Minimal DOM Updates**: Batch UI updates
-- **Code Splitting**: Modular architecture for maintainability
-
-### Memory Management
-
-- **Manager Cleanup**: Proper disposal of event listeners
-- **Data Cleanup**: Remove unused data from storage
-- **Event Cleanup**: Unbind events when switching tabs
-
-## 🔒 Security
-
-### Client-Side Security
-
-- **Input Validation**: All user input validated
-- **XSS Prevention**: Sanitize user-generated content
-- **CSRF Protection**: Token-based request validation
-- **Content Security Policy**: Restrict script execution
-
-### Data Privacy
-
-- **Local Storage**: Data stays on user's device
-- **No Server Storage**: Optional server persistence only
-- **Export Control**: User chooses what to export
-- **Address Privacy**: Street addresses excluded from exports
-
-## 📱 Responsive Design
-
-### Breakpoints
-
-- **Mobile**: ≤767px
-- **Tablet**: 768px-991px
-- **Desktop**: ≥992px
-
-### Mobile Optimizations
-
-- **Touch Targets**: Minimum 44px touch areas
-- **Navigation**: Collapsible sidebar
-- **Forms**: Optimized for mobile input
-- **Performance**: Reduced animations on mobile
-
-## 🎯 Accessibility
-
-### WCAG Compliance
-
-- **Keyboard Navigation**: Full keyboard accessibility
-- **Screen Reader Support**: Semantic HTML and ARIA labels
-- **Color Contrast**: High contrast color scheme
-- **Focus Management**: Clear focus indicators
-
-### User Preferences
-
-- **Reduced Motion**: Respects user motion preferences
-- **High Contrast**: Supports high contrast mode
-- **Font Size**: Scalable typography
-- **Touch Targets**: Adequate touch target sizes
-
-## 🔄 State Management
-
-### Data Flow Architecture
-
-```
-User Input → Event Handler → Manager → Storage → UI Update
-     ↓           ↓           ↓         ↓         ↓
-  Form Field → Event → Manager → localStorage → DOM Update
-```
-
-### Manager Communication
-
-- **Direct Communication**: Managers can call each other
-- **Event System**: Custom events for loose coupling
-- **Data Sharing**: Shared data through app instance
-- **State Synchronization**: Coordinated state updates
+- Light and dark mode support with system preference detection
+- User override and persistent settings
+- All UI components are themed
+- See Theme Manager (`js/managers/themeManager.js`)
+
+## ♿ Accessibility & Responsive Design
+
+- Full keyboard navigation and screen reader support
+- High contrast and reduced motion options
+- Responsive layout for mobile, tablet, and desktop
+- Touch targets and mobile navigation optimizations
+
+## 🧪 Testing & Troubleshooting
+
+- Use `encryption-test.html` for encryption troubleshooting
+- Use `test-context-toggle.html` and `test-session-storage.html` for context and storage testing
+- See [ENCRYPTION_TEST_README.md](ENCRYPTION_TEST_README.md) and [docs/ai-context.md](docs/ai-context.md) for troubleshooting tips
+- For drag-and-drop issues, see [docs/DRAG_AND_DROP.md](docs/DRAG_AND_DROP.md)
+
+### Common Issues
+
+- **Context not shared with AI:** Ensure you have selected context items in the settings panel and that sessionStorage is enabled
+- **API key not accepted:** Check encryption status, backend mode, and `.env` configuration
+- **Drag-and-drop not working:** Ensure JavaScript is enabled and use the grip handle; see troubleshooting in [docs/DRAG_AND_DROP.md](docs/DRAG_AND_DROP.md)
+- **Theme not switching:** Check browser support for CSS variables and localStorage
+- **Data not saving:** Ensure localStorage is available and not full
 
 ## 📊 Data Structures
 
@@ -543,5 +339,11 @@ User Input → Event Handler → Manager → Storage → UI Update
 ```
 
 ---
+
+For more details, see:
+
+- [docs/ai-context.md](docs/ai-context.md) — AI context sharing
+- [docs/DRAG_AND_DROP.md](docs/DRAG_AND_DROP.md) — Drag-and-drop reordering
+- [ENCRYPTION_TEST_README.md](ENCRYPTION_TEST_README.md) — Encryption testing and troubleshooting
 
 This frontend architecture provides a robust, maintainable, and scalable foundation for the Job Application Assistant, with clear separation of concerns and comprehensive feature management.

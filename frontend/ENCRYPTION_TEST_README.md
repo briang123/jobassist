@@ -145,11 +145,16 @@ testTwoWayEncryption();
    - Verify encryption key consistency
    - Check for data corruption in storage
    - Ensure same encryption service instance
+   - Ensure backend and frontend are using compatible encryption logic
 
 3. **Storage Issues**
+
    - Clear test data and retry
    - Check browser storage permissions
    - Verify encryption service availability
+
+4. **Context/Drag-and-Drop Issues**
+   - For issues with context sharing or drag-and-drop, see [docs/ai-context.md](docs/ai-context.md) and [docs/DRAG_AND_DROP.md](docs/DRAG_AND_DROP.md)
 
 ### Debug Commands
 

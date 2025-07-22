@@ -19,7 +19,7 @@ This feature allows users to selectively share specific context from their app d
 ## User Experience
 
 - **Settings Panel Section:**
-  - The context sharing UI is now a **tree view** of `jobAppData`, replacing the previous card grid.
+  - The context sharing UI is a **tree view** of `jobAppData`.
   - Users can expand/collapse any object or array to drill down into nested data.
   - **Multi-select:** Any combination of nodes (at any depth) can be selected.
   - **Parent selection:** Selecting a parent node (e.g., a top-level object) selects all its children; deselecting a parent deselects all children.
@@ -44,6 +44,7 @@ This feature allows users to selectively share specific context from their app d
    - When the user sends a message, the app checks for selected paths in sessionStorage.
    - If any are selected, the corresponding data from `jobAppData` is included in the request payload as a `shared_context` field.
    - The backend and AI can then use this context to provide more meaningful replies.
+   - **Note:** If API key encryption is enabled, the context is sent alongside the encrypted API key. See [ENCRYPTION_TEST_README.md](../ENCRYPTION_TEST_README.md).
 
 ---
 
@@ -124,3 +125,33 @@ This feature is designed to be self-contained and have minimal impact on other a
 - **Easy Removal:** The feature can be removed cleanly by deleting its section from `ai-chat.js` and the related UI markup, with no impact on the rest of the app.
 
 This approach ensures the feature is modular, easy to maintain, and does not introduce regressions or side effects elsewhere in the application.
+
+---
+
+## Troubleshooting
+
+### Common Issues
+
+- **Context not shared with AI:**
+
+  - Ensure you have selected context items in the settings panel
+  - Ensure sessionStorage is enabled and not cleared between messages
+  - Check that the context preview matches your intended selection
+  - If using encryption, ensure the API key is valid (see [../ENCRYPTION_TEST_README.md](../ENCRYPTION_TEST_README.md))
+
+- **Context tree not loading:**
+
+  - Check that `jobAppData` exists in localStorage
+  - Refresh the page or clear browser cache if the tree view is empty
+
+- **Context selection not saving:**
+
+  - Ensure sessionStorage is available and not blocked by browser settings
+  - Try a different browser or disable privacy extensions
+
+- **Other UI issues:**
+  - For drag-and-drop or selection issues, see [DRAG_AND_DROP.md](DRAG_AND_DROP.md)
+
+---
+
+For encryption and storage troubleshooting, see [../ENCRYPTION_TEST_README.md](../ENCRYPTION_TEST_README.md).
