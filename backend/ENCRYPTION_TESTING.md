@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide explains how to test the encryption key functionality in development mode. The encryption system uses AES-256-GCM for secure API key encryption.
+This guide explains how to test the encryption key functionality in development and production modes. The encryption system uses AES-256-GCM for secure API key encryption between frontend and backend.
 
 ## How the Encryption System Works
 
@@ -11,12 +11,22 @@ This guide explains how to test the encryption key functionality in development 
 - **Secret Storage**: File-based secret stored in `encryption_secret.key` (project root)
 - **Key Generation**: Automatically generates a 32-byte random key on first use
 - **API Endpoint**: `/api/chat/encryption-key` provides public key to frontend
+- **Fallback**: Supports both encrypted and plain text API keys for local testing
 
 ### Production Mode
 
-- **Secret Storage**: Environment variable `ENCRYPTION_SECRET`
+- **Secret Storage**: Environment variable `ENCRYPTION_SECRET` (must be set in `.env.production`)
 - **Key Derivation**: Uses PBKDF2-HMAC-SHA256 to derive key from secret
-- **Security**: Requires strong random secret (64+ characters)
+- **Security**: Requires strong random secret (64+ characters recommended)
+- **API Key Requirement**: Only encrypted API keys are accepted; plain text is rejected
+
+See [docs/encryption-implementation.md](../docs/encryption-implementation.md) for full technical details.
+
+## Session-Based System Prompt Caching
+
+- The backend uses session-based caching to only send the system prompt to the AI once per session, reducing token usage.
+- Encryption and session caching work together: encrypted API keys are required for all chat endpoints in production, and session cache is managed per user session.
+- See [SESSION_CACHING_IMPLEMENTATION.md](SESSION_CACHING_IMPLEMENTATION.md) for details.
 
 ## Testing the Encryption Key
 
@@ -39,7 +49,7 @@ This will test:
 
 ### 2. Manual Testing Steps
 
-#### Step 1: Check Secret File
+#### Step 1: Check Secret File (Development Only)
 
 ```bash
 # Check if secret file exists
@@ -83,13 +93,11 @@ Expected response:
 ```json
 {
   "success": true,
-  "public_key": "1b57c7f9e1f7495755026b857ff15e4183c4abfafbda153c49b0c50a42f27867"
+  "public_key": "...hex string..."
 }
 ```
 
 ### 3. Frontend Integration Test
-
-#### Test Frontend Encryption
 
 ```javascript
 // Initialize encryption service
@@ -108,7 +116,7 @@ console.log('Encryption status:', window.EncryptionService.getStatus());
 
 ### Common Issues
 
-#### 1. Secret File Not Found
+#### 1. Secret File Not Found (Development Only)
 
 **Problem**: `encryption_secret.key` doesn't exist
 **Solution**: The file is created automatically when the encryption service is first initialized
@@ -131,6 +139,20 @@ console.log('Encryption status:', window.EncryptionService.getStatus());
 - Check if the secret key is consistent
 - Verify the encryption format matches between frontend and backend
 - Ensure the same encryption service instance is used
+
+#### 5. Encrypted Key Not Accepted (Production)
+
+**Problem**: Backend rejects encrypted API key
+**Solution**:
+
+- Ensure `ENCRYPTION_SECRET` is set and matches the frontend encryption
+- Check for typos or whitespace in the environment variable
+- Restart the backend after changing `.env.production`
+
+#### 6. Session Cache Issues
+
+**Problem**: System prompt is sent on every request
+**Solution**: See [SESSION_CACHING_IMPLEMENTATION.md](SESSION_CACHING_IMPLEMENTATION.md) and ensure session is configured correctly in Flask
 
 ### Debug Commands
 
@@ -157,14 +179,14 @@ print('Public key:', es.get_public_key())
 
 ### Development Mode
 
-- Secret key is stored in plain text file
+- Secret key is stored in plain text file (auto-generated)
 - File should be added to `.gitignore`
 - Key is automatically generated on first use
 
 ### Production Mode
 
-- Use strong random secret (64+ characters)
-- Store secret in environment variable
+- Use strong random secret (64+ characters recommended)
+- Store secret in environment variable `ENCRYPTION_SECRET`
 - Never commit secret to version control
 - Use key derivation for additional security
 
@@ -177,23 +199,23 @@ python -c "import secrets; print(secrets.token_hex(32))"
 
 ## Environment Configuration
 
-### Development (.env)
+### Development (.env.development)
 
-```bash
+```env
 FLASK_ENV=development
 # Secret key is automatically generated and stored in file
 ```
 
 ### Production (.env.production)
 
-```bash
+```env
 FLASK_ENV=production
 ENCRYPTION_SECRET=your_strong_random_secret_here_64_characters_long
 ```
 
 ## Testing Checklist
 
-- [ ] Secret file exists and is readable
+- [ ] Secret file exists and is readable (development)
 - [ ] Encryption service initializes without errors
 - [ ] Data can be encrypted and decrypted correctly
 - [ ] Public key is generated and accessible
@@ -201,11 +223,15 @@ ENCRYPTION_SECRET=your_strong_random_secret_here_64_characters_long
 - [ ] Frontend can encrypt API keys
 - [ ] Encrypted data can be decrypted by backend
 - [ ] No sensitive data is logged or exposed
+- [ ] Session cache works as expected (see [SESSION_CACHING_IMPLEMENTATION.md](SESSION_CACHING_IMPLEMENTATION.md))
 
 ## Files Involved
 
 - `backend/app/services/encryption_service.py` - Core encryption logic
 - `backend/app/routes/ai_chat_routes.py` - API endpoints
 - `frontend/js/encryption.js` - Frontend encryption
-- `encryption_secret.key` - Secret key file (auto-generated)
+- `encryption_secret.key` - Secret key file (auto-generated, dev only)
 - `backend/test_encryption.py` - Test script
+- `backend/SESSION_CACHING_IMPLEMENTATION.md` - Session caching details
+
+See also: [docs/encryption-implementation.md](../docs/encryption-implementation.md)

@@ -4,6 +4,9 @@
 
 This implementation adds session-based caching for the AI system prompt to reduce token usage by only sending the system prompt once per session instead of with every request.
 
+- **Encryption and session caching work together:** In production, encrypted API keys are required for all chat endpoints. Session cache is managed per user session and is only effective if the session persists (browser cookies enabled).
+- See [ENCRYPTION_TESTING.md](ENCRYPTION_TESTING.md) and [docs/encryption-implementation.md](../docs/encryption-implementation.md) for details on encryption.
+
 ## Implementation Details
 
 ### Key Changes
@@ -21,20 +24,20 @@ This implementation adds session-based caching for the AI system prompt to reduc
 
 ### How It Works
 
-1. **First Request in Session**:
+1. **First Request in Session:**
 
    - Checks if `system_prompt_sent` is False in session
    - Includes full system prompt in the request
    - Sets `system_prompt_sent = True` in session
    - Logs: "System prompt sent and cached for this session"
 
-2. **Subsequent Requests in Session**:
+2. **Subsequent Requests in Session:**
 
    - Checks if `system_prompt_sent` is True in session
    - Skips system prompt to save tokens
    - Logs: "System prompt skipped (cached) - saving tokens"
 
-3. **Session Cache Clearing**:
+3. **Session Cache Clearing:**
    - `/api/chat/clear` endpoint clears the session cache
    - Resets `system_prompt_sent` to False
    - Next request will include system prompt again
@@ -111,19 +114,53 @@ Test completed!
 
 ## Configuration
 
-The implementation uses Flask's built-in session management:
+- The implementation uses Flask's built-in session management.
+- **Sessions require browser cookies to be enabled.**
+- Session configuration is handled by Flask automatically.
+- No additional configuration required for most use cases.
+- Sessions persist until cleared or expired.
+- **In production, ensure that encryption is enabled and `ENCRYPTION_SECRET` is set.**
 
-- Session configuration is handled by Flask automatically
-- No additional configuration required
-- Sessions persist until cleared or expired
+## Troubleshooting
+
+### Common Issues
+
+#### 1. System Prompt Sent on Every Request
+
+- **Cause:** Session is not persisting (cookies disabled, or misconfigured Flask session)
+- **Solution:**
+  - Ensure browser cookies are enabled
+  - Check Flask session configuration (e.g., secret key set, no proxy issues)
+  - See [ENCRYPTION_TESTING.md](ENCRYPTION_TESTING.md) for related environment setup
+
+#### 2. Session Cache Not Cleared
+
+- **Cause:** `/api/chat/clear` endpoint not called or not working
+- **Solution:**
+  - Test the endpoint with `python test_session_caching.py`
+  - Check backend logs for errors
+
+#### 3. Encryption/Session Interaction Issues
+
+- **Cause:** Encrypted API key not accepted, or session not working in production
+- **Solution:**
+  - Ensure `ENCRYPTION_SECRET` is set and matches frontend encryption
+  - Restart backend after changing environment variables
+  - See [docs/encryption-implementation.md](../docs/encryption-implementation.md)
+
+#### 4. Session Not Persisting Across Requests
+
+- **Cause:** Running server in stateless mode, or cookies blocked
+- **Solution:**
+  - Do not use stateless API clients for session-based endpoints
+  - Test in a browser with cookies enabled
 
 ## Monitoring
 
-The implementation includes logging to monitor cache behavior:
-
-- Check server logs for session cache status messages
-- Monitor API responses for `system_prompt_sent` field
-- Use the test script to verify functionality
+- The implementation includes logging to monitor cache behavior:
+  - Check server logs for session cache status messages
+  - Monitor API responses for `system_prompt_sent` field
+  - Use the test script to verify functionality
 
 ## Future Enhancements
 

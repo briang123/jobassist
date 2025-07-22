@@ -15,6 +15,7 @@ The system implements client-side encryption of API keys before transmission to 
    - Generates and manages encryption secrets
    - Provides public key to frontend
    - Decrypts API keys received from frontend
+   - Uses file-based secret in development, and `ENCRYPTION_SECRET` environment variable in production
 
 2. **Frontend Encryption Service** (`frontend/js/encryption.js`)
 
@@ -22,10 +23,11 @@ The system implements client-side encryption of API keys before transmission to 
    - Encrypts API keys before transmission
    - Uses Web Crypto API for client-side encryption
 
-3. **Updated API Routes**
+3. **API Routes**
    - Modified to handle encrypted API keys
    - Fallback to plain text in development mode
    - Enforces encryption in production
+   - See [ENCRYPTION_TESTING.md](../backend/ENCRYPTION_TESTING.md) for backend test instructions
 
 ## Security Features
 
@@ -40,12 +42,12 @@ The system implements client-side encryption of API keys before transmission to 
 
 - **Development**: File-based secret storage (`encryption_secret.key`)
 - **Production**: Environment variable (`ENCRYPTION_SECRET`)
-- **Key Derivation**: PBKDF2 with SHA256, 100,000 iterations
+- **Key Derivation**: PBKDF2 with SHA256, 100,000 iterations (production)
 
 ### Transmission Security
 
 - API keys are encrypted client-side before transmission
-- Server never sees plain text API keys
+- Server never sees plain text API keys (except in dev mode fallback)
 - Each encryption uses a unique random IV
 - Authentication tag prevents tampering
 
@@ -67,6 +69,9 @@ class EncryptionService:
         # Extracts IV, ciphertext, and tag
         # Uses AES-GCM for decryption
 ```
+
+- In **development**, the secret is stored in `encryption_secret.key` (auto-generated if missing).
+- In **production**, the secret is derived from the `ENCRYPTION_SECRET` environment variable (must be set and strong).
 
 ### Frontend Encryption Service
 
@@ -99,8 +104,13 @@ if encrypted_api_key:
     except ValueError as e:
         return jsonify({'error': f'Invalid encrypted API key: {str(e)}'}), 400
 else:
-    user_api_key = data.get('api_key')  # Fallback to plain text
+    user_api_key = data.get('api_key')  # Fallback to plain text (dev only)
 ```
+
+## Session Caching and Encryption
+
+- The backend uses session-based caching to only send the system prompt to the AI once per session, reducing token usage. See [SESSION_CACHING_IMPLEMENTATION.md](../backend/SESSION_CACHING_IMPLEMENTATION.md).
+- In production, encrypted API keys are required for all chat endpoints. See [ENCRYPTION_TESTING.md](../backend/ENCRYPTION_TESTING.md) for backend test instructions.
 
 ## Environment Configuration
 
@@ -118,7 +128,7 @@ else:
 
 ### Environment Variables
 
-```bash
+```env
 # Development (.env.development)
 FLASK_ENV=development
 GEMINI_API_KEY_DEV=your_dev_key_here
@@ -149,7 +159,7 @@ ENCRYPTION_SECRET=your_strong_random_secret_here_64_characters_long
 4. **Chat Messages**
    - All chat requests include encrypted API key
    - Backend decrypts key for each request
-   - API key never transmitted in plain text
+   - API key never transmitted in plain text (production)
 
 ## Security Considerations
 
@@ -169,23 +179,17 @@ ENCRYPTION_SECRET=your_strong_random_secret_here_64_characters_long
 ### Recommendations for Production
 
 1. **Strong Secret Generation**
-
    ```bash
    python -c "import secrets; print(secrets.token_hex(32))"
    ```
-
 2. **Secure Environment Variables**
-
    - Use secure secret management (AWS Secrets Manager, HashiCorp Vault)
    - Rotate secrets regularly
    - Never commit secrets to version control
-
 3. **HTTPS Enforcement**
-
    - Ensure all traffic uses HTTPS
    - Implement HSTS headers
    - Use secure cookies
-
 4. **Monitoring**
    - Log encryption/decryption failures
    - Monitor for unusual patterns
@@ -196,18 +200,18 @@ ENCRYPTION_SECRET=your_strong_random_secret_here_64_characters_long
 ### Common Issues
 
 1. **Encryption Service Not Available**
-
    - Check if `/api/chat/encryption-key` endpoint is accessible
    - Verify backend encryption service is initialized
-
 2. **Decryption Failures**
-
    - Ensure frontend and backend use same encryption format
    - Check that IV, ciphertext, and tag are properly combined
-
+   - Ensure `ENCRYPTION_SECRET` is set and matches frontend encryption (production)
 3. **Fallback to Plain Text**
    - Development mode allows plain text as fallback
    - Production mode requires encryption
+4. **Session Caching Not Working**
+   - Ensure browser cookies are enabled
+   - See [SESSION_CACHING_IMPLEMENTATION.md](../backend/SESSION_CACHING_IMPLEMENTATION.md)
 
 ### Debug Mode
 
@@ -222,20 +226,14 @@ logging.basicConfig(level=logging.DEBUG)
 ## Future Enhancements
 
 1. **Asymmetric Encryption**
-
    - Use RSA for key exchange
    - Separate encryption/decryption keys
-
 2. **Key Rotation**
-
    - Implement automatic key rotation
    - Support multiple key versions
-
 3. **Hardware Security**
-
    - Use HSM for key storage
    - Implement secure key derivation
-
 4. **Audit Logging**
    - Log all encryption/decryption operations
    - Implement tamper detection

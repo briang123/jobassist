@@ -36,7 +36,7 @@ The frontend allows users to choose how their API key is stored:
 ## 3. API Key Flow: Frontend to Backend
 
 1. **User enters API key** in the settings panel.
-2. The key is **encrypted** in the browser using the backend's public key.
+2. The key is **encrypted** in the browser using the backend's public key (see [ENCRYPTION_TESTING.md](../backend/ENCRYPTION_TESTING.md)).
 3. When sending a message, the frontend sends the **encrypted API key** to the backend in the request body:
    ```json
    {
@@ -87,7 +87,14 @@ When a chat request is received, the backend selects the API key as follows:
 
 ---
 
-## 6. Recommendations for Developers
+## 6. Session Caching and Encryption
+
+- The backend uses session-based caching to only send the system prompt to the AI once per session, reducing token usage. See [SESSION_CACHING_IMPLEMENTATION.md](../backend/SESSION_CACHING_IMPLEMENTATION.md).
+- In production, encrypted API keys are required for all chat endpoints. See [ENCRYPTION_TESTING.md](../backend/ENCRYPTION_TESTING.md) and [docs/encryption-implementation.md](encryption-implementation.md).
+
+---
+
+## 7. Recommendations for Developers
 
 - **For local testing:**
   - Set `FLASK_ENV=development` in `.env`.
@@ -100,18 +107,20 @@ When a chat request is received, the backend selects the API key as follows:
 
 ---
 
-## 7. Debugging Tips
+## 8. Troubleshooting
 
-- If your UI key is being ignored in dev mode, check if `GEMINI_API_KEY_DEV` is set in `.env`.
-- To test different keys, comment out or remove `GEMINI_API_KEY_DEV` and restart the backend.
-- Always restart the backend after changing `.env`.
+- **UI key is being ignored in dev mode:** Check if `GEMINI_API_KEY_DEV` is set in `.env`.
+- **Session prompt is sent on every request:** Ensure browser cookies are enabled and Flask session is configured correctly. See [SESSION_CACHING_IMPLEMENTATION.md](../backend/SESSION_CACHING_IMPLEMENTATION.md).
+- **Encrypted key not accepted in production:** Ensure `ENCRYPTION_SECRET` is set and matches frontend encryption. See [ENCRYPTION_TESTING.md](../backend/ENCRYPTION_TESTING.md).
+- **To test different keys:** Comment out or remove `GEMINI_API_KEY_DEV` and restart the backend.
+- **Always restart the backend after changing `.env` files.**
 - Use browser DevTools to inspect sessionStorage and network requests.
 - Backend logs will show which key is being used if debug prints are enabled.
 - Use `FORCE_MODE` to simulate production or development mode as needed.
 
 ---
 
-## 8. Example `.env` for Development
+## 9. Example `.env` for Development
 
 ```env
 FLASK_ENV=development
@@ -122,7 +131,7 @@ ENCRYPTION_SECRET=...your_secret...
 
 ---
 
-## 9. Example `.env` for Production
+## 10. Example `.env` for Production
 
 ```env
 FLASK_ENV=production
@@ -131,7 +140,7 @@ ENCRYPTION_SECRET=...your_secret...
 
 ---
 
-## 10. Summary Table
+## 11. Summary Table
 
 | Mode        | `.env` Dev Key Present | FORCE_MODE  | Key Used by Backend    |
 | ----------- | ---------------------- | ----------- | ---------------------- |
@@ -150,7 +159,7 @@ ENCRYPTION_SECRET=...your_secret...
 
 ---
 
-## 11. Frontend Settings UI Behavior and Testing Scenarios
+## 12. Frontend Settings UI Behavior and Testing Scenarios
 
 ### Behavior Based on `.env` Configuration
 
