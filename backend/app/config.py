@@ -6,11 +6,12 @@ class Config:
     
     # Security validation - ensure SECRET_KEY is set
     if not SECRET_KEY:
-        # For development, provide a default key if not set
         if os.getenv('FLASK_ENV', 'development') == 'development':
             SECRET_KEY = 'dev-secret-key-change-in-production'
         else:
-            raise ValueError("SECRET_KEY environment variable must be set")
+            import secrets
+            SECRET_KEY = secrets.token_hex(32)
+            print("WARNING: Using auto-generated SECRET_KEY. Set SECRET_KEY environment variable for production.")
     
     # Add any config that is common to all environments here
 
