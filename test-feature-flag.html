@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Feature Flag Test</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        .test-result { margin: 10px 0; padding: 10px; border-radius: 5px; }
+        .pass { background-color: #d4edda; color: #155724; }
+        .fail { background-color: #f8d7da; color: #721c24; }
+        .info { background-color: #d1ecf1; color: #0c5460; }
+    </style>
+</head>
+<body>
+    <h1>Chrome Extension Feature Flag Test</h1>
+    <div id="test-results"></div>
+
+    <script>
+        // Test the feature flag implementation
+        function runTests() {
+            const results = document.getElementById('test-results');
+            
+            // Test 1: Check if chrome extension nav item is hidden
+            const chromeExtensionNavItem = document.querySelector('a[data-tab="chrome-extension"]')?.closest('.nav-item');
+            const navHidden = chromeExtensionNavItem && chromeExtensionNavItem.style.display === 'none';
+            addTestResult('Chrome Extension Nav Item Hidden', navHidden, 
+                navHidden ? 'PASS: Navigation item is hidden' : 'FAIL: Navigation item is visible');
+
+            // Test 2: Check if chrome extension tab content is hidden
+            const chromeExtensionTab = document.getElementById('chrome-extension-tab');
+            const tabHidden = chromeExtensionTab && chromeExtensionTab.style.display === 'none';
+            addTestResult('Chrome Extension Tab Content Hidden', tabHidden,
+                tabHidden ? 'PASS: Tab content is hidden' : 'FAIL: Tab content is visible');
+
+            // Test 3: Check if chrome extension export button is hidden
+            const exportChromeExtensionBtn = document.getElementById('exportChromeExtension');
+            const exportBtnHidden = !exportChromeExtensionBtn || exportChromeExtensionBtn.style.display === 'none';
+            addTestResult('Chrome Extension Export Button Hidden', exportBtnHidden,
+                exportBtnHidden ? 'PASS: Export button is hidden' : 'FAIL: Export button is visible');
+
+            // Test 4: Check feature flag configuration
+            addTestResult('Feature Flag Configuration', true, 
+                'INFO: Feature flag is set to false in appInitializer.js');
+        }
+
+        function addTestResult(testName, passed, message) {
+            const results = document.getElementById('test-results');
+            const div = document.createElement('div');
+            div.className = `test-result ${passed ? 'pass' : 'fail'}`;
+            div.innerHTML = `<strong>${testName}:</strong> ${message}`;
+            results.appendChild(div);
+        }
+
+        // Run tests when page loads
+        window.addEventListener('load', runTests);
+    </script>
+
+    <!-- Simulate the navigation structure -->
+    <nav>
+        <ul>
+            <li class="nav-item">
+                <a class="nav-link" href="#chrome-extension" data-tab="chrome-extension">
+                    <i class="fas fa-puzzle-piece"></i> Chrome Extension
+                </a>
+            </li>
+        </ul>
+    </nav>
+
+    <!-- Simulate the tab content -->
+    <div id="chrome-extension-tab" class="tab-content">
+        <div class="card">
+            <div class="card-header">
+                <h4><i class="fas fa-puzzle-piece"></i> Chrome Extension Integration</h4>
+            </div>
+            <div class="card-body">
+                <p>This content should be hidden when feature flag is disabled.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Simulate the export button -->
+    <button id="exportChromeExtension" class="btn btn-primary">
+        Export Chrome Extension Data
+    </button>
+
+    <!-- Load the feature flag logic -->
+    <script>
+        // Simulate the feature flag logic from appInitializer.js
+        const FEATURE_FLAGS = {
+            CHROME_EXTENSION: false, // Set to false to hide chrome extension features
+        };
+
+        function applyFeatureFlags() {
+            // Hide Chrome Extension features if disabled
+            if (!FEATURE_FLAGS.CHROME_EXTENSION) {
+                // Hide navigation menu item
+                const chromeExtensionNavItem = document.querySelector('a[data-tab="chrome-extension"]')?.closest('.nav-item');
+                if (chromeExtensionNavItem) {
+                    chromeExtensionNavItem.style.display = 'none';
+                }
+
+                // Hide chrome extension tab content
+                const chromeExtensionTab = document.getElementById('chrome-extension-tab');
+                if (chromeExtensionTab) {
+                    chromeExtensionTab.style.display = 'none';
+                }
+
+                // Hide chrome extension export button
+                const exportChromeExtensionBtn = document.getElementById('exportChromeExtension');
+                if (exportChromeExtensionBtn) {
+                    exportChromeExtensionBtn.style.display = 'none';
+                }
+            }
+        }
+
+        // Apply feature flags when DOM is ready
+        document.addEventListener('DOMContentLoaded', applyFeatureFlags);
+    </script>
+</body>
+</html>

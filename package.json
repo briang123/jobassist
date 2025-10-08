@@ -8,7 +8,9 @@
     "dev": "concurrently \"npm run server:watch\" \"npm run open-browser\"",
     "server": "python backend/server.py",
     "server:watch": "nodemon --watch backend --watch frontend --watch backend/.env --watch backend/.env.development --ext py,json,yml,yaml,html,css,js --exec \"python backend/server.py\"",
-    "open-browser": "start chrome --new-window --auto-open-devtools-for-tabs http://127.0.0.1:5000"
+    "open-browser": "start chrome --new-window --auto-open-devtools-for-tabs http://127.0.0.1:5001",
+    "kill-chrome": "powershell -ExecutionPolicy Bypass -File kill-chrome-ports.ps1",
+    "kill-chrome-bat": "kill-chrome-ports.bat"
   },
   "keywords": [
     "job assist",

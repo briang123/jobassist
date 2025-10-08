@@ -203,7 +203,7 @@ def get_api_key_status():
             import google.genai as genai
             client = genai.Client(api_key=test_key)
             response = client.models.generate_content(
-                model='gemini-1.5-flash',
+                model='gemini-2.5-flash',
                 contents=[{"parts": [{"text": "Hello"}]}]
             )
             

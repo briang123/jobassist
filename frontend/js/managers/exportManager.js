@@ -158,7 +158,16 @@ export class ExportManager {
 
     const exportChromeExtensionBtn = document.getElementById('exportChromeExtension');
     if (exportChromeExtensionBtn) {
-      exportChromeExtensionBtn.addEventListener('click', () => this.exportChromeExtensionData());
+      // Check feature flag - hide chrome extension functionality if disabled
+      const FEATURE_FLAGS = {
+        CHROME_EXTENSION: false, // Set to false to hide chrome extension features
+      };
+      
+      if (!FEATURE_FLAGS.CHROME_EXTENSION) {
+        exportChromeExtensionBtn.style.display = 'none';
+      } else {
+        exportChromeExtensionBtn.addEventListener('click', () => this.exportChromeExtensionData());
+      }
     }
 
     // Resume export buttons
@@ -270,6 +279,16 @@ export class ExportManager {
    * Export data in Chrome Extension format
    */
   exportChromeExtensionData() {
+    // Check feature flag - hide chrome extension functionality if disabled
+    const FEATURE_FLAGS = {
+      CHROME_EXTENSION: false, // Set to false to hide chrome extension features
+    };
+    
+    if (!FEATURE_FLAGS.CHROME_EXTENSION) {
+      console.log('Chrome Extension feature is disabled');
+      return;
+    }
+    
     this.app.collectData();
     const chromeExtensionData = {
       version: '1.0',

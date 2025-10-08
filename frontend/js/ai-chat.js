@@ -1,3 +1,11 @@
+// Feature Flags Configuration (fallback if not set globally)
+if (typeof window.FEATURE_FLAGS === 'undefined') {
+  window.FEATURE_FLAGS = {
+    CHROME_EXTENSION: false,
+    HIDE_DEPRECATED_MODELS: true, // Set to true to hide deprecated AI models
+  };
+}
+
 // Model Information
 const MODEL_INFO = {
   'gemini-2.5-flash': {
@@ -246,7 +254,23 @@ const ModelPopoverManager = {
 
     container.innerHTML = '';
 
-    Object.entries(MODEL_INFO).forEach(([modelKey, modelInfo]) => {
+    // Debug logging
+    console.log('Feature flags available:', typeof window.FEATURE_FLAGS !== 'undefined');
+    console.log('HIDE_DEPRECATED_MODELS:', window.FEATURE_FLAGS?.HIDE_DEPRECATED_MODELS);
+
+    // Filter models based on feature flag
+    const modelsToShow = Object.entries(MODEL_INFO).filter(([modelKey, modelInfo]) => {
+      // If HIDE_DEPRECATED_MODELS is true and model is deprecated, hide it
+      if (window.FEATURE_FLAGS?.HIDE_DEPRECATED_MODELS && modelInfo.deprecated) {
+        console.log('Hiding deprecated model:', modelKey);
+        return false;
+      }
+      return true;
+    });
+
+    console.log('Models to show:', modelsToShow.length, 'out of', Object.keys(MODEL_INFO).length);
+
+    modelsToShow.forEach(([modelKey, modelInfo]) => {
       const modelElement = this.createModelOption(modelKey, modelInfo);
       container.appendChild(modelElement);
     });
@@ -400,11 +424,15 @@ const ModelPopoverManager = {
           <div class="pricing-info">
             <div class="pricing-row">
               <span class="pricing-label">≤200K tokens:</span>
-              <span class="pricing-value">Input $${modelInfo.pricing.inputTokens['<=200K']}, Output $${modelInfo.pricing.outputTokens['<=200K']}</span>
+              <span class="pricing-value">Input $${
+                modelInfo.pricing.inputTokens['<=200K']
+              }, Output $${modelInfo.pricing.outputTokens['<=200K']}</span>
             </div>
             <div class="pricing-row">
               <span class="pricing-label">>200K tokens:</span>
-              <span class="pricing-value">Input $${modelInfo.pricing.inputTokens['>200K']}, Output $${modelInfo.pricing.outputTokens['>200K']}</span>
+              <span class="pricing-value">Input $${
+                modelInfo.pricing.inputTokens['>200K']
+              }, Output $${modelInfo.pricing.outputTokens['>200K']}</span>
             </div>
             <small class="pricing-note">(API pricing per 1M tokens, UI remains free of charge)</small>
           </div>
@@ -450,10 +478,20 @@ const ModelPopoverManager = {
   },
 
   setDefaultModel() {
-    const defaultModel = Object.keys(MODEL_INFO).find((key) => MODEL_INFO[key].default);
+    // Filter models based on feature flag to find the first available default model
+    const availableModels = Object.entries(MODEL_INFO).filter(([modelKey, modelInfo]) => {
+      // If HIDE_DEPRECATED_MODELS is true and model is deprecated, hide it
+      if (window.FEATURE_FLAGS?.HIDE_DEPRECATED_MODELS && modelInfo.deprecated) {
+        return false;
+      }
+      return true;
+    });
+
+    const defaultModel = availableModels.find(([key, modelInfo]) => modelInfo.default);
     if (defaultModel) {
+      const [defaultModelKey] = defaultModel;
       const defaultRadio = document.querySelector(
-        `input[name="ai-model"][value="${defaultModel}"]`,
+        `input[name="ai-model"][value="${defaultModelKey}"]`,
       );
       if (defaultRadio) {
         defaultRadio.checked = true;
@@ -468,11 +506,26 @@ const ModelPopoverManager = {
       }
     }
   },
+
+  // Method to refresh model options when feature flags change
+  refreshModelOptions() {
+    this.generateModelOptions();
+  },
 };
 
 // Initialize model popover manager
 document.addEventListener('DOMContentLoaded', () => {
-  ModelPopoverManager.init();
+  // Wait for feature flags to be available, with a fallback
+  const initModelPopover = () => {
+    // If feature flags are not available yet, wait a bit and try again
+    if (typeof window.FEATURE_FLAGS === 'undefined') {
+      setTimeout(initModelPopover, 100);
+      return;
+    }
+    ModelPopoverManager.init();
+  };
+
+  initModelPopover();
 });
 
 // Chat Panel Draggable Functionality
@@ -653,8 +706,17 @@ const StorageManager = {
     let apiKey = null;
     let isValid = false;
     let storageMethod = 'sessionStorage';
-    let selectedModel =
-      Object.keys(MODEL_INFO).find((key) => MODEL_INFO[key].default) || 'gemini-1.5-flash';
+    // Filter models based on feature flag to find the first available default model
+    const availableModels = Object.entries(MODEL_INFO).filter(([modelKey, modelInfo]) => {
+      // If HIDE_DEPRECATED_MODELS is true and model is deprecated, hide it
+      if (window.FEATURE_FLAGS?.HIDE_DEPRECATED_MODELS && modelInfo.deprecated) {
+        return false;
+      }
+      return true;
+    });
+
+    const defaultModel = availableModels.find(([key, modelInfo]) => modelInfo.default);
+    let selectedModel = defaultModel ? defaultModel[0] : 'gemini-2.5-flash';
 
     return {
       setKey: function (key, method) {
@@ -803,8 +865,17 @@ const StorageManager = {
     if (memoryModel) {
       return memoryModel;
     }
-    // Return default model from MODEL_INFO
-    return Object.keys(MODEL_INFO).find((key) => MODEL_INFO[key].default) || 'gemini-1.5-flash';
+    // Filter models based on feature flag to find the first available default model
+    const availableModels = Object.entries(MODEL_INFO).filter(([modelKey, modelInfo]) => {
+      // If HIDE_DEPRECATED_MODELS is true and model is deprecated, hide it
+      if (window.FEATURE_FLAGS?.HIDE_DEPRECATED_MODELS && modelInfo.deprecated) {
+        return false;
+      }
+      return true;
+    });
+
+    const defaultModel = availableModels.find(([key, modelInfo]) => modelInfo.default);
+    return defaultModel ? defaultModel[0] : 'gemini-2.5-flash';
   },
 };
 
@@ -875,6 +946,14 @@ async function openSettings() {
   // If closed, open it
   messagesArea.style.display = 'none';
   settingsPanel.style.display = 'block';
+
+  // Refresh model options in case feature flags were updated
+  if (typeof ModelPopoverManager !== 'undefined') {
+    ModelPopoverManager.refreshModelOptions();
+  }
+
+  // Also refresh the model usage badge
+  updateModelUsageBadge();
 
   // Model selection is handled by loadCurrentSettings()
 
@@ -1315,7 +1394,16 @@ const ChatRetryManager = (() => {
   let abortController = null;
   let originalModel = null;
   let tryingModels = false;
-  const AVAILABLE_MODELS = Object.keys(MODEL_INFO);
+  // Filter models based on feature flag
+  const AVAILABLE_MODELS = Object.entries(MODEL_INFO)
+    .filter(([modelKey, modelInfo]) => {
+      // If HIDE_DEPRECATED_MODELS is true and model is deprecated, hide it
+      if (window.FEATURE_FLAGS?.HIDE_DEPRECATED_MODELS && modelInfo.deprecated) {
+        return false;
+      }
+      return true;
+    })
+    .map(([modelKey]) => modelKey);
 
   function trackUserMessage(message, options) {
     lastUserMessage = message;
@@ -1562,7 +1650,7 @@ function createMessage(content, type, timestamp, opts = {}) {
     copyBtn.className = 'copy-btn';
     copyBtn.onclick = () => copyMessage(copyBtn);
     copyBtn.title = 'Copy to clipboard';
-    copyBtn.innerHTML = '<i class=\"fas fa-copy\" style=\"font-size: 8px;\"></i>';
+    copyBtn.innerHTML = '<i class="fas fa-copy" style="font-size: 8px;"></i>';
 
     messageActions.appendChild(copyBtn);
     messageContent.appendChild(messageActions);
@@ -2253,8 +2341,25 @@ function updateModelUsageBadge() {
 
   // Create dropdown HTML with tooltips
   let optionsHtml = '';
-  Object.keys(MODEL_INFO).forEach((modelKey) => {
-    const info = MODEL_INFO[modelKey];
+
+  // Filter models based on feature flag (same logic as in generateModelOptions)
+  const modelsToShow = Object.entries(MODEL_INFO).filter(([modelKey, modelInfo]) => {
+    // If HIDE_DEPRECATED_MODELS is true and model is deprecated, hide it
+    if (window.FEATURE_FLAGS?.HIDE_DEPRECATED_MODELS && modelInfo.deprecated) {
+      console.log('Hiding deprecated model from dropdown:', modelKey);
+      return false;
+    }
+    return true;
+  });
+
+  console.log(
+    'Dropdown models to show:',
+    modelsToShow.length,
+    'out of',
+    Object.keys(MODEL_INFO).length,
+  );
+
+  modelsToShow.forEach(([modelKey, info]) => {
     const selected = modelKey === model ? 'selected' : '';
     optionsHtml += `<option value="${modelKey}" ${selected} title="${info.description}">${info.name}</option>`;
   });
@@ -3104,9 +3209,19 @@ const AIContextSharing = {
 
     node.innerHTML = `
       <div class="tree-node-content ${isSelected ? 'selected' : ''}" 
-           style="display: flex; align-items: center; padding: 4px 8px; border-radius: 4px; transition: background-color 0.2s; background-color: ${bgColor}; border: 1px solid ${isSelected ? (isDarkMode ? '#60a5fa' : '#2196f3') : 'transparent'};">
-        ${isExpandable ? `<span class="tree-toggle" style="margin-right: 6px; font-family: monospace; color: ${keyColor};">${this.isExpanded(path) ? '▼' : '▶'}</span>` : '<span style="width: 18px; margin-right: 6px;"></span>'}
-        <span class="tree-key" style="font-weight: ${isExpandable ? 'bold' : 'normal'}; color: ${keyColor};">${displayKey}</span>
+           style="display: flex; align-items: center; padding: 4px 8px; border-radius: 4px; transition: background-color 0.2s; background-color: ${bgColor}; border: 1px solid ${
+      isSelected ? (isDarkMode ? '#60a5fa' : '#2196f3') : 'transparent'
+    };">
+        ${
+          isExpandable
+            ? `<span class="tree-toggle" style="margin-right: 6px; font-family: monospace; color: ${keyColor};">${
+                this.isExpanded(path) ? '▼' : '▶'
+              }</span>`
+            : '<span style="width: 18px; margin-right: 6px;"></span>'
+        }
+        <span class="tree-key" style="font-weight: ${
+          isExpandable ? 'bold' : 'normal'
+        }; color: ${keyColor};">${displayKey}</span>
         <span class="tree-value" style="margin-left: 8px; color: ${valueColor}; font-size: 12px;">${displayValue}</span>
       </div>
     `;
@@ -3216,7 +3331,9 @@ const AIContextSharing = {
     const data = this.getJobAppData();
 
     if (!data || Object.keys(data).length === 0) {
-      container.innerHTML = `<div style="color: ${isDarkMode ? '#a0aec0' : '#888'}; padding: 16px; text-align: center;">No app data found in localStorage.</div>`;
+      container.innerHTML = `<div style="color: ${
+        isDarkMode ? '#a0aec0' : '#888'
+      }; padding: 16px; text-align: center;">No app data found in localStorage.</div>`;
       return;
     }
 
@@ -3241,7 +3358,9 @@ const AIContextSharing = {
     const selectedPaths = this.getSelectedPaths();
 
     if (selectedPaths.length === 0) {
-      previewContainer.innerHTML = `<div style="color: ${isDarkMode ? '#a0aec0' : '#888'}; font-style: italic;">No context selected</div>`;
+      previewContainer.innerHTML = `<div style="color: ${
+        isDarkMode ? '#a0aec0' : '#888'
+      }; font-style: italic;">No context selected</div>`;
       return;
     }
 
@@ -3252,7 +3371,11 @@ const AIContextSharing = {
 
     previewContainer.innerHTML = `
       <div style="margin-bottom: 8px; font-weight: bold; color: ${titleColor};">Selected Context Preview:</div>
-      <pre style="background: ${previewBg}; padding: 12px; border-radius: 4px; font-size: 12px; max-height: 200px; overflow-y: auto; border: 1px solid ${previewBorder}; color: ${previewText};">${JSON.stringify(contextObject, null, 2)}</pre>
+      <pre style="background: ${previewBg}; padding: 12px; border-radius: 4px; font-size: 12px; max-height: 200px; overflow-y: auto; border: 1px solid ${previewBorder}; color: ${previewText};">${JSON.stringify(
+      contextObject,
+      null,
+      2,
+    )}</pre>
     `;
   },
 
@@ -3632,7 +3755,9 @@ const ContextToggleManager = {
       content += '<div class="context-data-preview">';
 
       Object.entries(contextObject).forEach(([key, value]) => {
-        content += `<div style="margin-bottom: 6px; word-break: break-word;"><strong>${key}:</strong> ${JSON.stringify(value).substring(0, 100)}...</div>`;
+        content += `<div style="margin-bottom: 6px; word-break: break-word;"><strong>${key}:</strong> ${JSON.stringify(
+          value,
+        ).substring(0, 100)}...</div>`;
       });
 
       content += '</div>';
@@ -3721,8 +3846,8 @@ const ContextToggleManager = {
           const displayValue = Array.isArray(value)
             ? `[${value.length} items]`
             : typeof value === 'string'
-              ? `"${value.substring(0, 20)}${value.length > 20 ? '...' : ''}"`
-              : String(value);
+            ? `"${value.substring(0, 20)}${value.length > 20 ? '...' : ''}"`
+            : String(value);
           preview.push(
             `<div style="margin-bottom: 4px;"><strong>${fullKey}:</strong> ${displayValue}</div>`,
           );

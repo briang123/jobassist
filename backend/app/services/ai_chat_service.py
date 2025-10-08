@@ -10,7 +10,7 @@ import io
 from flask import session
 
 class AIChatService:
-    def __init__(self, model: str = 'gemini-1.5-flash'):
+    def __init__(self, model: str = 'gemini-2.5-flash'):
         self.model_name = model
         self.chat_history = []
         self.dev_api_key = None
